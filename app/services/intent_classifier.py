@@ -2,42 +2,42 @@ import os
 from typing import Tuple
 from app.schemas.chat import IntentEnum
 from app.services.preprocessor import preprocessor
+from app.services.fallbacks.offline_fallback import rule_based_intent_fallback
 
 
 class IntentClassifierService:
     """
-    Layanan inferensi klasifikasi intensi pesan chat WhatsApp.
-    Mendukung pemuatan model terlatih (.joblib) hasil training di Cycle 2,
-    serta menyediakan fallback berbasis aturan cerdas jika model belum dimuat.
+    Layanan inferensi model klasifikasi intent buatan sendiri.
+    Memuat bobot model hasil pelatihan (.joblib) dari direktori app/models/weights/.
     """
 
     def __init__(self, model_path: str = "app/models/weights/intent_model.joblib"):
         self.model_path = model_path
         self.model = None
-        self._load_model()
+        self._load_trained_model()
 
-    def _load_model(self):
-        """Memuat model Machine Learning terlatih jika berkas tersedia."""
+    def _load_trained_model(self):
+        # TODO(CS042-15): Ilham & Devano - Latih model Machine Learning / Deep Learning
+        # pada Cycle 2 dan simpan file bobot ke: app/models/weights/intent_model.joblib
         if os.path.exists(self.model_path):
             try:
                 import joblib
-
                 self.model = joblib.load(self.model_path)
                 print(f"[IntentClassifier] Model berhasil dimuat dari: {self.model_path}")
             except Exception as e:
-                print(f"[IntentClassifier Warning] Gagal memuat model: {e}. Menggunakan fallback.")
+                print(f"[IntentClassifier Error] Gagal memuat bobot model: {e}")
                 self.model = None
         else:
             self.model = None
 
     def predict(self, raw_text: str) -> Tuple[IntentEnum, float, bool]:
         """
-        Mengklasifikasikan intensi dari teks input.
-        Mengembalikan: (IntentEnum, confidence_score, is_fallback)
+        Menghasilkan prediksi intent dari teks chat.
+        Mengembalikan tuple: (IntentEnum, confidence_score, is_fallback)
         """
         normalized_text, _ = preprocessor.preprocess_pipeline(raw_text)
 
-        # 1. Jika model terlatih sudah siap, jalankan inferensi model
+        # 1. Jalankan inferensi jika model hasil pelatihan sudah tersedia
         if self.model is not None:
             try:
                 predicted_label = self.model.predict([normalized_text])[0]
@@ -45,76 +45,11 @@ class IntentClassifierService:
                 confidence = float(max(probabilities))
                 return IntentEnum(predicted_label), confidence, False
             except Exception as err:
-                print(f"[IntentClassifier Error] Inferensi model gagal: {err}. Beralih ke fallback.")
+                print(f"[IntentClassifier Error] Gagal inferensi: {err}. Mengaktifkan fallback.")
 
-        # 2. Heuristik / Rule-Based Fallback untuk Cycle 1 sebelum model selesai dilatih
-        lower = normalized_text.lower()
-
-        # Deteksi Out-of-Domain (pertanyaan umum di luar konteks laundry)
-        ood_keywords = [
-            "presiden",
-            "pemilu",
-            "koding",
-            "python",
-            "resep",
-            "masak",
-            "cuaca",
-            "relativitas",
-            "saham",
-            "sepak bola",
-            "liga",
-            "skor",
-        ]
-        if any(keyword in lower for keyword in ood_keywords):
-            return IntentEnum.OUT_OF_DOMAIN, 0.90, True
-
-        # Deteksi Keluhan
-        complaint_keywords = [
-            "komplain",
-            "rusak",
-            "luntur",
-            "hilang",
-            "robek",
-            "bau",
-            "kecewa",
-            "kurang bersih",
-            "noda",
-        ]
-        if any(keyword in lower for keyword in complaint_keywords):
-            return IntentEnum.KELUHAN, 0.85, True
-
-        # Deteksi Cek Status Cucian
-        status_keywords = [
-            "status",
-            "sudah selesai",
-            "selesai belum",
-            "kapan selesai",
-            "bisa diambil",
-            "siap diambil",
-            "nota",
-            "nomor nota",
-        ]
-        if any(keyword in lower for keyword in status_keywords):
-            return IntentEnum.TANYA_STATUS, 0.85, True
-
-        # Deteksi Tanya Tarif & Layanan
-        pricing_keywords = [
-            "berapa",
-            "tarif",
-            "harga",
-            "ongkir",
-            "biaya",
-            "paket",
-            "layanan",
-            "jam buka",
-            "tutup jam",
-            "buka jam",
-        ]
-        if any(keyword in lower for keyword in pricing_keywords):
-            return IntentEnum.TANYA_TARIF, 0.85, True
-
-        # Default: Pemesanan
-        return IntentEnum.PEMESANAN, 0.80, True
+        # 2. Jika model belum tersedia, alihkan ke fallback terisolasi
+        intent, confidence = rule_based_intent_fallback(normalized_text)
+        return intent, confidence, True
 
 
 intent_service = IntentClassifierService()

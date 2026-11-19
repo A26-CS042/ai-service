@@ -3,15 +3,13 @@ import re
 from typing import Optional, Tuple
 from app.core.config import settings
 from app.schemas.chat import ExtractedEntities
-from app.services.preprocessor import preprocessor
+from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
 
 
 class LLMService:
     """
-    Adapter layanan model generatif LLM.
-    Menggunakan format klien OpenAI-compatible agar fleksibel berganti provider
-    (DeepSeek, Groq, atau Gemini) melalui variabel lingkungan .env.
-    Dilengkapi fallback parser berbasis aturan lokal jika API key belum diisi atau offline.
+    Adapter layanan model generatif LLM untuk ekstraksi entitas pesanan dan draf pesan.
+    Mendukung API OpenAI-compatible (DeepSeek, Groq, atau Gemini).
     """
 
     def __init__(self):
@@ -24,22 +22,21 @@ class LLMService:
         if self.api_key:
             try:
                 from openai import OpenAI
-
                 self.client = OpenAI(
                     api_key=self.api_key,
                     base_url=self.base_url,
                     timeout=self.timeout,
                 )
             except Exception as e:
-                print(f"[LLMService Warning] Gagal inisialisasi client OpenAI: {e}")
+                print(f"[LLMService Error] Gagal inisialisasi client API LLM: {e}")
                 self.client = None
 
     def extract_order_entities(self, raw_text: str) -> Tuple[ExtractedEntities, bool]:
         """
-        Mengekstrak entitas pesanan dari teks chat menjadi objek ExtractedEntities.
+        Mengekstrak rincian pesanan dari teks chat menggunakan model generatif LLM.
         Mengembalikan tuple: (ExtractedEntities, is_fallback)
         """
-        # 1. Jika client LLM aktif, jalankan few-shot prompt ke API LLM
+        # TODO(CS042-16): Devano - Finalisasi prompt few-shot dan guardrail ekstraksi JSON
         if self.client is not None:
             try:
                 system_prompt = (
@@ -85,7 +82,6 @@ class LLMService:
                 )
 
                 raw_content = response.choices[0].message.content.strip()
-                # Bersihkan pembungkus markdown codeblock jika model menyertakannya
                 if raw_content.startswith("```"):
                     raw_content = re.sub(r"^```(?:json)?\s*", "", raw_content)
                     raw_content = re.sub(r"\s*```$", "", raw_content)
@@ -95,61 +91,11 @@ class LLMService:
                 return entities, False
 
             except Exception as err:
-                print(f"[LLMService Error] Panggilan API LLM gagal: {err}. Mengaktifkan fallback lokal.")
+                print(f"[LLMService Error] Panggilan API LLM gagal: {err}. Beralih ke fallback.")
 
-        # 2. Local Fallback Parser berbasis Regex & Aturan Kata Kunci
-        return self._local_fallback_parser(raw_text), True
-
-    def _local_fallback_parser(self, text: str) -> ExtractedEntities:
-        """Fallback parser lokal deterministik menggunakan regex dan pemindaian teks."""
-        lower = text.lower()
-        _, weight = preprocessor.preprocess_pipeline(text)
-
-        service_code = "CKR"
-        service_name = "Cuci Komplit Reguler"
-
-        if "kilat" in lower:
-            service_code = "CKK"
-            service_name = "Cuci Komplit Kilat"
-        elif "express" in lower or "cepat" in lower:
-            service_code = "CKE"
-            service_name = "Cuci Komplit Express"
-        elif "bed cover" in lower or "bedcover" in lower:
-            service_code = "BED_COVER"
-            service_name = "Cuci Bed Cover"
-        elif "sprei" in lower:
-            service_code = "SPREI"
-            service_name = "Cuci Sprei"
-        elif "sepatu" in lower:
-            service_code = "SEPATU"
-            service_name = "Cuci Sepatu"
-        elif "jas" in lower:
-            service_code = "JAS"
-            service_name = "Cuci Jas"
-
-        # Deteksi nama sederhana jika ada pola "nama saya X" atau "atas nama X"
-        customer_name = None
-        name_match = re.search(r"(?:nama\s+saya|atas\s+nama|nama)\s+([A-Za-z]+)", text, re.IGNORECASE)
-        if name_match:
-            customer_name = name_match.group(1).title()
-
-        # Deteksi alamat sederhana jika ada pola "jl" atau "jalan"
-        pickup_address = None
-        addr_match = re.search(r"(?:jl\.|jalan|alamat)\s+([^,.\n]+)", text, re.IGNORECASE)
-        if addr_match:
-            pickup_address = addr_match.group(0).strip()
-
-        needs_review = weight is None or customer_name is None
-
-        return ExtractedEntities(
-            customer_name=customer_name or "Pelanggan WhatsApp (Verifikasi Staf)",
-            service_code=service_code,
-            service_name=service_name,
-            estimated_weight_kg=weight or 3.0,
-            pickup_address=pickup_address,
-            notes="Dihasilkan oleh fallback parser lokal.",
-            needs_manual_review=needs_review,
-        )
+        # Jika API LLM belum diaktifkan atau gagal, gunakan parser darurat
+        entities = regex_order_extraction_fallback(raw_text)
+        return entities, True
 
     def generate_draft_message(
         self,
@@ -161,6 +107,7 @@ class LLMService:
         payment_status: str = "BELUM_LUNAS",
     ) -> str:
         """Membuat draf teks konfirmasi WhatsApp ramah khas UMKM JB Laundry."""
+        # TODO(CS042-56): Devano - Integrasikan generator pesan LLM dengan variasi nada ramah
         order_ref = f" (No. Nota: {order_id})" if order_id else ""
         payment_note = (
             "Sudah Lunas (Terima kasih!)"

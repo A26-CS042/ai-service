@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, status
 from app.core.config import settings
 from app.schemas.turnaround import TurnaroundRequest, TurnaroundResponse
+from app.services.fallbacks.offline_fallback import static_turnaround_fallback
 
 router = APIRouter()
 
@@ -18,15 +19,16 @@ router = APIRouter()
     ),
 )
 async def predict_turnaround(payload: TurnaroundRequest) -> TurnaroundResponse:
+    # TODO(CS042-14): Khamim & Nabil - Ekspor model regresi waktu pengerjaan (.joblib)
+    # dari notebook pelatihan DS ke file: app/models/weights/turnaround_model.joblib
     model_path = settings.TURNAROUND_MODEL_PATH
 
-    # 1. Jika model Machine Learning dari tim DS (.joblib) sudah diekspor dan tersedia
+    # 1. Jalankan inferensi jika model dari tim DS sudah tersedia
     if os.path.exists(model_path):
         try:
             import joblib
 
             model = joblib.load(model_path)
-            # Prediksi durasi pengerjaan dalam jam
             input_features = [[payload.weight_kg, payload.queue_count]]
             predicted_hours = float(model.predict(input_features)[0])
             predicted_hours = max(1.0, round(predicted_hours, 1))
@@ -39,24 +41,12 @@ async def predict_turnaround(payload: TurnaroundRequest) -> TurnaroundResponse:
                 is_fallback=False,
             )
         except Exception as err:
-            print(f"[Turnaround Error] Gagal memproses inferensi model: {err}. Mengaktifkan fallback.")
+            print(f"[Turnaround Error] Gagal inferensi model DS: {err}. Mengaktifkan fallback.")
 
-    # 2. Heuristik Fallback berdasarkan Standar Operasional Resmi JB Laundry
-    pkg = payload.service_package.upper()
-    if "KILAT" in pkg or "CKK" in pkg:
-        base_hours = 12.0
-    elif "EXPRESS" in pkg or "CKE" in pkg:
-        base_hours = 24.0
-    else:
-        # Default Reguler: 3 hari (72 jam) atau 48 jam
-        base_hours = 48.0
-
-    # Tambahan margin antrean (tiap antrean menambah ~0.5 jam)
-    queue_margin = payload.queue_count * 0.5
-    # Tambahan margin beban berat cucian (> 10 kg)
-    weight_margin = max(0.0, (payload.weight_kg - 10) * 0.2)
-
-    total_hours = round(base_hours + queue_margin + weight_margin, 1)
+    # 2. Alihkan ke fallback terisolasi jika berkas model belum tersedia
+    total_hours = static_turnaround_fallback(
+        payload.service_package, payload.weight_kg, payload.queue_count
+    )
     estimated_time = datetime.now() + timedelta(hours=total_hours)
 
     return TurnaroundResponse(

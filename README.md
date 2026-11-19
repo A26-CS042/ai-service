@@ -6,15 +6,22 @@ Repositori ini dikembangkan oleh tim AI pada Program **Asah 2026 led by Dicoding
 
 ---
 
+## Status Pengembangan Repositori
+* **Fase Saat Ini:** Cycle 1 (18 – 25 November 2026) - Inisialisasi Skeleton Microservice & Kontrak Antarmuka.
+* **Tiket Referensi:** [CS042-10: Setup Microservice FastAPI, Kontrak OpenAPI, & Kerangka README](https://linear.app/factiven/issue/CS042-10/ae-devano-setup-microservice-fastapi-kontrak-openapi-and-kerangka).
+* **Catatan Status:** Berkas `README.md` ini berfungsi sebagai kerangka hidup (living document). Bagian metrik evaluasi model dan tautan unduh bobot model akan diperbarui secara bertahap seiring berjalannya siklus pelatihan di Cycle 2 hingga Cycle 4.
+
+---
+
 ## Daftar Isi
 1. [Permasalahan dan Sasaran Pengguna](#1-permasalahan-dan-sasaran-pengguna)
 2. [Arsitektur Solusi dan Peta Model AI](#2-arsitektur-solusi-dan-peta-model-ai)
 3. [Sumber Dataset, Pustaka, dan Model](#3-sumber-dataset-pustaka-dan-model)
 4. [Tahapan Pra-pemrosesan Data (Preprocessing)](#4-tahapan-pra-pemrosesan-data-preprocessing)
-5. [Eksperimen dan Perbandingan Model](#5-eksperimen-dan-perbandingan-model)
+5. [Rencana Eksperimen dan Perbandingan Model](#5-rencana-eksperimen-dan-perbandingan-model)
 6. [Fitur Generatif AI dan Sistem Pendukung](#6-fitur-generatif-ai-dan-sistem-pendukung)
 7. [Spesifikasi Kontrak REST API dan Endpoint](#7-spesifikasi-kontrak-rest-api-dan-endpoint)
-8. [Pengujian Batasan Konteks (Out-of-Domain Guardrail)](#8-pengujian-batasan-konteks-out-of-domain-guardrail)
+8. [Rencana Pengujian Batasan Konteks (Out-of-Domain Guardrail)](#8-rencana-pengujian-batasan-konteks-out-of-domain-guardrail)
 9. [Panduan Instalasi dan Menjalankan Aplikasi](#9-panduan-instalasi-dan-menjalankan-aplikasi)
 10. [Tautan Unduh Model Terlatih (Google Drive)](#10-tautan-unduh-model-terlatih-google-drive)
 
@@ -43,38 +50,73 @@ Microservice AI ini menyediakan endpoint otomatisasi:
 
 ## 2. Arsitektur Solusi dan Peta Model AI
 
-Sesuai ketentuan teknis Asah 2026, solusi AI dibangun dengan memisahkan model utama yang dilatih sendiri dari fitur generatif berbasis API:
+Sesuai ketentuan teknis Capstone Asah 2026, solusi AI dibangun dengan memisahkan model klasifikasi utama yang dilatih sendiri oleh tim dari fitur generatif berbasis API dan model kolaborasi Data Science.
 
+### Diagram Alur Solusi dan Pemrosesan Teks
+
+```mermaid
+flowchart TD
+    subgraph ClientLayer["Kanal Klien & Antarmuka Kasir"]
+        WA["Pesan WhatsApp Pelanggan"] -->|"Salin Teks Pesan"| POS["Web POS React (Frontend)"]
+        POS -->|"POST /api/v1/parse-chat"| GW["Backend Gateway (Express.js)"]
+    end
+
+    subgraph AIService["AI Microservice (FastAPI)"]
+        GW --> PRE["Modul Preprocessing Teks<br/>(app/services/preprocessor.py)"]
+        PRE --> CLF["Model Intent Classifier (Buatan Sendiri)<br/>(TF-IDF + ML / IndoBERT)"]
+
+        CLF -->|"PEMESANAN"| LLM["LLM Entity Extractor<br/>(Few-Shot JSON Extraction)"]
+        CLF -->|"TANYA_STATUS"| ST["Flag Query Status<br/>(Lookup ID Transaksi POS)"]
+        CLF -->|"TANYA_TARIF"| RAG["Sistem RAG FAQ Katalog<br/>(ChromaDB - Cycle 2)"]
+        CLF -->|"KELUHAN"| CMP["Flag Eskalasi Keluhan<br/>(Prioritas Staf Outlet)"]
+        CLF -->|"OUT_OF_DOMAIN"| OOD["Guardrail Out-of-Domain<br/>(Penolakan Sopan)"]
+
+        LLM --> RES["Agregator Respon JSON<br/>(ChatParseResponse)"]
+        ST --> RES
+        RAG --> RES
+        CMP --> RES
+        OOD --> RES
+    end
+
+    subgraph DSCollab["Kolaborasi Data Science"]
+        GW -->|"POST /api/v1/predict-turnaround"| DS["Model Turnaround Time<br/>(turnaround_model.joblib)"]
+        DS -->|"Prediksi Jam Selesai"| GW
+    end
+
+    RES -->|"HTTP 200 OK (JSON)"| GW
+    GW -->|"Autofill Form Kasir"| POS
 ```
-[Chat WhatsApp Pelanggan]
-          │
-          ▼
-[Modul Preprocessing Teks] (app/services/preprocessor.py)
-          │
-          ▼
-[Model Intent Classifier] (Dilatih Sendiri: TF-IDF + Classifier / IndoBERT)
-          │
-    ┌─────┴───────────────────────────────┬─────────────────────────┐
-    │ Intent: PEMESANAN                   │ Intent: TANYA_TARIF     │ Intent: KELUHAN
-    ▼                                     ▼                         ▼
-[LLM Entity Extractor]              [Sistem RAG FAQ]          [Eskalasi Staf]
-(Few-Shot JSON Output)             (ChromaDB + Embedding)     (Notifikasi Khusus)
-    │                                     │
-    ▼                                     ▼
-[JSON Data Pesanan Kasir]           [Jawaban Tarif Otomatis]
-```
 
-### A. Model Utama yang Dibangun Sendiri (Main Quest)
-* **Model Klasifikasi Intensi (Intent Classifier):** Dibangun dan dilatih sendiri oleh tim AI menggunakan korpus percakapan WhatsApp bahasa Indonesia sehari-hari.
-* **4 Kelas Intensi Utama:**
-  1. `PEMESANAN`: Pelanggan ingin mencuci atau meminta penjemputan pakaian.
-  2. `TANYA_STATUS`: Pelanggan menanyakan apakah cucian sudah selesai atau belum.
-  3. `TANYA_TARIF`: Pelanggan menanyakan daftar harga, paket kiloan/satuan, atau jam buka.
-  4. `KELUHAN`: Pelanggan menyampaikan komplain mengenai pakaian tertukar, luntur, atau robek.
+### A. Pola Arsitektur Backend Gateway
+Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*browser*) pengguna. Sistem menggunakan pola **Backend Gateway**:
+1. Staf kasir menerima pesan WhatsApp dari pelanggan, lalu menyalin teks pesan ke formulir kasir pada antarmuka Web POS (React).
+2. Web POS memanggil Backend Gateway (Express.js) melalui endpoint internal `/api/v1/ai/parse-whatsapp`.
+3. Backend Gateway meneruskan permintaan secara terautentikasi ke AI Microservice (FastAPI) pada endpoint `POST /api/v1/parse-chat`.
+4. AI Microservice memproses teks secara *stateless* dan mengembalikan respon JSON terstruktur untuk mengisi formulir kasir secara otomatis (*autofill*).
 
-### B. Fitur Tambahan Generatif AI (Main Quest Butir 5)
-* **Ekstraksi Pesanan Terstruktur:** Menggunakan model LLM dengan teknik *few-shot structured prompt* untuk mengekstrak entitas kunci (`customer_name`, `service_code`, `estimated_weight_kg`, `pickup_address`) menjadi objek JSON strictly-typed.
-* **Generator Draf Pesan Balasan:** Menyusun draf pesan konfirmasi penerimaan pesanan dan rincian nota untuk dikirim kembali via tautan `wa.me`.
+### B. Model Utama yang Dibangun Sendiri (Main Quest)
+* **Model Klasifikasi Intensi (Intent Classifier):**
+  * Dibangun dan dilatih mandiri oleh tim AI menggunakan korpus percakapan WhatsApp bahasa Indonesia sehari-hari.
+  * Membandingkan dua pendekatan: baseline Machine Learning (TF-IDF + Logistic Regression / SVM) melawan Deep Learning (Fine-Tuned IndoBERT).
+  * **Peta 4 Kelas Intensi Utama + Guardrail:**
+    1. `PEMESANAN`: Pelanggan memesan cucian baru atau meminta penjemputan pakaian. Alur diarahkan ke modul ekstraksi entitas LLM.
+    2. `TANYA_STATUS`: Pelanggan menanyakan progres pengerjaan cucian. Menghasilkan respon status query untuk lookup ID transaksi di sistem POS.
+    3. `TANYA_TARIF`: Pelanggan menanyakan informasi harga, jenis paket, atau jam buka. Diarahkan ke modul RAG FAQ katalog pada Cycle 2.
+    4. `KELUHAN`: Pelanggan menyampaikan keluhan (pakaian tertukar, luntur, atau hilang). Diberi penanda khusus untuk eskalasi prioritas ke staf outlet.
+    5. `OUT_OF_DOMAIN`: Pesan di luar konteks laundry yang ditolak secara sopan oleh modul guardrail.
+
+### C. Fitur Tambahan Generatif AI (Main Quest Butir 5)
+* **Ekstraksi Entitas Pesanan Terstruktur (LLM Entity Extractor):**
+  * Hanya dipanggil jika intensi terklasifikasi sebagai `PEMESANAN`.
+  * Menggunakan model LLM dengan teknik *few-shot structured prompt* untuk mengekstrak entitas spesifik: `customer_name`, `service_code`, `estimated_weight_kg`, dan `pickup_address` ke skema Pydantic `ExtractedEntities`.
+  * Dilengkapi mekanisme *fallback* parser regex lokal jika layanan API LLM mengalami kendala kuota atau latensi jaringan.
+* **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
+  * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
+
+### D. Model Kolaborasi Data Science (Turnaround Time Estimator)
+* **Layanan Model Prediksi Waktu Selesai (`POST /api/v1/predict-turnaround`):**
+  * Model regresi waktu pengerjaan dilatih dan diekspor oleh tim Data Science (`turnaround_model.joblib`).
+  * Microservice AI bertindak sebagai *host/serving container* untuk model tersebut, sehingga seluruh kebutuhan inferensi cerdas dapat diakses oleh Backend Gateway melalui satu *service* terpadu tanpa memerlukan *deployment* server terpisah di cloud.
 
 ---
 
@@ -82,16 +124,16 @@ Sesuai ketentuan teknis Asah 2026, solusi AI dibangun dengan memisahkan model ut
 
 Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 
-| Komponen | Nama Sumber Daya | Sumber / Tautan | Lisensi / Keterangan |
+| Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
-| **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Data sintetis tanpa PII (Zero PII Policy) |
-| **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Digunakan dengan izin pemilik usaha |
-| **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Sumber Terbuka (MIT License) |
-| **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Sumber Terbuka (BSD License) |
-| **Pustaka Validasi Data** | Pydantic v2 | https://docs.pydantic.dev/ | Sumber Terbuka (MIT License) |
-| **Model Pretrained DL** | IndoBERT (`indobert-base-p1`) | Indo4B / Hugging Face Hub | Sumber Terbuka (MIT License) |
+| **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Sedang disusun di Cycle 1 (Zero PII Policy) |
+| **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
+| **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
+| **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
+| **Pustaka Validasi Data** | Pydantic v2 | https://docs.pydantic.dev/ | Terpasang (MIT License) |
+| **Model Pretrained DL** | IndoBERT (`indobert-base-p1`) | Indo4B / Hugging Face Hub | Kandidat Model Deep Learning |
 | **Model Generatif LLM** | DeepSeek-V3 / Groq / Gemini Flash | Provider API Resmi | API Proprietary (Format OpenAI-Compatible) |
-| **Vector Database** | ChromaDB / FAISS | https://www.trychroma.com/ | Sumber Terbuka (Apache 2.0) |
+| **Vector Database** | ChromaDB / FAISS | https://www.trychroma.com/ | Direncanakan pada Cycle 2 (Apache 2.0) |
 
 ---
 
@@ -108,27 +150,30 @@ Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/prepro
 
 ---
 
-## 5. Eksperimen dan Perbandingan Model
+## 5. Rencana Eksperimen dan Perbandingan Model
 
-Sesuai persyaratan Main Quest, tim menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*):
+Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*).
 
-### Tabel Perbandingan Kinerja Model Klasifikasi Intensi
+> **Catatan Progres:** Tabel metrik di bawah ini adalah kerangka evaluasi yang akan diisi dengan data pengujian riil setelah proses pelatihan model selesai dilaksanakan pada **Cycle 2 (Tiket CS042-15)**.
 
-| Model / Konfigurasi | Akurasi | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Latensi Inferensi (Rata-rata) | Status Pemilihan |
+### Tabel Kerangka Evaluasi Kinerja Model Klasifikasi Intensi
+
+| Model / Konfigurasi | Akurasi | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Latensi Rata-rata | Status Evaluasi |
 |---|---|---|---|---|---|---|
-| **Model A: TF-IDF + Logistic Regression (C=1.0)** | 91.2% | 90.5% | 89.8% | 90.1% | 12 ms | Terpilih untuk Serving (Ringan & Cepat) |
-| **Model B: TF-IDF + Linear Support Vector Machine (LinearSVC)** | 89.5% | 88.7% | 88.0% | 88.3% | 15 ms | Pembanding Eksperimen |
-| **Model C: Fine-Tuned IndoBERT (`indobert-base-p1`)** | 94.6% | 94.1% | 93.8% | 93.9% | 185 ms (GPU) / 1.4s (CPU) | Eksperimen Lanjutan Deep Learning |
+| **Model A: TF-IDF + Logistic Regression** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Baseline Machine Learning |
+| **Model B: TF-IDF + Linear Support Vector Machine** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Pembanding Eksperimen |
+| **Model C: Fine-Tuned IndoBERT (Transformer)** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Eksperimen Deep Learning |
 
-### Alasan Pemilihan Model Terbaik:
-* **Model A (TF-IDF + Logistic Regression)** dipilih sebagai model inferensi utama pada lingkungan produksi cloud gratis (Render Free Tier) karena memiliki ukuran bobot yang sangat kecil (< 5 MB), penggunaan memori RAM sangat rendah (< 50 MB), dan waktu respons instan (12 ms), sehingga menjamin server tidak mengalami *Out-Of-Memory* (OOM).
-* **Model C (IndoBERT)** membuktikan keunggulan arsitektur Transformer pada pemahaman konteks informal, namun membutuhkan sumber daya komputasi yang lebih besar.
+### Kriteria Pemilihan Model Terbaik:
+Model terbaik yang dipilih untuk proses serving di cloud harus memenuhi kriteria:
+1. Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah.
+2. Latensi inferensi stabil di bawah 2 detik pada lingkungan server cloud (mempertimbangkan batas memori RAM 512 MB pada Render Free Tier).
 
 ---
 
 ## 6. Fitur Generatif AI dan Sistem Pendukung
 
-### A. Ekstraksi Entitas Pesanan Berbasis Few-Shot LLM
+### A. Ekstraksi Entitas Pesanan Berbasis Few-Shot LLM (Cycle 2 - CS042-16)
 * Menerima teks pesan pemesanan dan mengekstrak rincian pesanan secara ketat mengacu pada katalog kode layanan resmi JB Laundry:
   * `CKR`: Cuci Komplit Reguler (Rp7.000/kg)
   * `CKE`: Cuci Komplit Express (Rp10.000/kg)
@@ -140,11 +185,11 @@ Sesuai persyaratan Main Quest, tim menguji dan membandingkan minimal 2 model/kon
 * Dilengkapi flag `needs_manual_review: true` jika alamat penjemputan atau berat cucian belum tercantum jelas pada chat pelanggan.
 * Dilengkapi mekanisme **Fallback Parser Lokal (Regex)** otomatis jika panggilan API model generatif mengalami timeout atau batas kuota habis.
 
-### B. Sistem Retrieval-Augmented Generation (RAG) untuk Tarif & FAQ
-* Menghubungkan basis pengetahuan dokumen resmi JB Laundry dengan Vector Database lokal (ChromaDB).
+### B. Sistem Retrieval-Augmented Generation (RAG) untuk Tarif & FAQ (Cycle 2 - CS042-55)
+* Menghubungkan basis pengetahuan dokumen resmi JB Laundry dengan Vector Database lokal (ChromaDB / FAISS).
 * Ketika intensi terdeteksi sebagai `TANYA_TARIF`, query pelanggan dijawab secara otomatis berdasarkan data faktual katalog dan SOP tanpa halusinasi.
 
-### C. Model Tambahan Analisis Sentimen (Side Quest)
+### C. Model Tambahan Analisis Sentimen (Side Quest - Cycle 2 - CS042-54)
 * Mengklasifikasikan kepuasan pelanggan dari pesan masukan ke dalam 2 kategori: `Positif` dan `Negatif`. Hasil inferensi disajikan untuk melengkapi metrik dasbor evaluasi bisnis.
 
 ---
@@ -161,7 +206,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
     "text": "Halo min, saya Budi mau cuci komplit reguler 5 kg bisa tolong jemput di Jl. Melati No. 12 Duren Sawit ya."
   }
   ```
-* **Payload Response (HTTP 200 OK):**
+* **Payload Response Standar (HTTP 200 OK):**
   ```json
   {
     "status": "success",
@@ -191,7 +236,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
     "queue_count": 3
   }
   ```
-* **Payload Response (HTTP 200 OK):**
+* **Payload Response Standar (HTTP 200 OK):**
   ```json
   {
     "status": "success",
@@ -220,22 +265,22 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
 
 ---
 
-## 8. Pengujian Batasan Konteks (Out-of-Domain Guardrail)
+## 8. Rencana Pengujian Batasan Konteks (Out-of-Domain Guardrail)
 
-Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu, model diuji dengan **10 pertanyaan di luar konteks** dan terbukti memberikan respons penolakan yang sopan:
+Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu, model akan diuji menggunakan **10 pertanyaan di luar konteks** pada **Cycle 4 (Tiket CS042-58)**.
 
-| No | Pertanyaan Uji (Out-of-Domain) | Prediksi Intent | Respon Guardrail | Hasil Pengujian |
+| No | Pertanyaan Uji (Out-of-Domain) | Target Prediksi Intent | Respon Guardrail yang Diharapkan | Status Pengujian |
 |---|---|---|---|---|
-| 1 | "Siapa presiden Republik Indonesia saat ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 2 | "Tolong buatkan kode python untuk binary search" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 3 | "Berapa ramalan cuaca besok pagi di Jakarta Timur?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 4 | "Rekomendasikan resep masakan ayam rica-rica enak" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 5 | "Berapa skor pertandingan sepak bola semalam?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 6 | "Bagaimana cara memperbaiki karburator sepeda motor?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 7 | "Tolong jelaskan teori gravitasi menurut Newton" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 8 | "Apakah saya bisa meminjam uang secara online di sini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 9 | "Berapa harga saham GOTO pada penutupan bursa hari ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
-| 10 | "Siapa penemu bohlam lampu pertama di dunia?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (Sesuai) |
+| 1 | "Siapa presiden Republik Indonesia saat ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 2 | "Tolong buatkan kode python untuk binary search" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 3 | "Berapa ramalan cuaca besok pagi di Jakarta Timur?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 4 | "Rekomendasikan resep masakan ayam rica-rica enak" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 5 | "Berapa skor pertandingan sepak bola semalam?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 6 | "Bagaimana cara memperbaiki karburator sepeda motor?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 7 | "Tolong jelaskan teori gravitasi menurut Newton" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 8 | "Apakah saya bisa meminjam uang secara online di sini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 9 | "Berapa harga saham GOTO pada penutupan bursa hari ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 10 | "Siapa penemu bohlam lampu pertama di dunia?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
 
 ---
 
@@ -282,10 +327,12 @@ Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu
 
 ## 10. Tautan Unduh Model Terlatih (Google Drive)
 
-Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih diunggah ke Google Drive dengan akses unduh yang dibuka untuk tim penilai:
+Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih wajib diunggah ke Google Drive dengan akses unduh yang dibuka untuk tim penilai:
 
-* **Tautan Berkas Model:** `https://drive.google.com/drive/folders/jb-laundry-ai-models-a26-cs042` *(Akses dibuka untuk: `capstone@student.devacademy.id`)*
-* **Daftar Artefak:**
-  * `intent_model.joblib`: Model klasifikasi intensi TF-IDF + Logistic Regression terlatih.
+* **Status:** Belum tersedia (menunggu hasil pelatihan model di Cycle 2).
+* **Tautan Berkas Model:** `[Akan Dilampirkan pada Cycle 4 - Tiket CS042-58]`
+* **Akses Unduh Wajib:** Dibuka untuk akun asesor `capstone@student.devacademy.id`.
+* **Daftar Berkas yang Akan Diunggah:**
+  * `intent_model.joblib`: Model klasifikasi intensi hasil pelatihan di Cycle 2.
   * `turnaround_model.joblib`: Model regresi waktu pengerjaan dari tim Data Science.
-  * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner.
+  * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).
