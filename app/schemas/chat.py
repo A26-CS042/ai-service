@@ -40,9 +40,10 @@ class ExtractedEntities(BaseModel):
 class ChatParseRequest(BaseModel):
     text: str = Field(
         ...,
-        min_length=3,
         description="Teks mentah pesan percakapan WhatsApp dari pelanggan",
-        example="Halo min, mau laundry cuci komplit reguler 5 kg bisa jemput di Jl. Melati No. 12?",
+        json_schema_extra={
+            "example": "Halo min, mau laundry cuci komplit reguler 5 kg bisa jemput di Jl. Melati No. 12?"
+        },
     )
 
 

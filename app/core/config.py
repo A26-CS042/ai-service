@@ -2,9 +2,15 @@ import os
 from typing import List
 
 try:
-    from pydantic_settings import BaseSettings
+    from pydantic_settings import BaseSettings, SettingsConfigDict
 
     class Settings(BaseSettings):
+        model_config = SettingsConfigDict(
+            env_file=".env",
+            case_sensitive=True,
+            extra="allow",
+        )
+
         APP_NAME: str = "JB Laundry AI Microservice"
         APP_ENV: str = "development"
         API_V1_PREFIX: str = "/api/v1"
@@ -25,11 +31,6 @@ try:
         @property
         def cors_origin_list(self) -> List[str]:
             return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
-
-        class Config:
-            env_file = ".env"
-            case_sensitive = True
-            extra = "allow"
 
 except ImportError:
     class Settings:

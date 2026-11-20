@@ -6,16 +6,19 @@ class TurnaroundRequest(BaseModel):
     service_package: str = Field(
         ...,
         description="Paket layanan cucian: CKR (Reguler), CKE (Express), CKK (Kilat), dll.",
-        example="CKR",
+        json_schema_extra={"example": "CKR"},
     )
     weight_kg: float = Field(
-        ..., gt=0, description="Total berat cucian kiloan (wajib > 0 kg)", example=5.0
+        ...,
+        gt=0,
+        description="Total berat cucian kiloan (wajib > 0 kg)",
+        json_schema_extra={"example": 5.0},
     )
     queue_count: int = Field(
         default=0,
         ge=0,
         description="Jumlah pesanan yang sedang aktif/antre pada hari penerimaan",
-        example=4,
+        json_schema_extra={"example": 4},
     )
 
 

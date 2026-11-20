@@ -52,40 +52,22 @@ Microservice AI ini menyediakan endpoint otomatisasi:
 
 Sesuai ketentuan teknis Capstone Asah 2026, solusi AI dibangun dengan memisahkan model klasifikasi utama yang dilatih sendiri oleh tim dari fitur generatif berbasis API dan model kolaborasi Data Science.
 
-### Diagram Alur Solusi dan Pemrosesan Teks
+### Alur Pemrosesan Solusi End-to-End
 
-```mermaid
-flowchart TD
-    subgraph ClientLayer["Kanal Klien & Antarmuka Kasir"]
-        WA["Pesan WhatsApp Pelanggan"] -->|"Salin Teks Pesan"| POS["Web POS React (Frontend)"]
-        POS -->|"POST /api/v1/parse-chat"| GW["Backend Gateway (Express.js)"]
-    end
-
-    subgraph AIService["AI Microservice (FastAPI)"]
-        GW --> PRE["Modul Preprocessing Teks<br/>(app/services/preprocessor.py)"]
-        PRE --> CLF["Model Intent Classifier (Buatan Sendiri)<br/>(TF-IDF + ML / IndoBERT)"]
-
-        CLF -->|"PEMESANAN"| LLM["LLM Entity Extractor<br/>(Few-Shot JSON Extraction)"]
-        CLF -->|"TANYA_STATUS"| ST["Flag Query Status<br/>(Lookup ID Transaksi POS)"]
-        CLF -->|"TANYA_TARIF"| RAG["Sistem RAG FAQ Katalog<br/>(ChromaDB - Cycle 2)"]
-        CLF -->|"KELUHAN"| CMP["Flag Eskalasi Keluhan<br/>(Prioritas Staf Outlet)"]
-        CLF -->|"OUT_OF_DOMAIN"| OOD["Guardrail Out-of-Domain<br/>(Penolakan Sopan)"]
-
-        LLM --> RES["Agregator Respon JSON<br/>(ChatParseResponse)"]
-        ST --> RES
-        RAG --> RES
-        CMP --> RES
-        OOD --> RES
-    end
-
-    subgraph DSCollab["Kolaborasi Data Science"]
-        GW -->|"POST /api/v1/predict-turnaround"| DS["Model Turnaround Time<br/>(turnaround_model.joblib)"]
-        DS -->|"Prediksi Jam Selesai"| GW
-    end
-
-    RES -->|"HTTP 200 OK (JSON)"| GW
-    GW -->|"Autofill Form Kasir"| POS
-```
+1. **Penerimaan Pesanan Pelanggan:**
+   Pelanggan mengirim pesan teks pemesanan atau pertanyaan ke kanal WhatsApp operasional JB Laundry.
+2. **Pencatatan Melalui Antarmuka Kasir:**
+   Staf kasir menyalin teks chat tersebut ke formulir parser pada antarmuka Web POS (React/Vite).
+3. **Penerusan melalui Backend Gateway:**
+   Web POS memanggil endpoint internal Backend Gateway (Express.js), yang kemudian meneruskan teks ke AI Microservice (FastAPI) melalui endpoint `POST /api/v1/parse-chat`.
+4. **Tahapan Inferensi Microservice AI:**
+   * **Preprocessing:** Teks chat dinormalisasi melalui pembersihan karakter, konversi singkatan slang percakapan, dan ekstraksi angka/bobot desimal (`preprocessor.py`).
+   * **Klasifikasi Intensi:** Model klasifikasi mandiri memetakan maksud pesan ke salah satu dari 4 intensi utama (`PEMESANAN`, `TANYA_STATUS`, `TANYA_TARIF`, `KELUHAN`) atau `OUT_OF_DOMAIN`.
+   * **Ekstraksi Entitas Pesanan (NER):** Jika pesan terdeteksi sebagai `PEMESANAN`, modul LLM mengekstrak entitas kunci (nama pelanggan, kode paket layanan, estimasi berat, dan alamat penjemputan) ke skema JSON tervalidasi. Jika API eksternal bermasalah, parser regex otomatis aktif sebagai *fallback*.
+5. **Autofill Formulir Kasir:**
+   Hasil ekstraksi berformat JSON dikembalikan ke Backend Gateway dan diteruskan ke Web POS untuk mengisi kolom formulir kasir secara otomatis (*autofill*). Staf kasir hanya perlu memeriksa dan memverifikasi data sebelum menyimpan transaksi.
+6. **Prediksi Waktu Pengerjaan (Kolaborasi Data Science):**
+   Sistem memanggil endpoint `POST /api/v1/predict-turnaround` yang menjalankan model regresi Data Science (`turnaround_model.joblib`) untuk mencantumkan estimasi jam dan tanggal cucian selesai pada nota digital pelanggan.
 
 ### A. Pola Arsitektur Backend Gateway
 Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*browser*) pengguna. Sistem menggunakan pola **Backend Gateway**:
