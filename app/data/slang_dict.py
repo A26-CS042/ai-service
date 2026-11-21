@@ -5,7 +5,6 @@
 SLANG_DICT: dict[str, str] = {
     # === Singkatan umum WhatsApp ===
     "brp": "berapa",
-    "brp": "berapa",
     "brapa": "berapa",
     "brpo": "berapa",
     "gmn": "bagaimana",
@@ -94,7 +93,6 @@ SLANG_DICT: dict[str, str] = {
     "soalnya": "karena",
     "dong": "dong",
     "donk": "dong",
-    "dong": "dong",
     "sih": "sih",
     "si": "sih",
     "nih": "ini",
@@ -144,7 +142,6 @@ SLANG_DICT: dict[str, str] = {
     "okee": "oke",
     "oks": "oke",
     "sip": "oke",
-    "siap": "oke",
     "iya": "iya",
     "iyaa": "iya",
     "iyaaa": "iya",
@@ -324,7 +321,7 @@ SLANG_DICT: dict[str, str] = {
     "jam": "jam",
     "jm": "jam",
     "menit": "menit",
-    "mnt": "menit",
+    "mnts": "menit",
     "hari": "hari",
     "minggu": "minggu",
     "mgg": "minggu",

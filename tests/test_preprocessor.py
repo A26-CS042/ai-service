@@ -160,6 +160,23 @@ class TestSlangNormalization:
         result = preprocessor.preprocess("garam")
         assert result == "garam"
 
+    def test_multi_word_phrase_replacement(self, preprocessor):
+        """Review Devano: Dukungan normalisasi frasa multi-kata seperti 'pick up' dan 'bed cover'."""
+        result = preprocessor.preprocess("mau pick up bed cover ya")
+        assert "jemput" in result
+        assert "bedcover" in result
+
+    def test_mnt_is_minta(self, preprocessor):
+        """Review Devano: Pastikan 'mnt' tetap 'minta'."""
+        assert preprocessor.preprocess("mnt tolong") == "minta tolong"
+
+    def test_mnts_is_menit(self, preprocessor):
+        """Review Devano: Singkatan menit menggunakan 'mnts'."""
+        assert preprocessor.preprocess("tunggu 5 mnts") == "tunggu 5 menit"
+
+    def test_siap_preserved(self, preprocessor):
+        assert preprocessor.preprocess("cucian sudah siap") == "cucian sudah siap"
+
 
 # ========================================================================
 # 3. Ekstraksi Pola Satuan Berat
@@ -232,6 +249,51 @@ class TestWeightExtraction:
         assert len(weights) == 1
         assert weights[0]["value"] == 10.0
 
+    def test_word_number_dua_belas_kg(self):
+        """Review Devano: Pastikan 'belas' tidak dikecualikan dari regex."""
+        weights = extract_weights("dua belas kg pakaian")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 12.0
+        assert weights[0]["unit"] == "kg"
+
+    def test_word_number_dua_puluh_kg(self):
+        """Review Devano: Pastikan 'puluh' terdeteksi oleh regex."""
+        weights = extract_weights("dua puluh kg baju")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 20.0
+        assert weights[0]["unit"] == "kg"
+
+    def test_word_number_lima_ratus_gram(self):
+        """Review Devano: Pastikan 'ratus' terdeteksi oleh regex."""
+        weights = extract_weights("lima ratus gram deterjen")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 500.0
+        assert weights[0]["unit"] == "gram"
+
+    def test_word_number_seratus_dua_puluh_kg(self):
+        weights = extract_weights("seratus dua puluh kg")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 120.0
+        assert weights[0]["unit"] == "kg"
+
+    def test_word_number_dua_ratus_lima_puluh_kg(self):
+        weights = extract_weights("dua ratus lima puluh kg")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 250.0
+        assert weights[0]["unit"] == "kg"
+
+    def test_word_number_seribu_lima_ratus_gram(self):
+        weights = extract_weights("seribu lima ratus gram sprei")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 1500.0
+        assert weights[0]["unit"] == "gram"
+
+    def test_word_number_dua_setengah_kilo(self):
+        weights = extract_weights("dua setengah kilo")
+        assert len(weights) == 1
+        assert weights[0]["value"] == 2.5
+        assert weights[0]["unit"] == "kg"
+
     def test_no_weight(self):
         weights = extract_weights("mau cuci baju aja")
         assert len(weights) == 0
@@ -271,6 +333,33 @@ class TestIndonesianNumberParser:
 
     def test_seratus(self):
         assert _parse_indonesian_number("seratus") == 100
+
+    def test_seratus_dua_puluh(self):
+        """Review Devano: seratus dua puluh harus 120, bukan 1020."""
+        assert _parse_indonesian_number("seratus dua puluh") == 120
+
+    def test_seratus_dua_puluh_lima(self):
+        assert _parse_indonesian_number("seratus dua puluh lima") == 125
+
+    def test_dua_ratus_lima_puluh(self):
+        """Review Devano: dua ratus lima puluh harus 250, bukan 2050."""
+        assert _parse_indonesian_number("dua ratus lima puluh") == 250
+
+    def test_lima_ratus(self):
+        assert _parse_indonesian_number("lima ratus") == 500
+
+    def test_seribu(self):
+        assert _parse_indonesian_number("seribu") == 1000
+
+    def test_seribu_lima_ratus(self):
+        """Review Devano: seribu lima ratus harus 1500, bukan 100500."""
+        assert _parse_indonesian_number("seribu lima ratus") == 1500
+
+    def test_dua_ribu_lima_ratus(self):
+        assert _parse_indonesian_number("dua ribu lima ratus") == 2500
+
+    def test_dua_belas_ribu_lima_ratus(self):
+        assert _parse_indonesian_number("dua belas ribu lima ratus") == 12500
 
     def test_setengah(self):
         assert _parse_indonesian_number("setengah") == 0.5

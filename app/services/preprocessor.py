@@ -26,10 +26,9 @@ from app.data.slang_dict import SLANG_DICT
 # Peta kata angka bahasa Indonesia -> numerik
 # ========================================================================
 
-_WORD_TO_NUM: dict[str, int | float | None] = {
+_INDONESIAN_UNITS: dict[str, int] = {
     "nol": 0,
     "satu": 1,
-    "se": 1,
     "dua": 2,
     "tiga": 3,
     "empat": 4,
@@ -38,43 +37,54 @@ _WORD_TO_NUM: dict[str, int | float | None] = {
     "tujuh": 7,
     "delapan": 8,
     "sembilan": 9,
-    "sepuluh": 10,
-    "sebelas": 11,
-    "seratus": 100,
-    "seribu": 1_000,
-    "belas": None,   # modifier
-    "puluh": None,   # modifier
-    "ratus": None,   # modifier
-    "ribu": None,    # modifier
-    "setengah": 0.5,
 }
+
+_WORD_NUMBER_WORDS = [
+    "nol",
+    "satu",
+    "se",
+    "dua",
+    "tiga",
+    "empat",
+    "lima",
+    "enam",
+    "tujuh",
+    "delapan",
+    "sembilan",
+    "sepuluh",
+    "sebelas",
+    "belas",
+    "puluh",
+    "seratus",
+    "ratus",
+    "seribu",
+    "ribu",
+    "setengah",
+]
 
 
 def _parse_indonesian_number(text: str) -> float | None:
-    """Mengonversi teks kata angka Indonesia menjadi float.
+    """Mengonversi teks kata angka bahasa Indonesia bertingkat menjadi float.
 
-    Mendukung bentuk-bentuk:
+    Mendukung bentuk-bentuk hierarkis:
       - Satuan: "satu", "dua", ..., "sembilan"
       - Belasan: "sebelas", "dua belas", ..., "sembilan belas"
       - Puluhan: "sepuluh", "dua puluh", "dua puluh lima", ...
-      - Ratusan: "seratus", "dua ratus", "seratus lima puluh", ...
-      - Setengah: "setengah" -> 0.5
-      - Campuran: "satu setengah" -> 1.5
+      - Ratusan: "seratus", "seratus dua puluh", "dua ratus lima puluh", "lima ratus", ...
+      - Ribuan: "seribu", "seribu lima ratus", "dua ribu lima ratus", ...
+      - Desimal/Pecahan: "setengah" -> 0.5, "satu setengah" -> 1.5, "dua setengah" -> 2.5
 
     Returns:
-        float jika berhasil di-parse, None jika tidak dikenali.
+        float jika berhasil di-parse, None jika tidak dikenali / format salah.
     """
     text = text.strip().lower()
     if not text:
         return None
 
-    # Shortcut: "setengah" standalone
     if text == "setengah":
         return 0.5
 
     tokens = text.split()
-
-    # Handle "X setengah" -> X + 0.5
     has_half = False
     if "setengah" in tokens:
         has_half = True
@@ -83,40 +93,68 @@ def _parse_indonesian_number(text: str) -> float | None:
     if not tokens and has_half:
         return 0.5
 
-    result = 0.0
-    current = 0.0
+    total = 0.0
+    subtotal = 0.0
+    current_unit: int | None = None
 
-    i = 0
-    while i < len(tokens):
-        token = tokens[i]
-
+    for token in tokens:
         if token == "se":
-            current = 1
+            current_unit = 1
+        elif token in _INDONESIAN_UNITS:
+            if current_unit is not None:
+                subtotal += current_unit
+            current_unit = _INDONESIAN_UNITS[token]
         elif token == "belas":
-            current = current + 10
+            val = (current_unit if current_unit is not None else 1) + 10
+            subtotal += val
+            current_unit = None
         elif token == "puluh":
-            current = current * 10
+            val = (current_unit if current_unit is not None else 1) * 10
+            subtotal += val
+            current_unit = None
         elif token == "ratus":
-            if current == 0:
-                current = 1
-            current = current * 100
+            multiplier = current_unit if current_unit is not None else 1
+            subtotal += multiplier * 100
+            current_unit = None
         elif token == "ribu":
-            if current == 0:
-                current = 1
-            current = current * 1000
-        elif token in _WORD_TO_NUM and _WORD_TO_NUM[token] is not None:
-            val = _WORD_TO_NUM[token]
-            if isinstance(val, (int, float)):
-                current += val
+            if current_unit is not None:
+                subtotal += current_unit
+                current_unit = None
+            multiplier = subtotal if subtotal > 0 else 1.0
+            total += multiplier * 1000
+            subtotal = 0.0
+        elif token == "sepuluh":
+            if current_unit is not None:
+                subtotal += current_unit
+            subtotal += 10
+            current_unit = None
+        elif token == "sebelas":
+            if current_unit is not None:
+                subtotal += current_unit
+            subtotal += 11
+            current_unit = None
+        elif token == "seratus":
+            if current_unit is not None:
+                subtotal += current_unit
+            subtotal += 100
+            current_unit = None
+        elif token == "seribu":
+            if current_unit is not None:
+                subtotal += current_unit
+                current_unit = None
+            total += 1000
+            subtotal = 0.0
         else:
             return None
-        i += 1
 
-    result += current
+    if current_unit is not None:
+        subtotal += current_unit
+    total += subtotal
+
     if has_half:
-        result += 0.5
+        total += 0.5
 
-    return result if result > 0 or has_half else None
+    return total if total > 0 or has_half else None
 
 
 # ========================================================================
@@ -134,25 +172,25 @@ _WEIGHT_UNITS = {
     "ons": "ons",
 }
 
-# Pattern: angka (opsional desimal) + spasi opsional + satuan
+_UNIT_TOKENS = "|".join(sorted(_WEIGHT_UNITS.keys(), key=len, reverse=True))
+
+# 1. Pattern angka numerik (termasuk desimal titik/koma) + spasi opsional + satuan
 _WEIGHT_PATTERN_NUMERIC = re.compile(
-    r"(\d+(?:[.,]\d+)?)\s*(" + "|".join(_WEIGHT_UNITS.keys()) + r")\b",
+    r"(\d+(?:[.,]\d+)?)\s*(" + _UNIT_TOKENS + r")\b",
     re.IGNORECASE,
 )
 
-# Pattern untuk kata angka Indonesia diikuti satuan
-_WORD_NUMBER_TOKENS = "|".join(
-    k for k, v in _WORD_TO_NUM.items() if v is not None
-)
+# 2. Pattern kata angka bahasa Indonesia (lengkap dengan modifier) + spasi opsional + satuan
+_WORD_NUMBER_TOKENS = "|".join(sorted(_WORD_NUMBER_WORDS, key=len, reverse=True))
 _WEIGHT_PATTERN_WORD = re.compile(
     r"\b((?:(?:" + _WORD_NUMBER_TOKENS + r")(?:\s+|$))+)"
-    r"\s*(" + "|".join(_WEIGHT_UNITS.keys()) + r")\b",
+    r"\s*(" + _UNIT_TOKENS + r")\b",
     re.IGNORECASE,
 )
 
 
 def extract_weights(text: str) -> list[dict[str, Any]]:
-    """Ekstrak semua pola berat dari teks.
+    """Ekstrak semua pola berat dari teks (numerik maupun kata angka).
 
     Args:
         text: Teks input mentah.
@@ -180,7 +218,7 @@ def extract_weights(text: str) -> list[dict[str, Any]]:
         })
         seen_spans.add((m.start(), m.end()))
 
-    # 2) Match kata angka + satuan
+    # 2) Match kata angka bahasa Indonesia bertingkat + satuan
     for m in _WEIGHT_PATTERN_WORD.finditer(text_lower):
         span = (m.start(), m.end())
         if any(s[0] <= span[0] < s[1] or s[0] < span[1] <= s[1] for s in seen_spans):
@@ -212,7 +250,7 @@ class TextPreprocessor:
       3. URL removal
       4. Pembersihan karakter non-alfanumerik / simbol
       5. Whitespace normalization & strip
-      6. Normalisasi slang/singkatan menggunakan kamus
+      6. Normalisasi slang/singkatan (multi-word phrases + single-word tokens)
       7. (Opsional) Tokenisasi
 
     Args:
@@ -221,7 +259,7 @@ class TextPreprocessor:
         keep_punctuation: Karakter tanda baca yang dipertahankan.
     """
 
-    # Backward-compatible attributes
+    # Backward-compatible class attributes
     SLANG_MAP = SLANG_DICT
     WORD_TO_NUMBER = {
         "satu": "1",
@@ -245,6 +283,14 @@ class TextPreprocessor:
         self._slang_dict: dict[str, str] = {**SLANG_DICT}
         if custom_slang:
             self._slang_dict.update(custom_slang)
+
+        # Pisahkan frasa multi-kata dan kata tunggal
+        self._phrase_dict: dict[str, str] = {
+            k: v for k, v in self._slang_dict.items() if " " in k
+        }
+        self._word_dict: dict[str, str] = {
+            k: v for k, v in self._slang_dict.items() if " " not in k
+        }
 
         self._keep_numbers = keep_numbers
         self._keep_punct_set = set(keep_punctuation)
@@ -289,13 +335,28 @@ class TextPreprocessor:
         return self._multi_space_re.sub(" ", text).strip()
 
     def normalize_slang(self, text: str) -> str:
-        """Normalisasi kata slang/singkatan berdasarkan kamus per-token."""
+        """Normalisasi slang/singkatan WhatsApp.
+
+        Mendukung:
+          1. Frasa multi-kata (phrase replacement via regex dengan word boundaries)
+          2. Kata tunggal (token-level dictionary lookup)
+        """
+        # 1. Normalisasi frasa multi-kata terlebih dahulu (panjang terbesar lebih dulu)
+        for phrase, rep in sorted(
+            self._phrase_dict.items(), key=lambda x: len(x[0]), reverse=True
+        ):
+            pattern = rf"\b{re.escape(phrase)}\b"
+            text = re.sub(pattern, rep, text, flags=re.IGNORECASE)
+
+        # 2. Normalisasi kata tunggal per-token
         tokens = text.split()
         normalized = []
         for token in tokens:
-            replacement = self._slang_dict.get(token, token)
+            replacement = self._word_dict.get(token, token)
+            # Lewati token kosong (misal wkwk/haha yang dipetakan ke "")
             if replacement:
                 normalized.append(replacement)
+
         return " ".join(normalized)
 
     def tokenize(self, text: str) -> list[str]:
