@@ -95,10 +95,15 @@ Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*bro
 * **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
   * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
 
-### D. Model Kolaborasi Data Science (Turnaround Time Estimator)
-* **Layanan Model Prediksi Waktu Selesai (`POST /api/v1/predict-turnaround`):**
-  * Model regresi waktu pengerjaan dilatih dan diekspor oleh tim Data Science (`turnaround_model.joblib`).
-  * Microservice AI bertindak sebagai *host/serving container* untuk model tersebut, sehingga seluruh kebutuhan inferensi cerdas dapat diakses oleh Backend Gateway melalui satu *service* terpadu tanpa memerlukan *deployment* server terpisah di cloud.
+### D. Model Kolaborasi Data Science & AI (Turnaround Time Estimator - CS042-14)
+* **Penyediaan Data & Rekayasa Fitur oleh Tim DS (CS042-41):**
+  * Tim Data Science mendigitalkan buku kas nota JB Laundry, menyusun Kamus Data (*Data Dictionary*), merekayasa fitur prediktor (`weight_kg`, `service_code`, `queue_active_orders`, target `turnaround_hours`), dan membagi dataset (split 80:20) tanpa kebocoran data.
+* **Pengembangan Model & Preprocessing oleh Tim AI (CS042-59, CS042-42, CS042-43):**
+  * Tim AI membangun pipeline preprocessing (One-Hot Encoding, scaling numerik) dan memeriksa keseimbangan jumlah data antarkelas pada dataset DS (sebaran paket `CKR`, `CKE`, `CKK` serta kategori durasi).
+  * Tim AI melatih dan membandingkan minimal 2 model regresi Machine Learning (*Random Forest Regressor* vs *Gradient Boosting / XGBoost*) dengan target akurasi **MAE < 4 jam**.
+  * Model terbaik diekspor ke `app/models/weights/turnaround_model.joblib` dan di-serve pada endpoint `POST /api/v1/predict-turnaround`.
+* **Nilai Tambah & Integrasi:**
+  * Microservice AI bertindak sebagai *serving container* terpadu untuk inferensi cerdas yang diakses oleh Express Backend Gateway dan Web POS kasir.
 
 ---
 
@@ -109,6 +114,7 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 | Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
 | **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Sedang disusun di Cycle 1 (Zero PII Policy) |
+| **Dataset Transaksi Laundry** | Data Historis Nota Transaksi & Antrean JB Laundry | Disediakan oleh Tim Data Science (`CS042-41`) | Handover akhir Cycle 1 (`data/raw/laundry_turnaround_dataset.csv`) |
 | **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
 | **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
@@ -121,14 +127,21 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 
 ## 4. Tahapan Pra-pemrosesan Data (Preprocessing)
 
+### A. Preprocessing Korpus Teks WhatsApp (`app/services/preprocessor.py`)
 Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/preprocessor.py` dan diterapkan seragam saat pelatihan model maupun runtime inferensi:
-
 1. **Case Folding:** Mengubah seluruh karakter ke huruf kecil (*lowercase*).
 2. **Pembersihan Karakter Non-Alfanumerik:** Menghilangkan tanda baca berlebih, URL, dan karakter liar tanpa merusak format angka desimal.
 3. **Normalisasi Slang dan Singkatan:** Mengonversi singkatan bahasa percakapan WhatsApp sehari-hari ke bentuk baku menggunakan kamus pemetaan (misal: "londri" -> "laundry", "reg" -> "reguler", "brp" -> "berapa", "jmpt" -> "jemput").
 4. **Ekstraksi Angka dan Satuan Berat:** Mengidentifikasi penyebutan bobot cucian dalam format angka maupun kata ("5 kg", "3 kilo", "empat kg") menjadi nilai numerik desimal.
-5. **Penanganan Keseimbangan Kelas (Class Imbalance):** Memeriksa rasio sebaran data per kelas intensi dan menerapkan *balanced class weighting* pada algoritma klasifikasi.
-6. **Pembagian Dataset (Data Split):** Memisahkan data dengan rasio 80% Data Latih (Train), 10% Data Validasi (Validation), dan 10% Data Uji (Test) untuk mencegah kebocoran data (*data leakage*).
+5. **Penanganan Keseimbangan Kelas Intensi:** Memeriksa rasio sebaran data per kelas intensi dan menerapkan *balanced class weighting* pada algoritma klasifikasi.
+6. **Pembagian Dataset Teks (Data Split):** Memisahkan data dengan rasio 80% Data Latih (Train), 10% Data Validasi (Validation), dan 10% Data Uji (Test) untuk mencegah kebocoran data (*data leakage*).
+
+### B. Preprocessing & Keseimbangan Antarkelas Dataset Transaksi DS (`CS042-59`)
+Untuk dataset transaksi pengerjaan cucian dari tim Data Science:
+1. **Pemeriksaan Keseimbangan Antarkelas (Side Quest AI):** Menganalisis sebaran transaksi per paket layanan (`CKR` yang mendominasi vs `CKE`/`CKK` yang lebih sedikit) serta sebaran kategori durasi. Penanganan dilakukan melalui stratified sampling dan pembobotan sampel (*sample weights*).
+2. **Encoding Fitur Kategorikal:** Mengubah kode paket layanan (`service_code`) menggunakan `OneHotEncoder`.
+3. **Penskalaan Fitur Numerik:** Melakukan standardisasi/normalisasi pada `weight_kg` dan `queue_active_orders` menggunakan `StandardScaler`.
+4. **Penyusunan Scikit-Learn Pipeline:** Menggabungkan seluruh tahapan transformer dan model ke dalam satu pipeline utuh yang dapat diekspor ke `.joblib` untuk inferensi konsisten.
 
 ---
 
@@ -136,9 +149,9 @@ Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/prepro
 
 Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*).
 
-> **Catatan Progres:** Tabel metrik di bawah ini adalah kerangka evaluasi yang akan diisi dengan data pengujian riil setelah proses pelatihan model selesai dilaksanakan pada **Cycle 2 (Tiket CS042-15)**.
+> **Catatan Progres:** Tabel metrik di bawah ini adalah kerangka evaluasi yang akan diisi dengan data pengujian riil setelah proses pelatihan model selesai dilaksanakan pada **Cycle 2 (Tiket CS042-15 dan CS042-42)**.
 
-### Tabel Kerangka Evaluasi Kinerja Model Klasifikasi Intensi
+### A. Tabel Kerangka Evaluasi Model 1: Klasifikasi Intensi Chat (NLP)
 
 | Model / Konfigurasi | Akurasi | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Latensi Rata-rata | Status Evaluasi |
 |---|---|---|---|---|---|---|
@@ -146,10 +159,17 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
 | **Model B: TF-IDF + Linear Support Vector Machine** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Pembanding Eksperimen |
 | **Model C: Fine-Tuned IndoBERT (Transformer)** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Eksperimen Deep Learning |
 
+### B. Tabel Kerangka Evaluasi Model 2: Prediksi Waktu Selesai (Turnaround Time - Kolaborasi DS & AI)
+
+| Algoritma Regresi / Konfigurasi | MAE (Mean Absolute Error) | RMSE | R² Score | Latensi Inferensi | Status Evaluasi |
+|---|---|---|---|---|---|
+| **Model 1: Random Forest Regressor** | *TBD (Target < 4 Jam)* | *TBD* | *TBD* | *< 50 ms* | Baseline Tree-Based Ensemble |
+| **Model 2: Gradient Boosting / XGBoost** | *TBD (Target < 4 Jam)* | *TBD* | *TBD* | *< 50 ms* | Advanced Boosting Algorithm |
+| **Model 3: Ridge / Bayesian Ridge Regression** | *TBD* | *TBD* | *TBD* | *< 10 ms* | Linear Regularized Comparison |
+
 ### Kriteria Pemilihan Model Terbaik:
-Model terbaik yang dipilih untuk proses serving di cloud harus memenuhi kriteria:
-1. Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah.
-2. Latensi inferensi stabil di bawah 2 detik pada lingkungan server cloud (mempertimbangkan batas memori RAM 512 MB pada Render Free Tier).
+1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
+2. **Model Turnaround Regresi:** Nilai Mean Absolute Error (**MAE < 4 Jam**) pada held-out test set terpisah dan lolos uji batas pengerjaan logis.
 
 ---
 
