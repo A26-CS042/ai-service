@@ -1,0 +1,201 @@
+id,raw_text,intent,service_code,service_name,split
+CHAT-0472,mlm min kalo mau cuci urgent kilat harganya berapaan ya min? makasih banyak,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-0564,min nota 0480 udah beres belum mas? mau saya ambil sore ini ditunggu kabarnya ya mas,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-0419,halo min biaya laundry cuci sepatu ukuran besar berapa min? makasih ya min,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-0329,pagi kak biaya laundry cuci kilat ukuran besar berapa min? mohon infonya ya,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-0591,selamat pagi min kalo mau cuci sepatu kerja harganya berapaan ya min? makasih min 🙏,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-0640,"mas celana jeans saya di nota 0761 ada noda minyak yang belum hilang min, padahal kemarin sudah dibilang terima kasih banyak 🙏",KELUHAN,CKK,Cuci Komplit Kilat,test
+CHAT-1685,"halo jb laundry min baju batik saya di nota 0217 luntur ke kemeja putih, tolong pertanggungjawabannya thx min",KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-1675,"halo kak mau cuci cuci sprei dong min sekitar 6 kg, bisa selesai kapan? terima kasih banyak 🙏",PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-1118,assalamualaikum min pesanan atas nama Rizky no nota 0877 kapan diantar ya? suwun min,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-0930,halo mas min ini baju anak saya kenapa luntur parah ya di nota 0218? kecewa banget tengkyu ya,KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-0333,halo mbak harga cuci bersih setrika seprei berapaan ya min? ditunggu kabarnya ya mas,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1110,siang kak halo min mau tanya laundry nota 0195 an Tika apa udah siap? ditunggu kabarnya ya mas,TANYA_STATUS,CKK,Cuci Komplit Kilat,test
+CHAT-1681,halo admin cuci komplit cuci sprei per kg nya kena berapa ya mas? mohon infonya ya,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0999,"permisi min mau cuci sepatu sneakers dong min sekitar 7kg, bisa selesai kapan? terima kasih mas",PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-0097,permisi min min tarif laundry selimut tebal berapa ya? mau ngitung budget dulu makasi ya,TANYA_TARIF,BED_COVER,Cuci Bed Cover,test
+CHAT-1336,mlm min cuci komplit kilat per kg nya kena berapa ya mas? ditunggu kabarnya ya mas,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-0791,pagi kak mau cuci sepatu kerja 3 buah tolong jemput di Kosan Putra Hijau Jl. Merbabu 11 an Indah thx min,PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-0250,siang mas min tolong dong ada jilbab sutra saya yang rusak pinggirannya di nota 0383 tks,KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1046,pagi min pesan blazer 2.5 kg ya min tolong diproses suwun min,PEMESANAN,JAS,Cuci Jas,test
+CHAT-1034,halo kak nanti sore saya bawa standar tujuh kg ke toko ya min tks,PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0688,mlm min cucian no nota 0201 udah siap diambil sekarang belum ya min?,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-0956,"pgi min min, cucian urgent kilat saya kemarin nota 0120 udah beres belum? mohon infonya ya",TANYA_STATUS,CKK,Cuci Komplit Kilat,test
+CHAT-1992,pagi kak min ini baju anak saya kenapa luntur parah ya di nota 0975? kecewa banget ditunggu responnya,KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-0664,siang mas baju saya nota 0982 udah wangi dan selesai disetrika blm ya min? thx min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0875,"selamat pagi min halo mas, pas saya cek di rumah ada 1 kaos yang hilang di nota 0702 atas nama Gilang makasih ya min",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-1288,siang kak bisa minta daftar harga cuci kiloan dan satuan jb laundry min? makasih ya min,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-1554,"pgi min min, cucian cuci komplit express saya kemarin nota 0528 udah beres belum?",TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-1790,"halo admin mau pesan antar jemput sepatu sekitar dua setengah kilo, alamat di Jl. Kenanga No. 27 a.n Ilham thx min",PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-0902,malam min bisa pickup cuci komplit kilat hari ini? ada sekitar tiga kilo di Jl. Nusa Indah Blok D No. 6 nama Surya tengkyu ya,PEMESANAN,CKK,Cuci Komplit Kilat,test
+CHAT-1489,halo mas mau cuci setelan jas dua buah tolong jemput di Jl. Teratai Indah No. 22 an Hendra makasih min 🙏,PEMESANAN,JAS,Cuci Jas,test
+CHAT-1451,sore min nanti sore saya bawa cuci gosok reguler dua kg ke toko ya min thx min,PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0562,"halo min tolong cek nota 0605 min, janjinya siang ini selesai apa sudah siap? terima kasih mas",TANYA_STATUS,CKR,Cuci Komplit Reguler,test
+CHAT-0036,halo jb laundry bisa minta daftar harga cuci kiloan dan satuan jb laundry min? thanks min,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-1404,"assalamualaikum min mau drop off cuci komplit express dua kilo nih min, tokonya msh buka? mohon infonya ya",PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-1321,"selamat pagi min halo mas, pas saya cek di rumah ada 1 kaos yang hilang di nota 0398 atas nama Fitri mohon infonya ya",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0911,halo admin cucian no 0459 apa sudah selesai disetrika? makasih banyak,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-0043,selamat pagi min biaya laundry ekspres ukuran besar berapa min? terima kasih mas,TANYA_TARIF,CKE,Cuci Komplit Express,test
+CHAT-0422,"siang mas min ada sepatu sneakers 2 lembar mau dicuci express, alamat Gg. Melati 2 No. 8B nama Fitri makasi ya",PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1655,"selamat pagi min min noda di kerah baju putih nota 0476 masih kotor banget, bisa dicuci ulang gak? makasih min 🙏",KELUHAN,JAS,Cuci Jas,test
+CHAT-0871,selamat siang jb laundry min tarif laundry blazer berapa ya? mau ngitung budget dulu tks,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-1098,"mbak mau laundry bed cover sekitar tiga kilo, alamatnya di Jl. Dahlia No. 3 tolong dijemput ya terima kasih mas",PEMESANAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1763,halo admin cucian no 0449 apa sudah selesai disetrika? makasih min 🙏,TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-0407,"siang mas min tolong dong order setelan jas ada 4kg, jemputan ada jam brp? mohon infonya ya",PEMESANAN,JAS,Cuci Jas,test
+CHAT-0482,"mbak mau pesan antar jemput standar sekitar sepuluh kg, alamat di Kosan Putra Hijau Jl. Merbabu 11 a.n Melati makasih ya min",PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-1561,halo admin pesan paket biasa 5.5 kg ya min tolong diproses thx min,PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0536,pagi kak biaya laundry sprei king size ukuran besar berapa min? terima kasih mas,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0259,"siang mas sepatu saya di nota 0701 warnanya pudar setelah dicuci min, gimana ini solusinya? thanks min",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0438,halo min halo min mau tanya laundry nota 0126 an Agus apa udah siap? ditunggu kabarnya ya mas,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-0113,"halo mas min noda di kerah baju putih nota 0584 masih kotor banget, bisa dicuci ulang gak? tks",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0034,halo kak harga cuci bersih setrika cuci sprei berapaan ya min? tengkyu ya,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0888,mlm min mau tanya nota 0125 atas nama Lestari apa sudah beres? thx min,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-1501,mas min nota 0306 udah kelar belum ya? kalau sudah mau saya jemput ke toko terima kasih mas,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1422,"halo min katanya selesai kemarin sore nota 0694, pas saya datang ke outlet malah belum disetrika thx min",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-1899,"halo min halo mas, apakah cucian cuci sepatu nota 0420 sudah selesai? makasih min 🙏",TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-1084,"halo celana jeans saya di nota 0728 ada noda minyak yang belum hilang min, padahal kemarin sudah dibilang makasi ya",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0334,"selamat siang jb laundry min order cuci badcover 3 potong, bisa diambil hari ini di Kosan Putri Jl. Mawar 4? mohon infonya ya",PEMESANAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0801,assalamualaikum min berapa harga cuci cuci sepatu per lembar / pasang min? tks,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-1246,pagi kak bisa pickup reguler hari ini? ada sekitar 8 kg di Gg. Kelinci RT 04/01 nama Andi tengkyu ya,PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0964,"sore min order laundry dong min, paket cuci express sepuluh kg jemput di Apartemen Green View Tower A No. 502 makasih banyak",PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0752,"halo min ada seprei 4 lembar mau dicuci express, alamat Jl. Flamboyan No. 19 nama Andi",PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-0084,sore min apakah laundry atas nama Eko nota 0862 sudah bisa diambil hari ini? thx min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0297,"sore min mau order cuci cuci komplit reguler empat kg, bisa ambil ke Gg. Kelinci RT 04/01? makasih min 🙏",PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-1720,"mas mau cuci standar dong min sekitar 12 kg, bisa selesai kapan?",PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-1448,selamat pagi min baju saya nota 0758 udah wangi dan selesai disetrika blm ya min? terima kasih mas,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-0525,selamat pagi min min ini baju anak saya kenapa luntur parah ya di nota 0553? kecewa banget ditunggu kabarnya ya mas,KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1187,sore min kalo mau cuci cuci komplit kilat harganya berapaan ya min? terima kasih mas,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-1181,malam min min mau tanya harga cuci satuan untuk sprei berapaan? makasih banyak,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0144,halo kak pesanan atas nama Aditya no nota 0753 kapan diantar ya? ditunggu responnya,TANYA_STATUS,CKR,Cuci Komplit Reguler,test
+CHAT-1548,"min halo jb laundry, nota 0699 bajunya ada yang robek di bagian lengan, ini gimana pertanggungjawabannya? thx min",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1816,halo mas kalo cucian sekitar 15 kg paket cuci bedcover jumbo total biayanya berapa ya? makasih min 🙏,TANYA_TARIF,BED_COVER,Cuci Bed Cover,test
+CHAT-1067,permisi min mau tanya progress cucian nota 0897 atas nama Siti min terima kasih banyak 🙏,TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-0389,halo mbak bisa ambil cucian cuci sprei tiga setengah kg skrg gak di Gg. Kelinci RT 04/01? nama saya Aditya mohon infonya ya,PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-0350,malam min apakah ada promo atau diskon untuk cuci cuci sprei min? thx min,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0394,siang mas min nota 0671 atas nama Rizky udah selesai dicuci apa belum ya? mohon infonya ya,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1855,"siang mas mau cek status cucian nota 0732 min, udah selesai blm? makasi ya",TANYA_STATUS,CKK,Cuci Komplit Kilat,test
+CHAT-0330,mlm min mau nanya harga cuci paket express 1 hari selembar biji berapa ya? terima kasih mas,TANYA_TARIF,CKE,Cuci Komplit Express,test
+CHAT-2000,halo jb laundry cucian saya kemarin yg 6 kg nomor nota 0469 udah selesai mas? makasih banyak,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1950,mas min tolong cek dong nota 0305 kira kira selesai jam berapa ya? makasih ya min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0408,"halo mbak min kurir pengantarannya salah alamat kirim nota 0127, tolong segera dihubungi kurirnya terima kasih mas",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-0773,halo mbak cucian saya kemarin yg 12 kg nomor nota 0486 udah selesai mas? ditunggu kabarnya ya mas,TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-0368,"halo kak min kurir pengantarannya salah alamat kirim nota 0950, tolong segera dihubungi kurirnya ditunggu kabarnya ya mas",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-0373,pgi min bisa pickup ekspres hari ini? ada sekitar lima kg di Jl. Nusa Indah Blok D No. 6 nama Nurul terima kasih mas,PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0446,mlm min mau tanya biaya cuci sepatu sneakers dan berapa lama pengerjaannya ya? makasih banyak,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-1393,halo jb laundry pesanan atas nama Ayu no nota 0963 kapan diantar ya? makasih min 🙏,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1672,assalamualaikum min kalo cuci standar ada minimal berat gak min? ditunggu responnya,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-0548,"siang kak kancing kemeja kerja saya copot 2 biji pas disetrika di nota 0259, tolong lebih teliti makasih ya min",KELUHAN,CKK,Cuci Komplit Kilat,test
+CHAT-0616,"halo mas mau order cuci sprei 10 kg, bisa ambil ke Gg. Kelinci RT 04/01? makasih banyak",PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-0497,"slmt pagi min min baju saya ketuker sama punya orang lain nih di nota 0367, bukan ukuran saya",KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-0237,halo min min mau tanya harga cuci satuan untuk sprei berapaan? tks,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-0676,"slmt pagi min saya mau antar cucian sepatu sekitar 7 kg ke outlet, buka jam berapa ya? suwun min",PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1875,siang mas cucian no nota 0689 udah siap diambil sekarang belum ya min? mohon infonya ya,TANYA_STATUS,CKR,Cuci Komplit Reguler,test
+CHAT-0945,siang mas bisa tolong pickup cuci sepatu sepuluh kg di Gg. Kancil RT 02/05 No. 7? atas nama Siti terima kasih banyak 🙏,PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1902,malam min cucian nota 0667 aromanya kurang wangi dan masih terasa kotor min makasi ya,KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-1549,halo kak min tolong cek dong nota 0933 kira kira selesai jam berapa ya? thx min,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-0881,pagi kak berapa tarif cuci urgent kilat ya min? ada daftar harganya? makasih min 🙏,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-0053,"mbak min baju batik saya di nota 0460 luntur ke kemeja putih, tolong pertanggungjawabannya terima kasih mas",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-1132,"pgi min baju putih saya di nota 0305 jadi agak kekuningan min, tolong dicek deterjennya terima kasih banyak 🙏",KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-1024,"pagi min min ada sepatu 4 lembar mau dicuci express, alamat Gg. Kancil RT 02/05 No. 7 nama Melati terima kasih banyak 🙏",PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1272,slmt pagi min bisa pickup blazer hari ini? ada sekitar 2kg di Jl. Kenanga No. 27 nama Doni thanks min,PEMESANAN,JAS,Cuci Jas,test
+CHAT-0400,mbak pesanan atas nama Ayu no nota 0647 kapan diantar ya? thanks min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-1656,selamat pagi min ongkos kirim pickup daerah sekitar Komplek Griya Asri Blok B3 No. 10 kena berapa ya? tengkyu ya,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1398,halo kak apakah laundry atas nama Maya nota 0969 sudah bisa diambil hari ini? makasih ya min,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-1059,siang mas berapa biaya cuci sepatu kerja di jb laundry? mohon infonya ya,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-0849,"malam min halo jb laundry, nota 0528 bajunya ada yang robek di bagian lengan, ini gimana pertanggungjawabannya? mohon infonya ya",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-0265,"halo kak cucian saya tertukar min, di nota 0372 ada baju orang lain yang masuk ke plastik saya thanks min",KELUHAN,CKK,Cuci Komplit Kilat,test
+CHAT-1707,"mlm min kalo nyuci paket express 1 hari 3,5 kg habis berapa ya kira kira min? tks",TANYA_TARIF,CKE,Cuci Komplit Express,test
+CHAT-0475,halo min kalo mau cuci reguler harganya berapaan ya min? mohon infonya ya,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-1461,halo min nota 0316 udah beres belum mas? mau saya ambil sore ini thx min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-1089,halo admin mau tanya biaya cuci cuci komplit reguler dan berapa lama pengerjaannya ya?,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-1184,sore min cucian bedcover saya di nota 0398 masih agak basah dan bau lembab min makasih ya min,KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0685,siang kak cucian kilat saya di nota 0509 masih agak basah dan bau lembab min ditunggu responnya,KELUHAN,CKK,Cuci Komplit Kilat,test
+CHAT-0762,mlm min min tolong dong ada jilbab sutra saya yang rusak pinggirannya di nota 0377,KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-0821,permisi min kalo cucian sekitar 2 kg paket cuci komplit reguler total biayanya berapa ya? tks,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-0003,"min katanya selesai kemarin sore nota 0768, pas saya datang ke outlet malah belum disetrika",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-0216,slmt pagi min min mau nanya kalo cuci kiloan reguler sama kilat beda harganya berapa? thx min,TANYA_TARIF,BED_COVER,Cuci Bed Cover,test
+CHAT-1271,permisi min mau tanya status orderan no nota 0834 an Lestari dong min ditunggu responnya,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-1406,assalamualaikum min cucian saya no nota 0746 kira-kira kapan bisa diambil ya?,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0073,"halo min tolong cek nota 0460 min, janjinya siang ini selesai apa sudah siap? ditunggu responnya",TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-0796,assalamualaikum min cucian no nota 0852 udah siap diambil sekarang belum ya min? tks,TANYA_STATUS,CKR,Cuci Komplit Reguler,test
+CHAT-0951,assalamualaikum min cucian no nota 0727 udah siap diambil sekarang belum ya min? terima kasih banyak 🙏,TANYA_STATUS,CKR,Cuci Komplit Reguler,test
+CHAT-0164,mlm min min tarif laundry paket kilat 6 jam berapa ya? mau ngitung budget dulu makasi ya,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-1796,"halo jb laundry sepatu saya di nota 0163 warnanya pudar setelah dicuci min, gimana ini solusinya? suwun min",KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-1334,selamat pagi min min tolong cek dong nota 0581 kira kira selesai jam berapa ya? mohon infonya ya,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-0176,halo min mau tanya pricelist lengkap jb laundry dong min tks,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-1518,"malam min baju putih saya di nota 0520 jadi agak kekuningan min, tolong dicek deterjennya makasih min 🙏",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1631,malam min mau cuci sepatu olahraga dua buah tolong jemput di Komplek Griya Asri Blok B3 No. 10 an Fajar makasih ya min,PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1129,"selamat siang jb laundry cek nota 0588 dong min, udah diantar kurir belum? suwun min",TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-1665,mas cucian no 0216 apa sudah selesai disetrika? terima kasih mas,TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-0842,"mlm min min, cucian bedcover saya kemarin nota 0795 udah beres belum? ditunggu responnya",TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1700,halo min min tolong dong ada jilbab sutra saya yang rusak pinggirannya di nota 0462 suwun min,KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-0384,assalamualaikum min min tolong cek dong nota 0842 kira kira selesai jam berapa ya? makasih banyak,TANYA_STATUS,CKK,Cuci Komplit Kilat,test
+CHAT-0154,"halo mas min mau nitip cuci paket express 1 hari ada 3 kg, ini langsung bawa ke outlet kan?",PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0605,mas apakah cucian nomor nota 0101 sudah ready min? makasih min 🙏,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0441,"mlm min mau cuci cuci komplit express dong min sekitar empat kilo, bisa selesai kapan? tengkyu ya",PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0465,"halo kak min order cuci selimut tebal 2 potong, bisa diambil hari ini di Jl. Mawar No. 45? mohon infonya ya",PEMESANAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0047,"selamat pagi min sepatu saya di nota 0859 warnanya pudar setelah dicuci min, gimana ini solusinya? ditunggu kabarnya ya mas",KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-0493,pagi kak pesan cuci komplit express 15 kg ya min tolong diproses terima kasih banyak 🙏,PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0998,halo mas min nota 0392 atas nama Fitri udah selesai dicuci apa belum ya? thx min,TANYA_STATUS,CKE,Cuci Komplit Express,test
+CHAT-0470,min cuci komplit sprai per kg nya kena berapa ya mas? thx min,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1784,"selamat pagi min min kurir pengantarannya salah alamat kirim nota 0222, tolong segera dihubungi kurirnya ditunggu kabarnya ya mas",KELUHAN,JAS,Cuci Jas,test
+CHAT-1857,halo mbak cucian no 0896 apa sudah selesai disetrika? tks,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-1076,pgi min mau nanya harga cuci setelan jas sepasang biji berapa ya?,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-0707,mas bisa pickup cuci kilat hari ini? ada sekitar 15 kg di Jl. Kebon Jeruk No. 33 nama Sari,PEMESANAN,CKK,Cuci Komplit Kilat,test
+CHAT-1395,"siang kak kemarin bilangnya paket express 1 hari selesai, kok ini udah 2 hari nota 0256 belum kelar? tks",KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-1348,pagi min harga cuci bersih setrika blazer berapaan ya min? tks,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-0326,"halo jb laundry min baju batik saya di nota 0263 luntur ke kemeja putih, tolong pertanggungjawabannya ditunggu kabarnya ya mas",KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-1214,sore min kok nota 0194 tagihannya beda sama kesepakatan awal ya min? katanya gratis ongkir tengkyu ya,KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-1712,"halo admin jemput laundry dong min, paket express 1 hari sepuluh kg di Jl. Dahlia No. 3 tks",PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-1035,pgi min min mau tanya harga cuci satuan untuk paket express 1 hari berapaan? terima kasih mas,TANYA_TARIF,CKE,Cuci Komplit Express,test
+CHAT-1912,"mas halo jb laundry, nota 0678 bajunya ada yang robek di bagian lengan, ini gimana pertanggungjawabannya? terima kasih mas",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-0380,"sore min mau cuci blazer 2 biji nih min, tolong jemput ya di Jl. Cempaka Putih No. 15 tks",PEMESANAN,JAS,Cuci Jas,test
+CHAT-0093,siang mas kalo cuci express 1 hari selesai kena biaya berapa per kg? ditunggu responnya,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-1436,permisi min bisa cuci satuan selimut tebal 1 pcs? jemput di Jl. Anggrek No. 8 tengkyu ya,PEMESANAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0291,siang kak tolong laundry jas 1 pasang ya min di Jl. Nusa Indah Blok D No. 6 an Ilham suwun min,PEMESANAN,JAS,Cuci Jas,test
+CHAT-1414,siang kak cuci komplit sepatu sneakers per kg nya kena berapa ya mas? makasih ya min,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-1774,pagi kak kok nota 0132 tagihannya beda sama kesepakatan awal ya min? katanya gratis ongkir suwun min,KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-1522,siang mas min cucian saya yg diantar kemarin nota 0320 udah selesai blm? thanks min,TANYA_STATUS,BED_COVER,Cuci Bed Cover,test
+CHAT-1267,"siang mas min ada cuci sprei 3 lembar mau dicuci express, alamat Jl. Anggrek No. 8 nama Hendra suwun min",PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-0665,malam min cuci komplit cuci komplit express per kg nya kena berapa ya mas? makasi ya,TANYA_TARIF,CKE,Cuci Komplit Express,test
+CHAT-1073,halo mbak min kok baju saya ada yang kelunturan warna merah ya di nota 0753? mohon infonya ya,KELUHAN,SPREI,Cuci Sprei,test
+CHAT-0894,slmt pagi min cucian saya no nota 0833 kira-kira kapan bisa diambil ya? terima kasih mas,TANYA_STATUS,CKK,Cuci Komplit Kilat,test
+CHAT-1624,"mbak kecewa nih min, janjinya jam 2 siang beres tapi nota 0148 sampai sekarang belum selesai makasih min 🙏",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-0709,halo cucian saya di nota 0870 kok kusut banget ya mas? kayak gak disetrika tks,KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-1663,selamat sore berapa tarif cuci jas kerja ya min? ada daftar harganya? thanks min,TANYA_TARIF,JAS,Cuci Jas,test
+CHAT-0423,"mlm min saya mau antar cucian kilat sekitar 12 kg ke outlet, buka jam berapa ya? makasih banyak",PEMESANAN,CKK,Cuci Komplit Kilat,test
+CHAT-1277,halo tolong laundry sepatu 4 pasang ya min di Jl. Cempaka Putih No. 15 an Fitri makasih banyak,PEMESANAN,SEPATU,Cuci Sepatu,test
+CHAT-1571,halo min mau tanya nota 0514 atas nama Yusuf apa sudah beres? tks,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-0885,permisi min mau tanya progress cucian nota 0464 atas nama Aris min thx min,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-1430,assalamualaikum min min kok baju saya ada yang kelunturan warna merah ya di nota 0457? tengkyu ya,KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-1080,halo min nota 0248 udah beres belum mas? mau saya ambil sore ini terima kasih mas,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0231,halo admin tolong laundry jas kerja 1 pasang ya min di Jl. Mawar No. 45 an Agus makasi ya,PEMESANAN,JAS,Cuci Jas,test
+CHAT-1615,slmt pagi min nanti sore saya bawa paket express 1 hari 4.5 kg ke toko ya min tks,PEMESANAN,CKE,Cuci Komplit Express,test
+CHAT-0087,"siang mas min sprei saya di nota 0529 ada robek kecil di sudutnya, kemarin sebelum dicuci masih utuh makasih ya min",KELUHAN,BED_COVER,Cuci Bed Cover,test
+CHAT-0286,"min min tolong dong order cuci gosok reguler ada 2 kg, jemputan ada jam brp? ditunggu responnya",PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0941,pagi kak mau cuci seprei tiga buah tolong jemput di Kosan Putra Hijau Jl. Merbabu 11 an Doni tks,PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-1302,halo jb laundry ongkir antar jemput ke Jl. Melati No. 12 berapa ya min? thanks min,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1943,siang mas cucian no 0627 apa sudah selesai disetrika? tengkyu ya,TANYA_STATUS,SEPATU,Cuci Sepatu,test
+CHAT-0025,pagi min bisa tolong pickup reg 5kg di Apartemen Green View Tower A No. 502? atas nama Ilham thanks min,PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-0805,slmt pagi min mau tanya progress cucian nota 0556 atas nama Dian min ditunggu responnya,TANYA_STATUS,JAS,Cuci Jas,test
+CHAT-0102,"selamat sore min mau nitip cuci blazer ada 4 kg, ini langsung bawa ke outlet kan?",PEMESANAN,JAS,Cuci Jas,test
+CHAT-0572,"pagi min saya mau antar cucian reg sekitar 8kg ke outlet, buka jam berapa ya? makasih ya min",PEMESANAN,CKR,Cuci Komplit Reguler,test
+CHAT-1506,siang kak pricelist cuci kiloan sama satuan ada min? tks,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
+CHAT-1764,halo cucian nota 0754 aromanya kurang wangi dan masih terasa kotor min makasi ya,KELUHAN,SPREI,Cuci Sprei,test
+CHAT-1658,halo mas mau tanya progress cucian nota 0563 atas nama Agus min ditunggu kabarnya ya mas,TANYA_STATUS,SPREI,Cuci Sprei,test
+CHAT-0893,selamat pagi min tarif cuci seprei per kg berapa mas? minimal berapa kilo? makasih banyak,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1115,"selamat pagi min min baju saya ketuker sama punya orang lain nih di nota 0224, bukan ukuran saya tks",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-1278,siang mas bisa tolong pickup klt empat kg di Jl. Dahlia No. 3? atas nama Rina terima kasih banyak 🙏,PEMESANAN,CKK,Cuci Komplit Kilat,test
+CHAT-0511,"min pakaian saya kurang 2 potong di nota 0872 an Aulia, tolong dicek di outlet mohon infonya ya",KELUHAN,CKE,Cuci Komplit Express,test
+CHAT-1742,pgi min min mau nanya kalo cuci kiloan reguler sama kilat beda harganya berapa? suwun min,TANYA_TARIF,CKK,Cuci Komplit Kilat,test
+CHAT-1593,halo mau tanya biaya cuci cuci sprei dan berapa lama pengerjaannya ya? makasih ya min,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1134,min bisa cuci seprei 4.5 kg? nanti siang saya anter sendiri ke laundry tks,PEMESANAN,SPREI,Cuci Sprei,test
+CHAT-0294,"siang mas katanya selesai kemarin sore nota 0179, pas saya datang ke outlet malah belum disetrika makasih banyak",KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-0818,siang mas kalo cucian sekitar 3kg paket cuci sprei total biayanya berapa ya? makasi ya,TANYA_TARIF,SPREI,Cuci Sprei,test
+CHAT-1128,halo kak kalo nyuci sepatu 2kg habis berapa ya kira kira min? tks,TANYA_TARIF,SEPATU,Cuci Sepatu,test
+CHAT-0529,"siang kak min sprei saya di nota 0242 ada robek kecil di sudutnya, kemarin sebelum dicuci masih utuh suwun min",KELUHAN,SPREI,Cuci Sprei,test
+CHAT-1526,"mlm min min baju batik saya di nota 0955 luntur ke kemeja putih, tolong pertanggungjawabannya mohon infonya ya",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-1576,siang mas mau tanya pricelist lengkap jb laundry dong min tengkyu ya,TANYA_TARIF,BED_COVER,Cuci Bed Cover,test
+CHAT-1539,pagi kak min kok baju saya ada yang kelunturan warna merah ya di nota 0392? makasih ya min,KELUHAN,SEPATU,Cuci Sepatu,test
+CHAT-1777,"pagi min min kurir jemputannya gak datang-datang dari tadi, padahal janjinya jam 10 pagi mohon infonya ya",KELUHAN,CKR,Cuci Komplit Reguler,test
+CHAT-0251,mlm min min mau nanya kalo cuci kiloan reguler sama kilat beda harganya berapa? ditunggu responnya,TANYA_TARIF,CKR,Cuci Komplit Reguler,test
