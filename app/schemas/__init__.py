@@ -4,7 +4,7 @@ from app.schemas.chat import (
     ChatParseRequest,
     ChatParseResponse,
 )
-from app.schemas.turnaround import TurnaroundRequest, TurnaroundResponse
+from app.schemas.churn import ChurnRequest, ChurnResponse
 from app.schemas.draft import DraftMessageRequest, DraftMessageResponse
 
 __all__ = [
@@ -12,8 +12,8 @@ __all__ = [
     "ExtractedEntities",
     "ChatParseRequest",
     "ChatParseResponse",
-    "TurnaroundRequest",
-    "TurnaroundResponse",
+    "ChurnRequest",
+    "ChurnResponse",
     "DraftMessageRequest",
     "DraftMessageResponse",
 ]

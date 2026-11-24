@@ -95,19 +95,46 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
     )
 
 
-def static_turnaround_fallback(service_package: str, weight_kg: float, queue_count: int) -> float:
+def static_churn_fallback(
+    recency_days: int, frequency_orders: int, monetary_total: float
+) -> Tuple[bool, float, str, str]:
     """
-    Logika fallback darurat estimasi waktu pengerjaan berbasis aturan operasional
+    Logika fallback darurat prediksi risiko churn berbasis aturan RFM sederhana
     ketika bobot model Machine Learning dari tim DS belum tersedia.
     """
-    pkg = service_package.upper()
-    if "KILAT" in pkg or "CKK" in pkg:
-        base_hours = 12.0
-    elif "EXPRESS" in pkg or "CKE" in pkg:
-        base_hours = 24.0
+    if recency_days >= 45:
+        prob = 0.82
+    elif recency_days >= 30:
+        prob = 0.62
+    elif recency_days >= 14:
+        prob = 0.32
     else:
-        base_hours = 48.0
+        prob = 0.12
 
-    queue_margin = queue_count * 0.5
-    weight_margin = max(0.0, (weight_kg - 10) * 0.2)
-    return round(base_hours + queue_margin + weight_margin, 1)
+    if frequency_orders >= 5:
+        prob -= 0.10
+    if monetary_total >= 250000:
+        prob -= 0.05
+    if frequency_orders == 1 and recency_days >= 21:
+        prob += 0.08
+
+    prob = round(max(0.05, min(0.95, prob)), 4)
+    is_churn = prob >= 0.5
+
+    if prob >= 0.7:
+        risk_level = "HIGH"
+        recommended_action = (
+            "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
+        )
+    elif prob >= 0.4:
+        risk_level = "MEDIUM"
+        recommended_action = (
+            "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
+        )
+    else:
+        risk_level = "LOW"
+        recommended_action = (
+            "Pertahankan kualitas layanan dan ketepatan waktu pengerjaan cucian."
+        )
+
+    return is_churn, prob, risk_level, recommended_action
