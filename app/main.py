@@ -9,7 +9,7 @@ app = FastAPI(
     description=(
         "Microservice inferensi cerdas untuk mitra UMKM JB Laundry (Program Asah 2026 - A26-CS042).\n\n"
         "Menyediakan endpoint klasifikasi intensi pesan chat WhatsApp, ekstraksi pesanan terstruktur via LLM, "
-        "generator draf pesan nota, serta serving model regresi waktu selesai (Data Science)."
+        "generator draf pesan nota, serta serving model klasifikasi churn pelanggan (Data Science)."
     ),
     version="1.0.0",
     docs_url="/docs",

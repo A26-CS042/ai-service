@@ -24,8 +24,8 @@ try:
         LLM_MODEL_NAME: str = os.getenv("LLM_MODEL_NAME", "deepseek-chat")
         LLM_TIMEOUT_SECONDS: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "10"))
 
-        TURNAROUND_MODEL_PATH: str = os.getenv(
-            "TURNAROUND_MODEL_PATH", "app/models/weights/turnaround_model.joblib"
+        CHURN_MODEL_PATH: str = os.getenv(
+            "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
         )
 
         @property
@@ -45,8 +45,8 @@ except ImportError:
             self.LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
             self.LLM_MODEL_NAME = os.getenv("LLM_MODEL_NAME", "deepseek-chat")
             self.LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "10"))
-            self.TURNAROUND_MODEL_PATH = os.getenv(
-                "TURNAROUND_MODEL_PATH", "app/models/weights/turnaround_model.joblib"
+            self.CHURN_MODEL_PATH = os.getenv(
+                "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
             )
 
         @property

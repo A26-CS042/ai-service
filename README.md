@@ -44,7 +44,7 @@ Pengguna sasaran dari sistem ini adalah **pemilik usaha (Bapak Mujahidin)** dan 
 Microservice AI ini menyediakan endpoint otomatisasi:
 1. **Klasifikasi Intensi:** Memilah otomatis maksud pesan pelanggan (Pemesanan, Tanya Status, Tanya Tarif, atau Keluhan).
 2. **Ekstraksi Informasi Pesanan (NER):** Mengonversi teks chat bebas menjadi format JSON terstruktur untuk mengisi formulir kasir (autofill) secara instan.
-3. **Prediksi Waktu Selesai (Turnaround Time):** Mengestimasi jam dan tanggal cucian selesai berdasarkan beban antrean dan bobot cucian.
+3. **Prediksi Churn Pelanggan (Customer Churn):** Mendeteksi pelanggan berisiko berhenti berlangganan berdasarkan riwayat transaksi RFM agar pemilik UMKM dapat melakukan tindakan retensi secara proaktif.
 
 ---
 
@@ -66,8 +66,8 @@ Sesuai ketentuan teknis Capstone Asah 2026, solusi AI dibangun dengan memisahkan
    * **Ekstraksi Entitas Pesanan (NER):** Jika pesan terdeteksi sebagai `PEMESANAN`, modul LLM mengekstrak entitas kunci (nama pelanggan, kode paket layanan, estimasi berat, dan alamat penjemputan) ke skema JSON tervalidasi. Jika API eksternal bermasalah, parser regex otomatis aktif sebagai *fallback*.
 5. **Autofill Formulir Kasir:**
    Hasil ekstraksi berformat JSON dikembalikan ke Backend Gateway dan diteruskan ke Web POS untuk mengisi kolom formulir kasir secara otomatis (*autofill*). Staf kasir hanya perlu memeriksa dan memverifikasi data sebelum menyimpan transaksi.
-6. **Prediksi Waktu Pengerjaan (Kolaborasi Data Science):**
-   Sistem memanggil endpoint `POST /api/v1/predict-turnaround` yang menjalankan model regresi Data Science (`turnaround_model.joblib`) untuk mencantumkan estimasi jam dan tanggal cucian selesai pada nota digital pelanggan.
+6. **Prediksi Churn Pelanggan (Kolaborasi Data Science):**
+   Sistem memanggil endpoint `POST /api/v1/predict-churn` yang menjalankan model klasifikasi Data Science (`churn_model.joblib`) untuk memprediksi probabilitas churn pelanggan dan memberikan rekomendasi tindakan retensi.
 
 ### A. Pola Arsitektur Backend Gateway
 Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*browser*) pengguna. Sistem menggunakan pola **Backend Gateway**:
@@ -95,13 +95,13 @@ Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*bro
 * **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
   * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
 
-### D. Model Kolaborasi Data Science & AI (Turnaround Time Estimator - CS042-14)
+### D. Model Kolaborasi Data Science & AI (Customer Churn Predictor - CS042-14)
 * **Penyediaan Data & Rekayasa Fitur oleh Tim DS (CS042-41):**
-  * Tim Data Science mendigitalkan buku kas nota JB Laundry, menyusun Kamus Data (*Data Dictionary*), merekayasa fitur prediktor (`weight_kg`, `service_code`, `queue_active_orders`, target `turnaround_hours`), dan membagi dataset (split 80:20) tanpa kebocoran data.
+  * Tim Data Science mendigitalkan buku kas nota JB Laundry (2.068 transaksi Mei–Sept 2026), menyusun Kamus Data (*Data Dictionary* di `Cleaning_jbLaundry.ipynb`), merekayasa 11 fitur prediktor numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`) dengan target biner `Churn` (anti-leakage: observasi Mei–Ags 2026, label Sept 2026), dan membagi dataset secara *stratified split* 80:20 (`churn_train.csv` 180 baris & `churn_test.csv` 46 baris).
 * **Pengembangan Model & Preprocessing oleh Tim AI (CS042-59, CS042-42, CS042-43):**
-  * Tim AI membangun pipeline preprocessing (One-Hot Encoding, scaling numerik) dan memeriksa keseimbangan jumlah data antarkelas pada dataset DS (sebaran paket `CKR`, `CKE`, `CKK` serta kategori durasi).
-  * Tim AI melatih dan membandingkan minimal 2 model regresi Machine Learning (*Random Forest Regressor* vs *Gradient Boosting / XGBoost*) dengan target akurasi **MAE < 4 jam**.
-  * Model terbaik diekspor ke `app/models/weights/turnaround_model.joblib` dan di-serve pada endpoint `POST /api/v1/predict-turnaround`.
+  * Tim AI membangun pipeline preprocessing (drop kolom non-fitur, penanganan nilai sentinel `Rata_Jeda_Hari = -1.0`, dan `StandardScaler` untuk 11 fitur numerik) serta memeriksa keseimbangan jumlah data antarkelas pada dataset DS (**58% Churn [104] vs 42% Aktif [76]**) beserta penanganannya (`class_weight='balanced'` / SMOTE).
+  * Tim AI melatih dan membandingkan minimal 2 model klasifikasi Machine Learning (*Logistic Regression* / *Random Forest Classifier* vs *Gradient Boosting / XGBoost*) dengan metrik **F1-Score (target >= 0.75)**, Precision, Recall, dan ROC-AUC.
+  * Model terbaik diekspor ke `app/models/weights/churn_model.joblib` dan di-serve pada endpoint `POST /api/v1/predict-churn`.
 * **Nilai Tambah & Integrasi:**
   * Microservice AI bertindak sebagai *serving container* terpadu untuk inferensi cerdas yang diakses oleh Express Backend Gateway dan Web POS kasir.
 
@@ -114,7 +114,7 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 | Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
 | **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Sedang disusun di Cycle 1 (Zero PII Policy) |
-| **Dataset Transaksi Laundry** | Data Historis Nota Transaksi & Antrean JB Laundry | Disediakan oleh Tim Data Science (`CS042-41`) | Handover akhir Cycle 1 (`data/raw/laundry_turnaround_dataset.csv`) |
+| **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv`, `churn_train.csv` (180), `churn_test.csv` (46) |
 | **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
 | **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
@@ -136,11 +136,11 @@ Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/prepro
 5. **Penanganan Keseimbangan Kelas Intensi:** Memeriksa rasio sebaran data per kelas intensi dan menerapkan *balanced class weighting* pada algoritma klasifikasi.
 6. **Pembagian Dataset Teks (Data Split):** Memisahkan data dengan rasio 80% Data Latih (Train), 10% Data Validasi (Validation), dan 10% Data Uji (Test) untuk mencegah kebocoran data (*data leakage*).
 
-### B. Preprocessing & Keseimbangan Antarkelas Dataset Transaksi DS (`CS042-59`)
-Untuk dataset transaksi pengerjaan cucian dari tim Data Science:
-1. **Pemeriksaan Keseimbangan Antarkelas (Side Quest AI):** Menganalisis sebaran transaksi per paket layanan (`CKR` yang mendominasi vs `CKE`/`CKK` yang lebih sedikit) serta sebaran kategori durasi. Penanganan dilakukan melalui stratified sampling dan pembobotan sampel (*sample weights*).
-2. **Encoding Fitur Kategorikal:** Mengubah kode paket layanan (`service_code`) menggunakan `OneHotEncoder`.
-3. **Penskalaan Fitur Numerik:** Melakukan standardisasi/normalisasi pada `weight_kg` dan `queue_active_orders` menggunakan `StandardScaler`.
+### B. Preprocessing & Keseimbangan Antarkelas Dataset Churn DS (`CS042-59`)
+Untuk dataset churn pelanggan dari tim Data Science (`churn_train.csv` 180 baris & `churn_test.csv` 46 baris):
+1. **Pemeriksaan Keseimbangan Antarkelas (Side Quest AI):** Menganalisis proporsi kelas target biner `Churn` pada data latih (**58% Churn [104] vs 42% Aktif [76]**) dan data uji (**27 Churn vs 19 Aktif**). Evaluasi penanganan *mild imbalance* dilakukan melalui `class_weight='balanced'` atau oversampling (SMOTE) khusus pada data latih untuk mencegah kebocoran data.
+2. **Seleksi Kolom & Penanganan Nilai Sentinel:** Membuang kolom non-fitur (`Nama_Pelanggan`, `Transaksi_Pertama`, `Transaksi_Terakhir`) dan menangani nilai sentinel `Rata_Jeda_Hari = -1.0` untuk pelanggan dengan `Frequency == 1`.
+3. **Penskalaan 11 Fitur Numerik:** Melakukan standardisasi pada seluruh 11 fitur numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`) menggunakan `StandardScaler` (tanpa `OneHotEncoder` karena seluruh fitur dari DS sudah numerik).
 4. **Penyusunan Scikit-Learn Pipeline:** Menggabungkan seluruh tahapan transformer dan model ke dalam satu pipeline utuh yang dapat diekspor ke `.joblib` untuk inferensi konsisten.
 
 ---
@@ -159,17 +159,17 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
 | **Model B: TF-IDF + Linear Support Vector Machine** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Pembanding Eksperimen |
 | **Model C: Fine-Tuned IndoBERT (Transformer)** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Eksperimen Deep Learning |
 
-### B. Tabel Kerangka Evaluasi Model 2: Prediksi Waktu Selesai (Turnaround Time - Kolaborasi DS & AI)
+### B. Tabel Kerangka Evaluasi Model 2: Prediksi Churn Pelanggan (Customer Churn - Kolaborasi DS & AI)
 
-| Algoritma Regresi / Konfigurasi | MAE (Mean Absolute Error) | RMSE | R² Score | Latensi Inferensi | Status Evaluasi |
-|---|---|---|---|---|---|
-| **Model 1: Random Forest Regressor** | *TBD (Target < 4 Jam)* | *TBD* | *TBD* | *< 50 ms* | Baseline Tree-Based Ensemble |
-| **Model 2: Gradient Boosting / XGBoost** | *TBD (Target < 4 Jam)* | *TBD* | *TBD* | *< 50 ms* | Advanced Boosting Algorithm |
-| **Model 3: Ridge / Bayesian Ridge Regression** | *TBD* | *TBD* | *TBD* | *< 10 ms* | Linear Regularized Comparison |
+| Algoritma Klasifikasi / Konfigurasi | F1-Score | Precision | Recall | ROC-AUC | Latensi Inferensi | Status Evaluasi |
+|---|---|---|---|---|---|---|
+| **Model 1: Logistic Regression (Balanced)** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 10 ms* | Baseline Klasifikasi Linear |
+| **Model 2: Random Forest Classifier** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Tree-Based Ensemble |
+| **Model 3: Gradient Boosting / XGBoost** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Advanced Boosting Algorithm |
 
 ### Kriteria Pemilihan Model Terbaik:
 1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
-2. **Model Turnaround Regresi:** Nilai Mean Absolute Error (**MAE < 4 Jam**) pada held-out test set terpisah dan lolos uji batas pengerjaan logis.
+2. **Model Churn Klasifikasi:** Nilai **F1-Score >= 0.75** dan Recall yang optimal pada *held-out test set* terpisah untuk meminimalkan pelanggan berisiko churn yang terlewat (*false negative*).
 
 ---
 
@@ -228,22 +228,32 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   }
   ```
 
-### 2. `POST /api/v1/predict-turnaround`
-* **Fungsi:** Menghitung estimasi jam pengerjaan cucian (kolaborasi model regresi Data Science).
+### 2. `POST /api/v1/predict-churn`
+* **Fungsi:** Memprediksi probabilitas dan tingkat risiko churn pelanggan berdasarkan 11 fitur perilaku transaksi DS.
 * **Payload Request:**
   ```json
   {
-    "service_package": "CKR",
-    "weight_kg": 5.0,
-    "queue_count": 3
+    "frequency": 3,
+    "total_belanja_rp": 180000.0,
+    "rata_belanja_rp": 60000.0,
+    "total_berat_kg": 15.0,
+    "rata_berat_kg": 5.0,
+    "rasio_express_kilat": 0.0,
+    "rasio_satuan": 0.0,
+    "freq_layanan_tambahan": 0,
+    "rata_jeda_hari": 18.5,
+    "recency_hari": 35,
+    "tenure_hari": 40
   }
   ```
 * **Payload Response Standar (HTTP 200 OK):**
   ```json
   {
     "status": "success",
-    "predicted_hours": 49.5,
-    "estimated_completion_timestamp": "2026-11-22T14:30:00.000000",
+    "is_churn": true,
+    "churn_probability": 0.62,
+    "risk_level": "MEDIUM",
+    "recommended_action": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis.",
     "is_fallback": false
   }
   ```
@@ -336,5 +346,5 @@ Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Le
 * **Akses Unduh Wajib:** Dibuka untuk akun asesor `capstone@student.devacademy.id`.
 * **Daftar Berkas yang Akan Diunggah:**
   * `intent_model.joblib`: Model klasifikasi intensi hasil pelatihan di Cycle 2.
-  * `turnaround_model.joblib`: Model regresi waktu pengerjaan dari tim Data Science.
+  * `churn_model.joblib`: Model klasifikasi risiko churn pelanggan dari kolaborasi DS & AI.
   * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).

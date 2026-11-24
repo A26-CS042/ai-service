@@ -34,14 +34,29 @@ def test_parse_chat_invalid_length():
     assert response.status_code == 400
 
 
-def test_predict_turnaround():
-    """Memverifikasi estimasi waktu selesai cucian."""
-    payload = {"service_package": "CKR", "weight_kg": 5.0, "queue_count": 2}
-    response = client.post("/api/v1/predict-turnaround", json=payload)
+def test_predict_churn():
+    """Memverifikasi prediksi risiko churn pelanggan dengan 11 fitur aktual DS."""
+    payload = {
+        "frequency": 3,
+        "total_belanja_rp": 180000.0,
+        "rata_belanja_rp": 60000.0,
+        "total_berat_kg": 15.0,
+        "rata_berat_kg": 5.0,
+        "rasio_express_kilat": 0.0,
+        "rasio_satuan": 0.0,
+        "freq_layanan_tambahan": 0,
+        "rata_jeda_hari": 18.5,
+        "recency_hari": 45,
+        "tenure_hari": 40,
+    }
+    response = client.post("/api/v1/predict-churn", json=payload)
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
-    assert data["predicted_hours"] > 0
+    assert isinstance(data["is_churn"], bool)
+    assert 0.0 <= data["churn_probability"] <= 1.0
+    assert data["risk_level"] in ["LOW", "MEDIUM", "HIGH"]
+    assert isinstance(data["recommended_action"], str) and len(data["recommended_action"]) > 0
 
 
 def test_draft_message():
