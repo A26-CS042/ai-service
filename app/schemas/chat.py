@@ -11,16 +11,46 @@ class IntentEnum(str, Enum):
     OUT_OF_DOMAIN = "OUT_OF_DOMAIN"
 
 
+class ClothingTypeEnum(str, Enum):
+    BIASA = "BIASA"
+    SATUAN = "SATUAN"
+    BIASA_SATUAN = "BIASA_SATUAN"
+
+
+class LaundryTypeEnum(str, Enum):
+    REGULER = "REGULER"
+    EXPRESS = "EXPRESS"
+    KILAT = "KILAT"
+    KHUSUS = "KHUSUS"
+
+
+class AdditionalServiceEnum(str, Enum):
+    TIDAK_ADA = "TIDAK_ADA"
+    SETRIKA = "SETRIKA"
+    SETRIKA_EXPRESS = "SETRIKA_EXPRESS"
+    SETRIKA_KILAT = "SETRIKA_KILAT"
+    TREATMENT = "TREATMENT"
+    LAINNYA = "LAINNYA"
+
+
 class ExtractedEntities(BaseModel):
     customer_name: Optional[str] = Field(
         default=None, description="Nama pelanggan hasil ekstraksi chat"
     )
-    service_code: Optional[str] = Field(
+    clothing_type: Optional[ClothingTypeEnum] = Field(
         default=None,
-        description="Kode layanan katalog JB Laundry: CKR, CKE, CKK, SPREI, BED_COVER, SEPATU, JAS",
+        description="Kategori pakaian DS: BIASA (kiloan), SATUAN, atau BIASA_SATUAN",
+    )
+    laundry_type: Optional[LaundryTypeEnum] = Field(
+        default=None,
+        description="Jenis layanan laundry DS: REGULER, EXPRESS, KILAT, atau KHUSUS (non-cuci/setrika saja)",
+    )
+    additional_service: Optional[AdditionalServiceEnum] = Field(
+        default=None,
+        description="Layanan tambahan DS: TIDAK_ADA, SETRIKA, SETRIKA_EXPRESS, SETRIKA_KILAT, TREATMENT, atau LAINNYA",
     )
     service_name: Optional[str] = Field(
-        default=None, description="Deskripsi nama layanan resmi"
+        default=None, description="Ringkasan label layanan untuk tampilan kasir dan draf WhatsApp"
     )
     estimated_weight_kg: Optional[float] = Field(
         default=None, description="Perkiraan berat cucian kiloan (kg)"

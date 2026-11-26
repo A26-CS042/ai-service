@@ -1,5 +1,8 @@
 from app.schemas.chat import (
     IntentEnum,
+    ClothingTypeEnum,
+    LaundryTypeEnum,
+    AdditionalServiceEnum,
     ExtractedEntities,
     ChatParseRequest,
     ChatParseResponse,
@@ -9,6 +12,9 @@ from app.schemas.draft import DraftMessageRequest, DraftMessageResponse
 
 __all__ = [
     "IntentEnum",
+    "ClothingTypeEnum",
+    "LaundryTypeEnum",
+    "AdditionalServiceEnum",
     "ExtractedEntities",
     "ChatParseRequest",
     "ChatParseResponse",

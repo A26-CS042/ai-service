@@ -90,7 +90,7 @@ Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*bro
 ### C. Fitur Tambahan Generatif AI (Main Quest Butir 5)
 * **Ekstraksi Entitas Pesanan Terstruktur (LLM Entity Extractor):**
   * Hanya dipanggil jika intensi terklasifikasi sebagai `PEMESANAN`.
-  * Menggunakan model LLM dengan teknik *few-shot structured prompt* untuk mengekstrak entitas spesifik: `customer_name`, `service_code`, `estimated_weight_kg`, dan `pickup_address` ke skema Pydantic `ExtractedEntities`.
+  * Menggunakan model LLM dengan teknik *few-shot structured prompt* untuk mengekstrak entitas spesifik: `customer_name`, `clothing_type`, `laundry_type`, `additional_service`, `service_name`, `estimated_weight_kg`, dan `pickup_address` ke skema Pydantic `ExtractedEntities`.
   * Dilengkapi mekanisme *fallback* parser regex lokal jika layanan API LLM mengalami kendala kuota atau latensi jaringan.
 * **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
   * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
@@ -176,15 +176,11 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
 ## 6. Fitur Generatif AI dan Sistem Pendukung
 
 ### A. Ekstraksi Entitas Pesanan Berbasis Few-Shot LLM (Cycle 2 - CS042-16)
-* Menerima teks pesan pemesanan dan mengekstrak rincian pesanan secara ketat mengacu pada katalog kode layanan resmi JB Laundry:
-  * `CKR`: Cuci Komplit Reguler (Rp7.000/kg)
-  * `CKE`: Cuci Komplit Express (Rp10.000/kg)
-  * `CKK`: Cuci Komplit Kilat (Rp15.000/kg)
-  * `SPREI`: Cuci Sprei Satuan (Rp15.000/pcs)
-  * `BED_COVER`: Cuci Bed Cover Satuan (Rp25.000/pcs)
-  * `SEPATU`: Cuci Sepatu Satuan (Rp25.000/pasang)
-  * `JAS`: Cuci Jas Satuan (Rp30.000/set)
-* Dilengkapi flag `needs_manual_review: true` jika alamat penjemputan atau berat cucian belum tercantum jelas pada chat pelanggan.
+* Menerima teks pesan pemesanan dan mengekstrak rincian pesanan mengacu pada **model layanan 3-dimensi DS** JB Laundry:
+  * **Jenis Pakaian (`clothing_type`):** `BIASA` (kiloan), `SATUAN` (non-kiloan, tarif sesuai nota), `BIASA_SATUAN` (campuran)
+  * **Layanan Laundry (`laundry_type`):** `REGULER` (Rp7.000/kg), `EXPRESS` (Rp10.000/kg), `KILAT` (Rp12.000/kg), `KHUSUS` (non-cuci / setrika saja)
+  * **Layanan Tambahan (`additional_service`):** `TIDAK_ADA`, `SETRIKA` (Rp6.000/kg), `SETRIKA_EXPRESS` (Rp8.000/kg), `SETRIKA_KILAT` (Rp10.000/kg), `TREATMENT` (+Rp10.000/nota), `LAINNYA` (cuci kering Rp5.000/kg, cuci lipat, plastik, charge)
+* Dilengkapi flag `needs_manual_review: true` jika alamat penjemputan, berat cucian, atau rincian transaksi `SATUAN`/`BIASA_SATUAN` memerlukan verifikasi kasir.
 * Dilengkapi mekanisme **Fallback Parser Lokal (Regex)** otomatis jika panggilan API model generatif mengalami timeout atau batas kuota habis.
 
 ### B. Sistem Retrieval-Augmented Generation (RAG) untuk Tarif & FAQ (Cycle 2 - CS042-55)
@@ -216,8 +212,10 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
     "confidence": 0.94,
     "entities": {
       "customer_name": "Budi",
-      "service_code": "CKR",
-      "service_name": "Cuci Komplit Reguler",
+      "clothing_type": "BIASA",
+      "laundry_type": "REGULER",
+      "additional_service": "TIDAK_ADA",
+      "service_name": "Biasa - Reguler",
       "estimated_weight_kg": 5.0,
       "pickup_address": "Jl. Melati No. 12 Duren Sawit",
       "notes": null,
