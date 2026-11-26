@@ -1,0 +1,110 @@
+{
+  "ticket": "CS042-15",
+  "num_labels": 5,
+  "labels": [
+    "PEMESANAN",
+    "TANYA_STATUS",
+    "TANYA_TARIF",
+    "KELUHAN",
+    "OUT_OF_DOMAIN"
+  ],
+  "best_ml_model": "TF-IDF + LogReg (Tuned)",
+  "best_ml_val_f1_macro": 0.9083,
+  "versions": {
+    "python": "3.13.16",
+    "scikit_learn": "1.6.1",
+    "joblib": "1.6.0"
+  },
+  "validation_results": [
+    {
+      "Model": "Model A1: TF-IDF + LogReg (Default)",
+      "Accuracy": 0.9,
+      "Precision (Macro)": 0.9007,
+      "Recall (Macro)": 0.9,
+      "F1-Score (Macro)": 0.9002,
+      "Latensi (ms/sample)": 1.918
+    },
+    {
+      "Model": "Model A2: TF-IDF + LogReg (Tuned)",
+      "Accuracy": 0.908,
+      "Precision (Macro)": 0.9092,
+      "Recall (Macro)": 0.908,
+      "F1-Score (Macro)": 0.9083,
+      "Latensi (ms/sample)": 2.477
+    },
+    {
+      "Model": "Model B1: TF-IDF + LinearSVC (Default)",
+      "Accuracy": 0.844,
+      "Precision (Macro)": 0.8515,
+      "Recall (Macro)": 0.844,
+      "F1-Score (Macro)": 0.843,
+      "Latensi (ms/sample)": 18.024
+    },
+    {
+      "Model": "Model B2: TF-IDF + LinearSVC (Tuned)",
+      "Accuracy": 0.884,
+      "Precision (Macro)": 0.8844,
+      "Recall (Macro)": 0.884,
+      "F1-Score (Macro)": 0.8837,
+      "Latensi (ms/sample)": 7.224
+    },
+    {
+      "Model": "Model C: IndoBERT (lr=2e-05)",
+      "Accuracy": 0.932,
+      "Precision (Macro)": 0.9322,
+      "Recall (Macro)": 0.932,
+      "F1-Score (Macro)": 0.9305,
+      "Latensi (ms/sample)": 19.366
+    },
+    {
+      "Model": "Model C: IndoBERT (lr=5e-05)",
+      "Accuracy": 0.948,
+      "Precision (Macro)": 0.9494,
+      "Recall (Macro)": 0.948,
+      "F1-Score (Macro)": 0.9466,
+      "Latensi (ms/sample)": 13.551
+    }
+  ],
+  "test_results": [
+    {
+      "Model": "Model A1: TF-IDF + LogReg (Default)",
+      "Accuracy": 0.94,
+      "Precision (Macro)": 0.9467,
+      "Recall (Macro)": 0.94,
+      "F1-Score (Macro)": 0.9405,
+      "Latensi (ms/sample)": 0.83
+    },
+    {
+      "Model": "Model A2: TF-IDF + LogReg (Tuned)",
+      "Accuracy": 0.94,
+      "Precision (Macro)": 0.9479,
+      "Recall (Macro)": 0.94,
+      "F1-Score (Macro)": 0.9405,
+      "Latensi (ms/sample)": 0.807
+    },
+    {
+      "Model": "Model B1: TF-IDF + LinearSVC (Default)",
+      "Accuracy": 0.944,
+      "Precision (Macro)": 0.9485,
+      "Recall (Macro)": 0.944,
+      "F1-Score (Macro)": 0.9436,
+      "Latensi (ms/sample)": 5.186
+    },
+    {
+      "Model": "Model B2: TF-IDF + LinearSVC (Tuned)",
+      "Accuracy": 0.944,
+      "Precision (Macro)": 0.9497,
+      "Recall (Macro)": 0.944,
+      "F1-Score (Macro)": 0.9444,
+      "Latensi (ms/sample)": 5.826
+    },
+    {
+      "Model": "Model C: Fine-Tuned IndoBERT (lr=5e-05)",
+      "Accuracy": 0.96,
+      "Precision (Macro)": 0.9607,
+      "Recall (Macro)": 0.96,
+      "F1-Score (Macro)": 0.9599,
+      "Latensi (ms/sample)": 13.992
+    }
+  ]
+}

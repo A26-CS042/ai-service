@@ -1,6 +1,5 @@
 """
 Modul Preprocessing Teks Tepat Guna
-====================================
 Pipeline pembersihan, normalisasi, dan tokenisasi teks chat WhatsApp
 untuk domain laundry JB Laundry.
 
@@ -22,9 +21,7 @@ from typing import Any, Optional, Tuple
 from app.data.slang_dict import SLANG_DICT
 
 
-# ========================================================================
 # Peta kata angka bahasa Indonesia -> numerik
-# ========================================================================
 
 _INDONESIAN_UNITS: dict[str, int] = {
     "nol": 0,
@@ -157,9 +154,7 @@ def _parse_indonesian_number(text: str) -> float | None:
     return total if total > 0 or has_half else None
 
 
-# ========================================================================
 # Regex pattern untuk ekstraksi berat
-# ========================================================================
 
 # Daftar satuan berat yang dikenali
 _WEIGHT_UNITS = {
@@ -237,9 +232,7 @@ def extract_weights(text: str) -> list[dict[str, Any]]:
     return results
 
 
-# ========================================================================
-# Pipeline Preprocessing
-# ========================================================================
+# Pipeline preprocessing
 
 class TextPreprocessor:
     """Pipeline preprocessing teks chat WhatsApp domain laundry.
@@ -304,7 +297,7 @@ class TextPreprocessor:
         self._url_re = re.compile(r"https?://\S+|www\.\S+")
         self._multi_space_re = re.compile(r"\s+")
 
-    # ---- Individual Steps ----
+    # Individual steps
 
     @staticmethod
     def unicode_normalize(text: str) -> str:
@@ -363,7 +356,7 @@ class TextPreprocessor:
         """Tokenisasi sederhana berbasis whitespace."""
         return text.split()
 
-    # ---- Full Pipeline ----
+    # Full pipeline
 
     def preprocess(self, text: str) -> str:
         """Jalankan full preprocessing pipeline pada teks."""
@@ -418,9 +411,7 @@ class TextPreprocessor:
         }
 
 
-# ========================================================================
-# Singleton default instance untuk kemudahan import
-# ========================================================================
+# Singleton default instance
 
 _default_preprocessor: TextPreprocessor | None = None
 
