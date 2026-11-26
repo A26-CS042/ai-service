@@ -43,20 +43,31 @@ class LLMService:
                     "Anda adalah asisten AI kasir JB Laundry (Duren Sawit, Jakarta Timur). "
                     "Tugas Anda mengekstrak entitas pesanan laundry dari pesan WhatsApp pelanggan "
                     "ke dalam format JSON murni tanpa markdown/penjelasan tambahan.\n"
-                    "Katalog layanan JB Laundry:\n"
-                    "- CKR: Cuci Komplit Reguler (3 hari, Rp7.000/kg)\n"
-                    "- CKE: Cuci Komplit Express (24 jam, Rp10.000/kg)\n"
-                    "- CKK: Cuci Komplit Kilat (12 jam, Rp15.000/kg)\n"
-                    "- SPREI: Cuci Sprei Satuan (Rp15.000/pcs)\n"
-                    "- BED_COVER: Cuci Bed Cover Satuan (Rp25.000/pcs)\n"
-                    "- SEPATU: Cuci Sepatu Satuan (Rp25.000/pasang)\n"
-                    "- JAS: Cuci Jas Satuan (Rp30.000/set)\n\n"
+                    "Model layanan 3-dimensi JB Laundry (selaras dataset DS):\n"
+                    "1. clothing_type:\n"
+                    "   - BIASA: cucian kiloan pakaian sehari-hari\n"
+                    "   - SATUAN: barang satuan non-kiloan (sprei, bed cover, sepatu, jas, selimut, gorden; tarif sesuai nota)\n"
+                    "   - BIASA_SATUAN: campuran cucian kiloan dan satuan\n"
+                    "2. laundry_type:\n"
+                    "   - REGULER: Cuci Komplit Reguler (3 hari, Rp7.000/kg)\n"
+                    "   - EXPRESS: Cuci Komplit Express (24 jam, Rp10.000/kg)\n"
+                    "   - KILAT: Cuci Komplit Kilat (12 jam, Rp12.000/kg)\n"
+                    "   - KHUSUS: layanan non-cuci (khusus jasa setrika/gosok saja)\n"
+                    "3. additional_service:\n"
+                    "   - TIDAK_ADA: tanpa layanan tambahan\n"
+                    "   - SETRIKA: jasa setrika/gosok (Rp6.000/kg jika berdiri sendiri dengan laundry_type=KHUSUS)\n"
+                    "   - SETRIKA_EXPRESS: setrika express (Rp8.000/kg, laundry_type=KHUSUS)\n"
+                    "   - SETRIKA_KILAT: setrika kilat (Rp10.000/kg, laundry_type=KHUSUS)\n"
+                    "   - TREATMENT: penanganan noda/khusus (+Rp10.000/nota)\n"
+                    "   - LAINNYA: layanan minor lain (cuci kering Rp5.000/kg, cuci lipat, plastik, charge)\n\n"
                     "Format JSON yang wajib dihasilkan:\n"
                     "{\n"
                     '  "customer_name": string atau null,\n'
-                    '  "service_code": "CKR" | "CKE" | "CKK" | "SPREI" | "BED_COVER" | "SEPATU" | "JAS" atau null,\n'
-                    '  "service_name": string atau null,\n'
-                    '  "estimated_weight_kg": float atau null,\n'
+                    '  "clothing_type": "BIASA" | "SATUAN" | "BIASA_SATUAN" atau null,\n'
+                    '  "laundry_type": "REGULER" | "EXPRESS" | "KILAT" | "KHUSUS" atau null,\n'
+                    '  "additional_service": "TIDAK_ADA" | "SETRIKA" | "SETRIKA_EXPRESS" | "SETRIKA_KILAT" | "TREATMENT" | "LAINNYA" atau null,\n'
+                    '  "service_name": string ringkas (misal "Biasa - Reguler") atau null,\n'
+                    '  "estimated_weight_kg": float atau null (0.0 jika murni SATUAN),\n'
                     '  "pickup_address": string atau null,\n'
                     '  "notes": string atau null,\n'
                     '  "needs_manual_review": boolean\n'
@@ -72,7 +83,7 @@ class LLMService:
                             "content": (
                                 "Contoh:\n"
                                 "Pesan: Halo kak, saya Rian mau laundry reguler 4 kg jemput di Jl. Radin Inten No. 4 ya.\n"
-                                "JSON: {\"customer_name\": \"Rian\", \"service_code\": \"CKR\", \"service_name\": \"Cuci Komplit Reguler\", \"estimated_weight_kg\": 4.0, \"pickup_address\": \"Jl. Radin Inten No. 4\", \"notes\": null, \"needs_manual_review\": false}\n\n"
+                                "JSON: {\"customer_name\": \"Rian\", \"clothing_type\": \"BIASA\", \"laundry_type\": \"REGULER\", \"additional_service\": \"TIDAK_ADA\", \"service_name\": \"Biasa - Reguler\", \"estimated_weight_kg\": 4.0, \"pickup_address\": \"Jl. Radin Inten No. 4\", \"notes\": null, \"needs_manual_review\": false}\n\n"
                                 f"Ekstrak pesan berikut:\n{raw_text}"
                             ),
                         },

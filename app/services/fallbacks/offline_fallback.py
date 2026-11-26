@@ -1,6 +1,12 @@
 import re
 from typing import Tuple
-from app.schemas.chat import IntentEnum, ExtractedEntities
+from app.schemas.chat import (
+    IntentEnum,
+    ClothingTypeEnum,
+    LaundryTypeEnum,
+    AdditionalServiceEnum,
+    ExtractedEntities,
+)
 from app.services.preprocessor import preprocessor
 
 
@@ -42,35 +48,93 @@ def rule_based_intent_fallback(normalized_text: str) -> Tuple[IntentEnum, float]
     return IntentEnum.PEMESANAN, 0.80
 
 
+def _build_service_name(
+    clothing_type: ClothingTypeEnum,
+    laundry_type: LaundryTypeEnum,
+    additional_service: AdditionalServiceEnum,
+) -> str:
+    """Membentuk label layanan ringkas dari kombinasi 3 dimensi DS."""
+    clothing_labels = {
+        ClothingTypeEnum.BIASA: "Biasa",
+        ClothingTypeEnum.SATUAN: "Satuan",
+        ClothingTypeEnum.BIASA_SATUAN: "Biasa, Satuan",
+    }
+    laundry_labels = {
+        LaundryTypeEnum.REGULER: "Reguler",
+        LaundryTypeEnum.EXPRESS: "Express",
+        LaundryTypeEnum.KILAT: "Kilat",
+        LaundryTypeEnum.KHUSUS: "Khusus",
+    }
+    additional_labels = {
+        AdditionalServiceEnum.SETRIKA: "Setrika",
+        AdditionalServiceEnum.SETRIKA_EXPRESS: "Setrika Express",
+        AdditionalServiceEnum.SETRIKA_KILAT: "Setrika Kilat",
+        AdditionalServiceEnum.TREATMENT: "Treatment",
+        AdditionalServiceEnum.LAINNYA: "Lainnya",
+    }
+    base = f"{clothing_labels[clothing_type]} - {laundry_labels[laundry_type]}"
+    if additional_service == AdditionalServiceEnum.TIDAK_ADA:
+        return base
+    return f"{base} (+ {additional_labels[additional_service]})"
+
+
 def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
     """
     Logika fallback darurat ekstraksi pesanan menggunakan regex ketika
     panggilan API LLM eksternal tidak aktif atau mengalami batas kuota/timeout.
+    Mengikuti struktur 3-dimensi Data Science (clothing_type, laundry_type, additional_service).
     """
     lower = text.lower()
     _, weight = preprocessor.preprocess_pipeline(text)
 
-    service_code = "CKR"
-    service_name = "Cuci Komplit Reguler"
+    satuan_keywords = (
+        "bed cover",
+        "bedcover",
+        "sprei",
+        "sepatu",
+        "jas",
+        "selimut",
+        "gorden",
+        "satuan",
+    )
+    has_satuan = any(k in lower for k in satuan_keywords)
+    has_kiloan = (weight is not None) or ("biasa" in lower)
 
-    if "kilat" in lower:
-        service_code = "CKK"
-        service_name = "Cuci Komplit Kilat"
-    elif "express" in lower or "cepat" in lower:
-        service_code = "CKE"
-        service_name = "Cuci Komplit Express"
-    elif "bed cover" in lower or "bedcover" in lower:
-        service_code = "BED_COVER"
-        service_name = "Cuci Bed Cover"
-    elif "sprei" in lower:
-        service_code = "SPREI"
-        service_name = "Cuci Sprei"
-    elif "sepatu" in lower:
-        service_code = "SEPATU"
-        service_name = "Cuci Sepatu"
-    elif "jas" in lower:
-        service_code = "JAS"
-        service_name = "Cuci Jas"
+    if has_satuan and has_kiloan:
+        clothing_type = ClothingTypeEnum.BIASA_SATUAN
+    elif has_satuan:
+        clothing_type = ClothingTypeEnum.SATUAN
+    else:
+        clothing_type = ClothingTypeEnum.BIASA
+
+    has_iron = ("setrika" in lower) or ("gosok" in lower)
+    has_wash = "cuci" in lower
+    iron_only = has_iron and not has_wash
+
+    if iron_only:
+        laundry_type = LaundryTypeEnum.KHUSUS
+        if "kilat" in lower:
+            additional_service = AdditionalServiceEnum.SETRIKA_KILAT
+        elif "express" in lower or "cepat" in lower:
+            additional_service = AdditionalServiceEnum.SETRIKA_EXPRESS
+        else:
+            additional_service = AdditionalServiceEnum.SETRIKA
+    else:
+        if "kilat" in lower:
+            laundry_type = LaundryTypeEnum.KILAT
+        elif "express" in lower or "cepat" in lower:
+            laundry_type = LaundryTypeEnum.EXPRESS
+        else:
+            laundry_type = LaundryTypeEnum.REGULER
+
+        if "treatment" in lower or "noda" in lower:
+            additional_service = AdditionalServiceEnum.TREATMENT
+        elif has_iron and not ("cuci komplit" in lower or "cuci gosok" in lower):
+            additional_service = AdditionalServiceEnum.SETRIKA
+        elif "cuci kering" in lower or "cuci lipat" in lower:
+            additional_service = AdditionalServiceEnum.LAINNYA
+        else:
+            additional_service = AdditionalServiceEnum.TIDAK_ADA
 
     customer_name = None
     name_match = re.search(r"(?:nama\s+saya|atas\s+nama|nama)\s+([A-Za-z]+)", text, re.IGNORECASE)
@@ -82,13 +146,25 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
     if addr_match:
         pickup_address = addr_match.group(0).strip()
 
-    needs_review = weight is None or customer_name is None
+    if clothing_type == ClothingTypeEnum.SATUAN:
+        estimated_weight = 0.0
+        needs_review = True
+    elif clothing_type == ClothingTypeEnum.BIASA_SATUAN:
+        estimated_weight = weight or 3.0
+        needs_review = True
+    else:
+        estimated_weight = weight or 3.0
+        needs_review = weight is None or customer_name is None
+
+    service_name = _build_service_name(clothing_type, laundry_type, additional_service)
 
     return ExtractedEntities(
         customer_name=customer_name or "Pelanggan WhatsApp (Verifikasi Staf)",
-        service_code=service_code,
+        clothing_type=clothing_type,
+        laundry_type=laundry_type,
+        additional_service=additional_service,
         service_name=service_name,
-        estimated_weight_kg=weight or 3.0,
+        estimated_weight_kg=estimated_weight,
         pickup_address=pickup_address,
         notes="Dihasilkan oleh fallback parser darurat.",
         needs_manual_review=needs_review,

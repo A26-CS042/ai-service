@@ -1,6 +1,12 @@
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.schemas.chat import (
+    ClothingTypeEnum,
+    LaundryTypeEnum,
+    AdditionalServiceEnum,
+)
+from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
 
 client = TestClient(app)
 
@@ -15,7 +21,7 @@ def test_health_check():
 
 
 def test_parse_chat_order():
-    """Memverifikasi inferensi parsing chat pemesanan laundry."""
+    """Memverifikasi inferensi parsing chat pemesanan laundry dengan model 3-dimensi DS."""
     payload = {"text": "Halo min, mau cuci reguler 5 kg bisa tolong jemput di Jl. Melati No. 4?"}
     response = client.post("/api/v1/parse-chat", json=payload)
     assert response.status_code == 200
@@ -24,7 +30,85 @@ def test_parse_chat_order():
     assert data["intent"] == "PEMESANAN"
     assert data["confidence"] > 0
     assert "entities" in data
-    assert data["entities"]["service_code"] in ["CKR", "CKE", "CKK"]
+    entities = data["entities"]
+    assert "service_code" not in entities
+    assert entities["clothing_type"] in [e.value for e in ClothingTypeEnum]
+    assert entities["laundry_type"] in [e.value for e in LaundryTypeEnum]
+    assert entities["additional_service"] in [e.value for e in AdditionalServiceEnum]
+
+
+@pytest.mark.parametrize(
+    "text,exp_clothing,exp_laundry,exp_additional,exp_weight,exp_review",
+    [
+        (
+            "Halo saya Budi mau cuci reguler 5 kg di Jl. Melati No. 4",
+            ClothingTypeEnum.BIASA,
+            LaundryTypeEnum.REGULER,
+            AdditionalServiceEnum.TIDAK_ADA,
+            5.0,
+            True,
+        ),
+        (
+            "Nama saya Rian, mau laundry kilat 3 kg jemput di Jl. Radin Inten No. 4",
+            ClothingTypeEnum.BIASA,
+            LaundryTypeEnum.KILAT,
+            AdditionalServiceEnum.TIDAK_ADA,
+            3.0,
+            False,
+        ),
+        (
+            "Atas nama Tania mau setrika saja 6 kg",
+            ClothingTypeEnum.BIASA,
+            LaundryTypeEnum.KHUSUS,
+            AdditionalServiceEnum.SETRIKA,
+            6.0,
+            False,
+        ),
+        (
+            "Atas nama Tania mau gosok express 4 kg",
+            ClothingTypeEnum.BIASA,
+            LaundryTypeEnum.KHUSUS,
+            AdditionalServiceEnum.SETRIKA_EXPRESS,
+            4.0,
+            False,
+        ),
+        (
+            "Nama saya Citra mau cuci reguler 7 kg tambah treatment noda",
+            ClothingTypeEnum.BIASA,
+            LaundryTypeEnum.REGULER,
+            AdditionalServiceEnum.TREATMENT,
+            7.0,
+            False,
+        ),
+        (
+            "Atas nama Ayu mau cuci bed cover dan sprei",
+            ClothingTypeEnum.SATUAN,
+            LaundryTypeEnum.REGULER,
+            AdditionalServiceEnum.TIDAK_ADA,
+            0.0,
+            True,
+        ),
+        (
+            "Atas nama Sari mau cuci baju biasa 4 kg sama sprei satuan",
+            ClothingTypeEnum.BIASA_SATUAN,
+            LaundryTypeEnum.REGULER,
+            AdditionalServiceEnum.TIDAK_ADA,
+            4.0,
+            True,
+        ),
+    ],
+)
+def test_fallback_extraction_3d_service_model(
+    text, exp_clothing, exp_laundry, exp_additional, exp_weight, exp_review
+):
+    """Memverifikasi ekstraksi fallback mengikuti 3 dimensi layanan DS."""
+    entities = regex_order_extraction_fallback(text)
+    assert entities.clothing_type == exp_clothing
+    assert entities.laundry_type == exp_laundry
+    assert entities.additional_service == exp_additional
+    assert entities.estimated_weight_kg == exp_weight
+    assert entities.needs_manual_review is exp_review
+    assert entities.service_name is not None
 
 
 def test_parse_chat_invalid_length():
