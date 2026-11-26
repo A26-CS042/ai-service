@@ -29,7 +29,7 @@ def _build_retention_guidance(probability: float) -> tuple[str, str]:
     "/predict-churn",
     response_model=ChurnResponse,
     status_code=status.HTTP_200_OK,
-    summary="Prediksi Risiko Churn Pelanggan (Model DS)",
+    summary="Prediksi Risiko Churn Pelanggan (Kolaborasi DS & AI)",
     description=(
         "Menyajikan hasil prediksi model klasifikasi Machine Learning (target F1-Score >= 0.75) "
         "untuk mendeteksi pelanggan berisiko berhenti berlangganan berdasarkan 11 fitur perilaku transaksi DS."
