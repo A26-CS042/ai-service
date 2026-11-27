@@ -1,5 +1,7 @@
 import json
+import re
 from typing import Any, Optional, Tuple
+from urllib.parse import quote
 from app.core.config import settings
 from app.schemas.chat import (
     AdditionalServiceEnum,
@@ -7,9 +9,12 @@ from app.schemas.chat import (
     ExtractedEntities,
     LaundryTypeEnum,
 )
+from app.schemas.draft import GeneratedDraftMessage
 from app.services.fallbacks.offline_fallback import (
     _build_service_name,
+    format_rupiah,
     regex_order_extraction_fallback,
+    static_draft_message_fallback,
 )
 
 ORDER_EXTRACTION_SYSTEM_PROMPT = (
@@ -126,6 +131,116 @@ ORDER_EXTRACTION_FEW_SHOT_MESSAGES = [
     },
 ]
 
+DRAFT_MESSAGE_SYSTEM_PROMPT = (
+    "Anda adalah asisten kasir yang ramah, sopan, dan profesional untuk JB Laundry "
+    "(Duren Sawit, Jakarta Timur). Tugas Anda menyusun draf pesan konfirmasi pesanan WhatsApp "
+    "yang hangat, jelas, dan siap langsung dikirim ke pelanggan.\n\n"
+    "Aturan wajib:\n"
+    "- Gunakan bahasa Indonesia yang ramah dan sopan dengan sapaan 'Halo Kak <nama>'.\n"
+    "- Cantumkan secara akurat seluruh data input tanpa mengubah angka atau mengarang informasi tambahan: "
+    "nama pelanggan, nomor nota (jika tersedia), jenis layanan, total tagihan (format Rupiah seperti Rp35.000), "
+    "status pembayaran (jika LUNAS ucapkan terima kasih; jika BELUM_LUNAS informasikan opsi bayar via Cash / QRIS / Transfer BCA), "
+    "dan estimasi selesai persis sesuai input.\n"
+    "- Zero-Emoji Policy: DILARANG menggunakan emoji atau emotikon Unicode apa pun.\n"
+    "- Buat pesan ringkas (maksimal 10 baris), terstruktur rapi menggunakan bullet '- ', dan langsung berupa "
+    "teks pesan siap kirim tanpa kalimat pengantar seperti 'Berikut draf pesannya:'."
+)
+
+DRAFT_MESSAGE_FEW_SHOT_MESSAGES = [
+    {
+        "role": "user",
+        "content": json.dumps(
+            {
+                "customer_name": "Budi",
+                "order_id": "ORD-202611-001",
+                "service_name": "Cuci Komplit Reguler",
+                "total_price": 35000,
+                "formatted_total_price": "Rp35.000",
+                "estimated_completion": "23 Nov 2026, 17:00 WIB",
+                "payment_status": "BELUM_LUNAS",
+            },
+            ensure_ascii=False,
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": json.dumps(
+            {
+                "draft_text": (
+                    "Halo Kak Budi! Terima kasih sudah mempercayakan cuciannya di JB Laundry (No. Nota: ORD-202611-001).\n\n"
+                    "Berikut rincian pesanan Kakak:\n"
+                    "- Layanan: Cuci Komplit Reguler\n"
+                    "- Total Tagihan: Rp35.000\n"
+                    "- Status Pembayaran: Belum Lunas (dapat dibayar via Cash / QRIS / Transfer BCA saat pengambilan atau pengantaran)\n"
+                    "- Estimasi Selesai: 23 Nov 2026, 17:00 WIB\n\n"
+                    "Jika ada pertanyaan atau perubahan jadwal antar-jemput, silakan balas pesan ini ya Kak. Terima kasih!"
+                )
+            },
+            ensure_ascii=False,
+        ),
+    },
+    {
+        "role": "user",
+        "content": json.dumps(
+            {
+                "customer_name": "Ayu",
+                "order_id": None,
+                "service_name": "Satuan - Reguler",
+                "total_price": 45000,
+                "formatted_total_price": "Rp45.000",
+                "estimated_completion": "24 Nov 2026, 15:00 WIB",
+                "payment_status": "LUNAS",
+            },
+            ensure_ascii=False,
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": json.dumps(
+            {
+                "draft_text": (
+                    "Halo Kak Ayu! Terima kasih sudah mempercayakan cuciannya di JB Laundry.\n\n"
+                    "Berikut rincian pesanan Kakak:\n"
+                    "- Layanan: Satuan - Reguler\n"
+                    "- Total Tagihan: Rp45.000\n"
+                    "- Status Pembayaran: Sudah Lunas (Terima kasih!)\n"
+                    "- Estimasi Selesai: 24 Nov 2026, 15:00 WIB\n\n"
+                    "Jika ada kebutuhan tambahan atau penyesuaian jadwal, silakan balas pesan ini ya Kak. Terima kasih!"
+                )
+            },
+            ensure_ascii=False,
+        ),
+    },
+]
+
+EMOJI_PATTERN = re.compile(
+    r"[\U0001F300-\U0001FAFF\U0001F1E6-\U0001F1FF\U00002600-\U000027BF\U0000FE0F\U0000200D]+"
+)
+
+
+def strip_emojis(text: str) -> str:
+    """Menghapus emoji Unicode dan merapikan spasi berlebih tanpa merusak baris baru."""
+    without_emoji = EMOJI_PATTERN.sub("", text)
+    lines = [re.sub(r"[ \t]{2,}", " ", line).strip() for line in without_emoji.splitlines()]
+    return "\n".join(lines).strip()
+
+
+def build_wa_link(phone_number: Optional[str], draft_text: str) -> Optional[str]:
+    """Membentuk tautan deep link wa.me dengan normalisasi nomor Indonesia (+62)."""
+    if not phone_number:
+        return None
+
+    digits = re.sub(r"\D", "", phone_number)
+    if len(digits) < 8:
+        return None
+
+    if digits.startswith("0"):
+        digits = f"62{digits[1:]}"
+    elif digits.startswith("8"):
+        digits = f"62{digits}"
+
+    return f"https://wa.me/{digits}?text={quote(draft_text, safe='')}"
+
 
 class LLMService:
     """
@@ -225,6 +340,42 @@ class LLMService:
         entities = regex_order_extraction_fallback(raw_text)
         return entities, True
 
+    @staticmethod
+    def _clean_and_validate_draft_text(
+        raw_draft: str,
+        customer_name: str,
+        total_price: int,
+        order_id: Optional[str],
+    ) -> Optional[str]:
+        """Membersihkan emoji/format berlebih dan memvalidasi fakta wajib pesanan pada draf LLM."""
+        cleaned = raw_draft.strip()
+        if cleaned.startswith("```") and cleaned.endswith("```"):
+            cleaned = re.sub(r"^```[a-zA-Z]*\n?|\n?```$", "", cleaned).strip()
+        if (cleaned.startswith('"') and cleaned.endswith('"')) or (
+            cleaned.startswith("'") and cleaned.endswith("'")
+        ):
+            cleaned = cleaned[1:-1].strip()
+
+        cleaned = strip_emojis(cleaned)
+        if len(cleaned) < 20:
+            return None
+
+        if customer_name.strip().lower() not in cleaned.lower():
+            return None
+
+        price_variants = {
+            str(total_price),
+            f"{total_price:,}",
+            f"{total_price:,}".replace(",", "."),
+        }
+        if not any(variant in cleaned for variant in price_variants):
+            return None
+
+        if order_id and order_id.strip() and order_id.strip().lower() not in cleaned.lower():
+            return None
+
+        return cleaned
+
     def generate_draft_message(
         self,
         customer_name: str,
@@ -233,26 +384,64 @@ class LLMService:
         estimated_completion: str,
         order_id: Optional[str] = None,
         payment_status: str = "BELUM_LUNAS",
-    ) -> str:
-        """Membuat draf teks konfirmasi WhatsApp ramah khas UMKM JB Laundry."""
-        # TODO(CS042-56): Devano - Integrasikan generator pesan LLM dengan variasi nada ramah
-        order_ref = f" (No. Nota: {order_id})" if order_id else ""
-        payment_note = (
-            "Sudah Lunas (Terima kasih!)"
-            if payment_status == "LUNAS"
-            else "Dapat dibayar via Cash / QRIS / Transfer BCA saat pengambilan/pengantaran"
-        )
+    ) -> Tuple[str, bool]:
+        """
+        Membuat draf teks konfirmasi WhatsApp ramah khas UMKM JB Laundry via LLM,
+        dengan fallback template statis jika API LLM tidak tersedia atau gagal.
+        Mengembalikan tuple: (draft_text, is_fallback)
+        """
+        normalized_payment = (payment_status or "BELUM_LUNAS").strip().upper()
+        normalized_order_id = order_id.strip() if order_id and order_id.strip() else None
 
-        template = (
-            f"Halo Kak {customer_name}! Terima kasih sudah mempercayakan pakaiannya di JB Laundry{order_ref}.\n\n"
-            f"Rincian Pesanan:\n"
-            f"- Layanan: {service_name}\n"
-            f"- Total Tagihan: Rp{total_price:,}\n"
-            f"- Status Pembayaran: {payment_note}\n"
-            f"- Estimasi Selesai: {estimated_completion}\n\n"
-            f"Jika ada pertanyaan atau perubahan jadwal antar-jemput, silakan balas pesan ini ya Kak. Terima kasih!"
+        if self.client is not None:
+            user_payload = {
+                "customer_name": customer_name,
+                "order_id": normalized_order_id,
+                "service_name": service_name,
+                "total_price": total_price,
+                "formatted_total_price": format_rupiah(total_price),
+                "estimated_completion": estimated_completion,
+                "payment_status": normalized_payment,
+            }
+            try:
+                result = self.client.create(
+                    response_model=GeneratedDraftMessage,
+                    max_retries=self.max_retries,
+                    temperature=0.4,
+                    messages=[
+                        {"role": "system", "content": DRAFT_MESSAGE_SYSTEM_PROMPT},
+                        *DRAFT_MESSAGE_FEW_SHOT_MESSAGES,
+                        {
+                            "role": "user",
+                            "content": json.dumps(user_payload, ensure_ascii=False),
+                        },
+                    ],
+                )
+                validated = self._clean_and_validate_draft_text(
+                    raw_draft=result.draft_text,
+                    customer_name=customer_name,
+                    total_price=total_price,
+                    order_id=normalized_order_id,
+                )
+                if validated is not None:
+                    return validated, False
+                print(
+                    "[LLMService Warning] Draf pesan LLM tidak lolos validasi fakta. Beralih ke fallback."
+                )
+            except Exception as err:
+                print(
+                    f"[LLMService Error] Gagal membuat draf pesan via LLM: {err}. Beralih ke fallback."
+                )
+
+        fallback_text = static_draft_message_fallback(
+            customer_name=customer_name,
+            service_name=service_name,
+            total_price=total_price,
+            estimated_completion=estimated_completion,
+            order_id=normalized_order_id,
+            payment_status=normalized_payment,
         )
-        return template
+        return fallback_text, True
 
 
 llm_service = LLMService()

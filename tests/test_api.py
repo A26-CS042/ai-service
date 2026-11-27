@@ -1,12 +1,16 @@
+from urllib.parse import unquote
 import pytest
 from fastapi.testclient import TestClient
+from app.api.v1.endpoints import draft_message as draft_endpoint
 from app.main import app
 from app.schemas.chat import (
     ClothingTypeEnum,
     LaundryTypeEnum,
     AdditionalServiceEnum,
 )
+from app.schemas.draft import GeneratedDraftMessage
 from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
+from app.services.llm_service import EMOJI_PATTERN, LLMService
 
 client = TestClient(app)
 
@@ -143,8 +147,25 @@ def test_predict_churn():
     assert isinstance(data["recommended_action"], str) and len(data["recommended_action"]) > 0
 
 
-def test_draft_message():
+def test_draft_message(monkeypatch):
     """Memverifikasi generator draf pesan konfirmasi WhatsApp."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Terima kasih sudah memesan di JB Laundry.\n"
+            "- Layanan: Cuci Komplit Reguler\n"
+            "- Total Tagihan: Rp35.000\n"
+            "- Estimasi Selesai: 23 Nov 2026, 17:00 WIB"
+        )
+    )
+    monkeypatch.setattr(
+        draft_endpoint,
+        "llm_service",
+        LLMService(api_key="dummy-key", client=mock_client),
+    )
+
     payload = {
         "customer_name": "Budi",
         "service_name": "Cuci Komplit Reguler",
@@ -154,5 +175,90 @@ def test_draft_message():
     response = client.post("/api/v1/draft-message", json=payload)
     assert response.status_code == 200
     data = response.json()
+    assert data["status"] == "success"
     assert "draft_text" in data
     assert "Budi" in data["draft_text"]
+    assert data["wa_link"] is None
+    assert data["is_fallback"] is False
+    assert isinstance(data["processing_time_ms"], float)
+    assert EMOJI_PATTERN.search(data["draft_text"]) is None
+
+
+def test_draft_message_with_phone_and_wa_link(monkeypatch):
+    """Memverifikasi endpoint membentuk tautan wa.me jika phone_number disertakan."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Terima kasih sudah memesan di JB Laundry (No. Nota: ORD-202611-001).\n"
+            "- Layanan: Cuci Komplit Reguler\n"
+            "- Total Tagihan: Rp35.000\n"
+            "- Status Pembayaran: Sudah Lunas (Terima kasih!)\n"
+            "- Estimasi Selesai: 23 Nov 2026, 17:00 WIB"
+        )
+    )
+    monkeypatch.setattr(
+        draft_endpoint,
+        "llm_service",
+        LLMService(api_key="dummy-key", client=mock_client),
+    )
+
+    payload = {
+        "customer_name": "Budi",
+        "order_id": "ORD-202611-001",
+        "service_name": "Cuci Komplit Reguler",
+        "total_price": 35000,
+        "estimated_completion": "23 Nov 2026, 17:00 WIB",
+        "payment_status": "LUNAS",
+        "phone_number": "0812-3456-7890",
+    }
+    response = client.post("/api/v1/draft-message", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_fallback"] is False
+    assert data["wa_link"] is not None
+    assert data["wa_link"].startswith("https://wa.me/6281234567890?text=")
+    assert unquote(data["wa_link"].split("?text=", 1)[1]) == data["draft_text"]
+
+
+def test_draft_message_fallback_on_llm_error(monkeypatch):
+    """Memastikan endpoint tetap mengembalikan 200 dengan template statis saat LLM error."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_client.create.side_effect = RuntimeError("quota exceeded")
+    monkeypatch.setattr(
+        draft_endpoint,
+        "llm_service",
+        LLMService(api_key="dummy-key", client=mock_client),
+    )
+
+    payload = {
+        "customer_name": "Rina",
+        "order_id": "ORD-202611-002",
+        "service_name": "Biasa - Kilat",
+        "total_price": 42000,
+        "estimated_completion": "23 Nov 2026, 20:00 WIB",
+        "payment_status": "BELUM_LUNAS",
+    }
+    response = client.post("/api/v1/draft-message", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["is_fallback"] is True
+    assert "Rina" in data["draft_text"]
+    assert "ORD-202611-002" in data["draft_text"]
+    assert "Rp42.000" in data["draft_text"]
+
+
+def test_draft_message_rejects_negative_price():
+    """Memastikan validasi Pydantic menolak total_price negatif."""
+    payload = {
+        "customer_name": "Budi",
+        "service_name": "Cuci Komplit Reguler",
+        "total_price": -5000,
+        "estimated_completion": "23 Nov 2026, 17:00 WIB",
+    }
+    response = client.post("/api/v1/draft-message", json=payload)
+    assert response.status_code == 422

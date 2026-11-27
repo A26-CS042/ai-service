@@ -93,7 +93,7 @@ Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*bro
   * Menggunakan **Instructor** (`instructor.from_provider`) dengan model default **DeepSeek API (`deepseek/deepseek-chat`)**, *few-shot structured prompt*, serta auto-retry validasi Pydantic `ExtractedEntities` (`max_retries`) untuk mengekstrak `customer_name`, `clothing_type`, `laundry_type`, `additional_service`, `service_name`, `estimated_weight_kg`, `pickup_address`, `notes`, dan `needs_manual_review`.
   * Dilengkapi mekanisme *fallback* parser regex lokal jika API key belum dikonfigurasi, layanan API LLM mengalami kendala kuota, atau latensi/timeout jaringan.
 * **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
-  * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
+  * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan konfirmasi WhatsApp yang ramah, sopan, dan siap dikirim via tautan `wa.me` menggunakan **Instructor** LLM (`GeneratedDraftMessage`), lengkap dengan *guardrail* zero-emoji, validasi fakta pesanan, normalisasi nomor telepon Indonesia (`wa_link`), dan *fallback* template statis.
 
 ### D. Model Kolaborasi Data Science & AI (Customer Churn Predictor - CS042-14)
 * **Penyediaan Data & Rekayasa Fitur oleh Tim DS (CS042-41):**
@@ -267,7 +267,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```
 
 ### 3. `POST /api/v1/draft-message`
-* **Fungsi:** Menyusun draf pesan konfirmasi pesanan WhatsApp yang ramah dan siap dikirim.
+* **Fungsi:** Menyusun draf pesan konfirmasi pesanan WhatsApp yang ramah, sopan, bebas emoji, dan siap dikirim via tautan `wa.me` menggunakan **Instructor** LLM dengan *fallback* template statis.
 * **Payload Request:**
   ```json
   {
@@ -276,7 +276,18 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
     "service_name": "Cuci Komplit Reguler",
     "total_price": 35000,
     "estimated_completion": "22 Nov 2026, 14:30 WIB",
-    "payment_status": "BELUM_LUNAS"
+    "payment_status": "BELUM_LUNAS",
+    "phone_number": "081234567890"
+  }
+  ```
+* **Contoh Response:**
+  ```json
+  {
+    "status": "success",
+    "draft_text": "Halo Kak Budi! Terima kasih sudah mempercayakan cuciannya di JB Laundry (No. Nota: ORD-202611-001).\n\n...",
+    "wa_link": "https://wa.me/6281234567890?text=...",
+    "is_fallback": false,
+    "processing_time_ms": 620.45
   }
   ```
 
