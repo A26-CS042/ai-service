@@ -1,6 +1,5 @@
 """
 Unit Tests untuk Modul Preprocessing Teks (CS042-53)
-=====================================================
 Menguji seluruh acceptance criteria:
   1. Case folding, pembersihan karakter, whitespace strip
   2. Normalisasi kamus slang/singkatan WhatsApp
@@ -20,9 +19,7 @@ from app.services.preprocessor import (
 )
 
 
-# ========================================================================
 # Fixtures
-# ========================================================================
 
 @pytest.fixture
 def preprocessor():
@@ -36,9 +33,7 @@ def preprocessor_custom():
     return TextPreprocessor(custom_slang={"mantul": "mantap betul"})
 
 
-# ========================================================================
-# 1. Case Folding, Pembersihan Karakter, Whitespace
-# ========================================================================
+# 1. Case folding, pembersihan karakter, whitespace
 
 class TestCaseFoldingAndCleaning:
     """AC-1: Case folding, pembersihan karakter, dan whitespace strip."""
@@ -90,9 +85,7 @@ class TestCaseFoldingAndCleaning:
         assert "5" in result
 
 
-# ========================================================================
-# 2. Normalisasi Slang / Singkatan WhatsApp
-# ========================================================================
+# 2. Normalisasi slang / singkatan WhatsApp
 
 class TestSlangNormalization:
     """AC-2: Normalisasi kamus slang/singkatan WhatsApp umum."""
@@ -178,9 +171,7 @@ class TestSlangNormalization:
         assert preprocessor.preprocess("cucian sudah siap") == "cucian sudah siap"
 
 
-# ========================================================================
-# 3. Ekstraksi Pola Satuan Berat
-# ========================================================================
+# 3. Ekstraksi pola satuan berat
 
 class TestWeightExtraction:
     """AC-3: Penanganan ekstraksi pola satuan berat."""
@@ -374,9 +365,7 @@ class TestIndonesianNumberParser:
         assert _parse_indonesian_number("kucing") is None
 
 
-# ========================================================================
 # 4. Tokenisasi
-# ========================================================================
 
 class TestTokenization:
     """Test tokenisasi teks."""
@@ -392,9 +381,7 @@ class TestTokenization:
         assert "5kg" in tokens or ("5" in tokens and "kg" in tokens)
 
 
-# ========================================================================
-# 5. Integrasi Pipeline Lengkap
-# ========================================================================
+# 5. Integrasi pipeline lengkap
 
 class TestFullPipeline:
     """Test integrasi end-to-end pipeline preprocessing."""
@@ -452,9 +439,7 @@ class TestFullPipeline:
         assert len(result["weights"]) == 1
 
 
-# ========================================================================
-# 6. Edge Cases
-# ========================================================================
+# 6. Edge cases
 
 class TestEdgeCases:
     """Test edge cases dan boundary conditions."""
