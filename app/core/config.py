@@ -19,9 +19,10 @@ try:
 
         CORS_ORIGINS: str = "http://localhost:5000,http://localhost:5173"
 
+        LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek/deepseek-chat")
         LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
-        LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
-        LLM_MODEL_NAME: str = os.getenv("LLM_MODEL_NAME", "deepseek-chat")
+        LLM_MODE: str = os.getenv("LLM_MODE", "JSON")
+        LLM_MAX_RETRIES: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
         LLM_TIMEOUT_SECONDS: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "10"))
 
         CHURN_MODEL_PATH: str = os.getenv(
@@ -41,9 +42,10 @@ except ImportError:
             self.HOST = os.getenv("HOST", "0.0.0.0")
             self.PORT = int(os.getenv("PORT", "8000"))
             self.CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5000,http://localhost:5173")
+            self.LLM_MODEL = os.getenv("LLM_MODEL", "deepseek/deepseek-chat")
             self.LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-            self.LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
-            self.LLM_MODEL_NAME = os.getenv("LLM_MODEL_NAME", "deepseek-chat")
+            self.LLM_MODE = os.getenv("LLM_MODE", "JSON")
+            self.LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
             self.LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "10"))
             self.CHURN_MODEL_PATH = os.getenv(
                 "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
