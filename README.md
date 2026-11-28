@@ -304,7 +304,50 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   }
   ```
 
-### 3. `POST /api/v1/draft-message`
+### 3. `POST /api/v1/predict-demand`
+* **Fungsi:** Menyajikan hasil prediksi model Demand Forecasting harian Data Science (`app/models/weights/demand_forecast_model.joblib`, Ridge Regression H7 multi-target) untuk beban cucian (`Total_Berat_kg`), jumlah transaksi (`Total_Transaksi`), dan omzet (`Total_Omzet_Rp`) hingga 7 hari ke depan beserta interval kuantil 10% dan 90%.
+* **Payload Request:**
+  ```json
+  {
+    "n_days": 7,
+    "history": [
+      {
+        "Tanggal": "2026-09-29",
+        "Total_Berat_kg": 86.1,
+        "Total_Transaksi": 19,
+        "Total_Omzet_Rp": 877000
+      }
+    ]
+  }
+  ```
+  *(Opsional: jika `history` tidak dikirim, endpoint otomatis memakai `data/raw/dataset_forecasting_daily.csv`. Jika dikirim, minimal berisi 14 hari riwayat harian terakhir.)*
+* **Contoh Response (`HTTP 200 OK`):**
+  ```json
+  {
+    "status": "success",
+    "horizon_days": 7,
+    "data_source": "default_csv",
+    "forecasts": [
+      {
+        "Tanggal": "2026-09-30",
+        "Hari": "Wednesday",
+        "Total_Berat_kg": 65.6,
+        "Total_Berat_kg_low": 44.9,
+        "Total_Berat_kg_high": 77.7,
+        "Total_Transaksi": 13.2,
+        "Total_Transaksi_low": 8.9,
+        "Total_Transaksi_high": 17.2,
+        "Total_Omzet_Rp": 732145.0,
+        "Total_Omzet_Rp_low": 502790.3,
+        "Total_Omzet_Rp_high": 1024295.8
+      }
+    ],
+    "is_fallback": false,
+    "processing_time_ms": 18.42
+  }
+  ```
+
+### 4. `POST /api/v1/draft-message`
 * **Fungsi:** Menyusun draf pesan konfirmasi pesanan WhatsApp yang ramah, sopan, bebas emoji, dan siap dikirim via tautan `wa.me` menggunakan **Instructor** LLM dengan *fallback* template statis.
 * **Payload Request:**
   ```json
@@ -329,7 +372,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   }
   ```
 
-### 4. `GET /health` & `GET /api/v1/health`
+### 5. `GET /health` & `GET /api/v1/health`
 * **Fungsi:** Pemeriksaan kesiapan layanan mikroservis AI.
 
 ---
@@ -404,4 +447,5 @@ Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Le
 * **Daftar Berkas yang Akan Diunggah:**
   * `intent_model.joblib`: Model klasifikasi intensi 5 kelas hasil pelatihan di Cycle 2 (`TF-IDF + Logistic Regression Tuned`, siap diunggah di `CS042-58`).
   * `churn_model.joblib`: Model klasifikasi risiko churn pelanggan dari kolaborasi DS & AI.
+  * `demand_forecast_model.joblib`: Model regresi Demand Forecasting harian dari tim DS (`CS042-65` / `CS042-78`).
   * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).

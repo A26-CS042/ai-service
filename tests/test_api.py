@@ -264,3 +264,55 @@ def test_draft_message_rejects_negative_price():
     }
     response = client.post("/api/v1/draft-message", json=payload)
     assert response.status_code == 422
+
+
+def test_predict_demand_default_history():
+    """Memverifikasi endpoint POST /api/v1/predict-demand dengan default CSV."""
+    response = client.post("/api/v1/predict-demand", json={"n_days": 7})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["horizon_days"] == 7
+    assert data["data_source"] == "default_csv"
+    assert data["is_fallback"] is False
+    assert isinstance(data["processing_time_ms"], float)
+    assert len(data["forecasts"]) == 7
+    first = data["forecasts"][0]
+    assert first["Tanggal"] == "2026-09-30"
+    assert first["Hari"] == "Wednesday"
+    assert first["Total_Berat_kg"] == 65.6
+    assert first["Total_Transaksi"] == 13.2
+    assert first["Total_Omzet_Rp"] == 732145.0
+
+
+def test_predict_demand_empty_body():
+    """Memverifikasi endpoint POST /api/v1/predict-demand menerima payload kosong dengan default n_days=7."""
+    response = client.post("/api/v1/predict-demand")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["horizon_days"] == 7
+    assert len(data["forecasts"]) == 7
+
+
+def test_predict_demand_short_history_returns_422():
+    """Memverifikasi validasi error 422 jika history kurang dari 14 hari."""
+    short_history = [
+        {
+            "Tanggal": f"2026-09-{i + 1:02d}",
+            "Total_Berat_kg": 70.0,
+            "Total_Transaksi": 12,
+            "Total_Omzet_Rp": 700000,
+        }
+        for i in range(10)
+    ]
+    response = client.post(
+        "/api/v1/predict-demand",
+        json={"n_days": 3, "history": short_history},
+    )
+    assert response.status_code == 422
+
+
+def test_predict_demand_invalid_n_days_returns_422():
+    """Memverifikasi batas n_days 1-7 ditolak dengan HTTP 422 jika melebihi 7."""
+    response = client.post("/api/v1/predict-demand", json={"n_days": 10})
+    assert response.status_code == 422

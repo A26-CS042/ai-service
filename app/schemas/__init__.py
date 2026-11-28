@@ -8,6 +8,12 @@ from app.schemas.chat import (
     ChatParseResponse,
 )
 from app.schemas.churn import ChurnRequest, ChurnResponse
+from app.schemas.demand import (
+    DailyForecastItem,
+    DailyHistoryRecord,
+    DemandForecastRequest,
+    DemandForecastResponse,
+)
 from app.schemas.draft import (
     DraftMessageRequest,
     DraftMessageResponse,
@@ -24,6 +30,10 @@ __all__ = [
     "ChatParseResponse",
     "ChurnRequest",
     "ChurnResponse",
+    "DailyHistoryRecord",
+    "DemandForecastRequest",
+    "DailyForecastItem",
+    "DemandForecastResponse",
     "DraftMessageRequest",
     "DraftMessageResponse",
     "GeneratedDraftMessage",
