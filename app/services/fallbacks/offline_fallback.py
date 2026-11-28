@@ -1,5 +1,5 @@
 import re
-from typing import Tuple
+from typing import Optional, Tuple
 from app.schemas.chat import (
     IntentEnum,
     ClothingTypeEnum,
@@ -214,3 +214,36 @@ def static_churn_fallback(
         )
 
     return is_churn, prob, risk_level, recommended_action
+
+
+def format_rupiah(amount: int) -> str:
+    """Memformat nominal angka ke format Rupiah Indonesia (contoh: Rp35.000)."""
+    return f"Rp{amount:,}".replace(",", ".")
+
+
+def static_draft_message_fallback(
+    customer_name: str,
+    service_name: str,
+    total_price: int,
+    estimated_completion: str,
+    order_id: Optional[str] = None,
+    payment_status: str = "BELUM_LUNAS",
+) -> str:
+    """Menyusun draf pesan konfirmasi WhatsApp statis tanpa emoji sebagai fallback."""
+    normalized_payment = (payment_status or "BELUM_LUNAS").strip().upper()
+    order_ref = f" (No. Nota: {order_id})" if order_id else ""
+    payment_note = (
+        "Sudah Lunas (Terima kasih!)"
+        if normalized_payment == "LUNAS"
+        else "Belum Lunas (Dapat dibayar via Cash / QRIS / Transfer BCA saat pengambilan/pengantaran)"
+    )
+
+    return (
+        f"Halo Kak {customer_name}! Terima kasih sudah mempercayakan pakaiannya di JB Laundry{order_ref}.\n\n"
+        f"Rincian Pesanan:\n"
+        f"- Layanan: {service_name}\n"
+        f"- Total Tagihan: {format_rupiah(total_price)}\n"
+        f"- Status Pembayaran: {payment_note}\n"
+        f"- Estimasi Selesai: {estimated_completion}\n\n"
+        f"Jika ada pertanyaan atau perubahan jadwal antar-jemput, silakan balas pesan ini ya Kak. Terima kasih!"
+    )

@@ -8,7 +8,11 @@ from app.schemas.chat import (
     ChatParseResponse,
 )
 from app.schemas.churn import ChurnRequest, ChurnResponse
-from app.schemas.draft import DraftMessageRequest, DraftMessageResponse
+from app.schemas.draft import (
+    DraftMessageRequest,
+    DraftMessageResponse,
+    GeneratedDraftMessage,
+)
 
 __all__ = [
     "IntentEnum",
@@ -22,4 +26,5 @@ __all__ = [
     "ChurnResponse",
     "DraftMessageRequest",
     "DraftMessageResponse",
+    "GeneratedDraftMessage",
 ]
