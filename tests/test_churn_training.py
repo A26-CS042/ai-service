@@ -30,11 +30,12 @@ from app.services.churn_preprocessor import (
     build_churn_preprocessing_pipeline,
     load_churn_csv,
 )
+from app.services.fallbacks.offline_fallback import static_churn_fallback
 
 DATA_TRAIN_CSV = "data/raw/churn_train.csv"
 DATA_TEST_CSV = "data/raw/churn_test.csv"
 MODEL_JOBLIB = "app/models/weights/churn_model.joblib"
-RESULTS_JSON = "app/models/weights/churn_training_results.json"
+RESULTS_JSON = "artifacts/churn_evaluation_summary.json"
 
 
 # ---------------------------------------------------------------------------
@@ -162,6 +163,20 @@ class TestChurnModelService:
         svc = ChurnModelService(model_path=MODEL_JOBLIB)
         assert svc.is_loaded is True
 
+    def test_service_loads_default_path_from_subdirectory(self, monkeypatch):
+        """Default ChurnModelService() harus berhasil resolve path saat dijalankan dari notebooks/."""
+        monkeypatch.chdir("notebooks")
+        svc = ChurnModelService()
+        assert svc.is_loaded is True
+
+    def test_service_risk_level_thresholds_and_rounding(self):
+        """Threshold risk_level harus selaras dengan endpoint churn (0.70 / 0.40) & pembulatan 4 desimal."""
+        assert ChurnModelService._risk_level(0.7000) == "HIGH"
+        assert ChurnModelService._risk_level(0.7020) == "HIGH"
+        assert ChurnModelService._risk_level(0.6999) == "MEDIUM"
+        assert ChurnModelService._risk_level(0.4000) == "MEDIUM"
+        assert ChurnModelService._risk_level(0.3999) == "LOW"
+
     def test_service_predict_returns_correct_tuple(self):
         svc = ChurnModelService(model_path=MODEL_JOBLIB)
         request = ChurnRequest(
@@ -181,12 +196,13 @@ class TestChurnModelService:
 
         assert isinstance(is_churn, bool)
         assert 0.0 <= prob <= 1.0
+        assert round(prob, 4) == prob
         assert risk in ("LOW", "MEDIUM", "HIGH")
         assert isinstance(action, str) and len(action) > 0
         assert is_fallback is False
 
     def test_service_predict_high_risk_customer(self):
-        """Pelanggan 1x transaksi, recency tinggi → cenderung churn."""
+        """Pelanggan 1x transaksi, recency tinggi → harus terdeteksi churn HIGH risk."""
         svc = ChurnModelService(model_path=MODEL_JOBLIB)
         request = ChurnRequest(
             frequency=1,
@@ -198,15 +214,18 @@ class TestChurnModelService:
             rasio_satuan=0.0,
             freq_layanan_tambahan=0,
             rata_jeda_hari=-1.0,
-            recency_hari=60,
+            recency_hari=65,
             tenure_hari=0,
         )
         is_churn, prob, risk, action, is_fallback = svc.predict(request)
-        assert isinstance(is_churn, bool)
+        assert is_churn is True
+        assert prob >= 0.70
+        assert round(prob, 4) == prob
+        assert risk == "HIGH"
         assert is_fallback is False
 
     def test_fallback_when_model_missing(self):
-        """Heuristik fallback aktif saat model tidak tersedia."""
+        """Heuristik fallback aktif dan identik dengan static_churn_fallback saat model tidak tersedia."""
         svc = ChurnModelService(model_path="nonexistent_model.joblib")
         assert svc.is_loaded is False
 
@@ -221,13 +240,15 @@ class TestChurnModelService:
             tenure_hari=0,
         )
         is_churn, prob, risk, action, is_fallback = svc.predict(request)
+        expected = static_churn_fallback(
+            request.recency_hari, request.frequency, request.total_belanja_rp
+        )
 
         assert is_fallback is True
-        assert isinstance(is_churn, bool)
-        assert 0.0 <= prob <= 1.0
+        assert (is_churn, prob, risk, action) == expected
 
     def test_fallback_low_risk_customer(self):
-        """Pelanggan loyal → fallback harus mendeteksi sebagai rendah risiko."""
+        """Pelanggan loyal → fallback harus mendeteksi sebagai rendah risiko dan selaras static_churn_fallback."""
         svc = ChurnModelService(model_path="nonexistent_model.joblib")
         request = ChurnRequest(
             frequency=10,
@@ -240,7 +261,11 @@ class TestChurnModelService:
             tenure_hari=90,
         )
         is_churn, prob, risk, action, is_fallback = svc.predict(request)
+        expected = static_churn_fallback(
+            request.recency_hari, request.frequency, request.total_belanja_rp
+        )
 
         assert is_fallback is True
         assert is_churn is False
         assert risk == "LOW"
+        assert (is_churn, prob, risk, action) == expected

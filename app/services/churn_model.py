@@ -15,15 +15,36 @@ Author: Muhammad Ilham Fadly (AE)
 
 from __future__ import annotations
 
-import os
+from pathlib import Path
 from typing import Tuple
 
 import joblib
 import numpy as np
 
+from app.core.config import settings
 from app.schemas.churn import ChurnRequest
+from app.services.fallbacks.offline_fallback import static_churn_fallback
 
-MODEL_PATH = "app/models/weights/churn_model.joblib"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _resolve_model_path(model_path: str | Path) -> Path:
+    """Resolve model path safely whether imported from repo root or a subdirectory."""
+    path = Path(model_path)
+    if path.is_absolute() or path.exists():
+        return path
+    candidate = PROJECT_ROOT / path
+    if candidate.exists():
+        return candidate
+    return path
+
+
+def _display_path(path: Path) -> str:
+    """Format path relative to repository root when possible to avoid local path leakage."""
+    try:
+        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
 
 class ChurnModelService:
@@ -32,23 +53,25 @@ class ChurnModelService:
     Memuat bobot model hasil pelatihan (.joblib) dari app/models/weights/.
     """
 
-    def __init__(self, model_path: str = MODEL_PATH) -> None:
-        self.model_path = model_path
+    def __init__(self, model_path: str | Path | None = None) -> None:
+        raw_path = settings.CHURN_MODEL_PATH if model_path is None else model_path
+        self.model_path = _resolve_model_path(raw_path)
         self.pipeline = None
         self._load_model()
 
     def _load_model(self) -> None:
         """Memuat pipeline model dari file .joblib jika tersedia."""
-        if os.path.exists(self.model_path):
+        shown_path = _display_path(self.model_path)
+        if self.model_path.exists():
             try:
                 self.pipeline = joblib.load(self.model_path)
-                print(f"[ChurnModel] Pipeline berhasil dimuat dari: {self.model_path}")
+                print(f"[ChurnModel] Pipeline berhasil dimuat dari: {shown_path}")
             except Exception as e:
                 print(f"[ChurnModel Error] Gagal memuat model: {e}")
                 self.pipeline = None
         else:
             print(
-                f"[ChurnModel] Model belum tersedia di {self.model_path}. "
+                f"[ChurnModel] Model belum tersedia di {shown_path}. "
                 "Inferensi akan menggunakan fallback heuristik."
             )
             self.pipeline = None
@@ -97,84 +120,52 @@ class ChurnModelService:
 
         if self.pipeline is not None:
             try:
-                prediction = int(self.pipeline.predict(X)[0])
-                probabilities = self.pipeline.predict_proba(X)[0]
-                churn_prob = float(probabilities[1])
-                is_churn = prediction == 1
-                return (
-                    is_churn,
-                    churn_prob,
-                    self._risk_level(churn_prob),
-                    self._recommendation(is_churn, churn_prob),
-                    False,
-                )
+                if hasattr(self.pipeline, "predict_proba"):
+                    raw_prob = float(self.pipeline.predict_proba(X)[0][1])
+                else:
+                    pred = int(self.pipeline.predict(X)[0])
+                    raw_prob = 1.0 if pred == 1 else 0.0
+
+                churn_prob = round(max(0.0, min(1.0, raw_prob)), 4)
+                is_churn = churn_prob >= 0.5
+                risk_level, recommended_action = self._build_retention_guidance(churn_prob)
+                return is_churn, churn_prob, risk_level, recommended_action, False
             except Exception as err:
                 print(f"[ChurnModel Error] Gagal inferensi: {err}. Mengaktifkan fallback.")
 
-        # Fallback heuristik jika model belum tersedia atau gagal
-        return self._heuristic_fallback(request)
+        # Fallback heuristik terpusat jika model belum tersedia atau gagal
+        is_churn, churn_prob, risk_level, recommended_action = static_churn_fallback(
+            request.recency_hari, request.frequency, request.total_belanja_rp
+        )
+        return is_churn, churn_prob, risk_level, recommended_action, True
 
     @staticmethod
     def _risk_level(churn_prob: float) -> str:
         """Menentukan tingkat risiko berdasarkan probabilitas churn."""
-        if churn_prob >= 0.75:
+        if churn_prob >= 0.70:
             return "HIGH"
-        if churn_prob >= 0.45:
+        if churn_prob >= 0.40:
             return "MEDIUM"
         return "LOW"
 
-    @staticmethod
-    def _recommendation(is_churn: bool, churn_prob: float) -> str:
-        """Menghasilkan rekomendasi tindakan retensi singkat."""
-        if not is_churn:
+    @classmethod
+    def _build_retention_guidance(cls, churn_prob: float) -> Tuple[str, str]:
+        """Menghasilkan tingkat risiko dan rekomendasi retensi sesuai endpoint churn."""
+        risk_level = cls._risk_level(churn_prob)
+        if risk_level == "HIGH":
             return (
-                "Pelanggan aktif. Pertahankan kualitas layanan "
-                "dan berikan promo loyalitas berkala."
+                "HIGH",
+                "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang.",
             )
-        if churn_prob >= 0.75:
+        if risk_level == "MEDIUM":
             return (
-                "Risiko churn TINGGI. Segera hubungi pelanggan secara personal, "
-                "tawarkan diskon khusus atau paket langganan untuk "
-                "mempertahankan loyalitas."
+                "MEDIUM",
+                "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis.",
             )
         return (
-            "Risiko churn SEDANG. Kirimkan pesan follow-up atau promo "
-            "menarik untuk mendorong kunjungan ulang dalam waktu dekat."
+            "LOW",
+            "Pertahankan kualitas layanan dan ketepatan waktu pengerjaan cucian.",
         )
-
-    @staticmethod
-    def _heuristic_fallback(
-        request: ChurnRequest,
-    ) -> Tuple[bool, float, str, str, bool]:
-        """Fallback rule-based sederhana saat model ML belum tersedia."""
-        risk_score = 0.0
-        if request.frequency == 1:
-            risk_score += 0.35
-        if request.recency_hari > 30:
-            risk_score += 0.25
-        if request.rata_jeda_hari == -1.0:
-            risk_score += 0.15
-        if request.total_belanja_rp < 50000:
-            risk_score += 0.10
-        if request.tenure_hari < 7:
-            risk_score += 0.10
-
-        churn_prob = min(risk_score, 1.0)
-        is_churn = churn_prob >= 0.50
-
-        if churn_prob >= 0.75:
-            risk = "HIGH"
-        elif churn_prob >= 0.45:
-            risk = "MEDIUM"
-        else:
-            risk = "LOW"
-
-        if is_churn:
-            action = "Pelanggan berisiko churn (heuristik). Hubungi untuk follow-up."
-        else:
-            action = "Pelanggan cukup aktif (heuristik). Pertahankan layanan."
-
-        return is_churn, churn_prob, risk, action, True
 
 
 # Singleton instance — dimuat saat import modul

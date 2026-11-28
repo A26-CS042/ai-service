@@ -52,8 +52,9 @@ from app.services.churn_preprocessor import (  # noqa: E402
 
 RAW_DIR = ROOT_DIR / "data" / "raw"
 WEIGHTS_DIR = ROOT_DIR / "app" / "models" / "weights"
+ARTIFACTS_DIR = ROOT_DIR / "artifacts"
 MODEL_OUT_PATH = WEIGHTS_DIR / "churn_model.joblib"
-RESULTS_OUT_PATH = WEIGHTS_DIR / "churn_training_results.json"
+RESULTS_OUT_PATH = ARTIFACTS_DIR / "churn_evaluation_summary.json"
 
 RANDOM_STATE = 42
 
@@ -226,16 +227,23 @@ def select_best_model(results: list[dict[str, Any]]) -> dict[str, Any]:
 def export_results(results: list[dict[str, Any]], best: dict[str, Any]) -> None:
     """Menyimpan hasil training ke JSON (tanpa pipeline object)."""
     export = {
+        "issue": "CS042-42",
         "best_model": best["name"],
+        "target_f1": 0.75,
         "target_met": best["test_f1_churn"] >= 0.75,
         "models": [
             {k: v for k, v in r.items() if k != "pipeline"} for r in results
         ],
+        "artifacts": {
+            "model_weights": MODEL_OUT_PATH.relative_to(ROOT_DIR).as_posix(),
+            "confusion_matrices": "artifacts/confusion_matrices_churn.png",
+            "roc_curves": "artifacts/roc_curves_churn.png",
+        },
     }
     RESULTS_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(RESULTS_OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(export, f, indent=2, ensure_ascii=False)
-    print(f"\n[OK] Hasil training disimpan ke: {RESULTS_OUT_PATH}")
+    print(f"\n[OK] Hasil training disimpan ke: {RESULTS_OUT_PATH.relative_to(ROOT_DIR).as_posix()}")
 
 
 # ---------------------------------------------------------------------------
@@ -277,7 +285,7 @@ def main() -> None:
     # --- Ekspor model terbaik ---
     MODEL_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(best["pipeline"], MODEL_OUT_PATH)
-    print(f"[OK] Model terbaik disimpan ke: {MODEL_OUT_PATH}")
+    print(f"[OK] Model terbaik disimpan ke: {MODEL_OUT_PATH.relative_to(ROOT_DIR).as_posix()}")
 
     # --- Ekspor hasil JSON ---
     export_results(results, best)

@@ -61,7 +61,7 @@
       "test_precision_aktif": 0.7273,
       "test_recall_aktif": 0.8421,
       "test_roc_auc": 0.8343,
-      "latency_ms": 0.1577
+      "latency_ms": 0.2464
     },
     {
       "name": "Random Forest",
@@ -87,7 +87,7 @@
       "test_precision_aktif": 0.68,
       "test_recall_aktif": 0.8947,
       "test_roc_auc": 0.8752,
-      "latency_ms": 3.5194
+      "latency_ms": 5.3585
     },
     {
       "name": "Gradient Boosting",
@@ -114,7 +114,7 @@
       "test_precision_aktif": 0.6957,
       "test_recall_aktif": 0.8421,
       "test_roc_auc": 0.8928,
-      "latency_ms": 0.2813
+      "latency_ms": 0.4452
     }
   ],
   "artifacts": {
