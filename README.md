@@ -178,7 +178,7 @@ Seluruh perbandingan dilakukan **hanya pada `churn_train.csv`** (SMOTE dijalanka
 
 Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*).
 
-> **Catatan Progres:** Evaluasi Model 1 (Klasifikasi Intensi Chat — Tiket **CS042-15**) telah selesai dijalankan pada **250 sampel held-out `test.csv`** (*template-group disjoint split*, 5 kelas seimbang). Tabel Model 2 (Customer Churn — Tiket **CS042-42**) akan diperbarui setelah pelatihan model DS+AI selesai di Cycle 2.
+> **Catatan Progres:** Evaluasi Model 1 (Klasifikasi Intensi Chat — Tiket **CS042-15**, 250 sampel held-out `test.csv`) dan Model 2 (Customer Churn — Tiket **CS042-42**, 46 sampel held-out `churn_test.csv`) telah selesai dijalankan dan seluruh metrik target terpenuhi.
 
 ### A. Tabel Evaluasi Model 1: Klasifikasi Intensi Chat (NLP - 5 Kelas)
 
@@ -198,7 +198,7 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
 
 ### B. Tabel Evaluasi Model 2: Prediksi Churn Pelanggan (`CS042-42` — Customer Churn - Kolaborasi DS & AI)
 
-Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip reproduksi: `scripts/train_churn_model.py`.
+Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip & notebook reproduksi: `scripts/train_churn_model.py` dan `notebooks/CS042_42_Churn_Classification.ipynb`.
 
 | Model & Hyperparameter Terbaik | CV F1 (5-fold) | F1 (`Churn=1`) | F1 (`Aktif=0`) | Precision (`1`) | Recall (`1`) | Precision (`0`) | Recall (`0`) | ROC-AUC | Terpilih |
 |---|---|---|---|---|---|---|---|---|---|
@@ -206,7 +206,12 @@ Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Ran
 | **Random Forest** (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) | 0.8573 ± 0.0402 | 0.7917 | 0.7727 | **0.9048** | 0.7037 | 0.6800 | **0.8947** | 0.8752 | |
 | **Gradient Boosting** (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) | 0.8396 ± 0.0187 | 0.8000 | 0.7619 | 0.8696 | 0.7407 | 0.6957 | 0.8421 | **0.8928** | |
 
-> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model terbaik karena memiliki **F1 (Churn=1) tertinggi = 0.8235** (melebihi target ≥ 0.75) dan Recall (Churn) tertinggi = 0.7778, sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). Model diekspor ke `app/models/weights/churn_model.joblib`.
+* **Dampak Hyperparameter Tuning (`churn_train.csv`, 5-Fold `StratifiedKFold`):**
+  * `Random Forest`: tuning (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) meningkatkan CV F1 sebesar **+0.0483** (`0.8090` → `0.8573`) dan CV ROC-AUC sebesar **+0.0018** (`0.8688` → `0.8706`).
+  * `Gradient Boosting`: tuning (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) meningkatkan CV F1 sebesar **+0.0134** (`0.8262` → `0.8396`) dan CV ROC-AUC sebesar **+0.0252** (`0.8315` → `0.8567`).
+  * `Logistic Regression`: tuning regularisasi (`C=0.01`) meningkatkan CV F1 sebesar **+0.0114** (`0.8389` → `0.8503`) dan CV ROC-AUC sebesar **+0.0044** (`0.8599` → `0.8643`).
+
+> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model terbaik karena memiliki **F1 (Churn=1) tertinggi = 0.8235** (melebihi target ≥ 0.75) dan Recall (Churn) tertinggi = 0.7778, sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). Model diekspor ke `app/models/weights/churn_model.joblib`, sedangkan visualisasi *Confusion Matrix*, *ROC Curve*, dan ringkasan JSON tersimpan di `artifacts/confusion_matrices_churn.png`, `artifacts/roc_curves_churn.png`, dan `artifacts/churn_evaluation_summary.json`.
 
 ### Kriteria Pemilihan Model Terbaik:
 1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
