@@ -5,7 +5,7 @@ api_router = APIRouter()
 
 # Rute standar v1
 api_router.include_router(parse_chat.router, tags=["AI - Parsing Chat & Ekstraksi"])
-api_router.include_router(churn.router, tags=["DS - Prediksi Churn Pelanggan"])
+api_router.include_router(churn.router, tags=["AI + DS - Prediksi Churn Pelanggan"])
 api_router.include_router(draft_message.router, tags=["AI - Generator Draf Pesan"])
 api_router.include_router(webhook.router, tags=["Bot - Webhook Kanal Komunikasi"])
 
