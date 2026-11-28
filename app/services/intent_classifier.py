@@ -11,14 +11,18 @@ class IntentClassifierService:
     Memuat bobot model hasil pelatihan (.joblib) dari direktori app/models/weights/.
     """
 
-    def __init__(self, model_path: str = "app/models/weights/intent_model.joblib"):
+    def __init__(
+        self,
+        model_path: str = "app/models/weights/intent_model.joblib",
+        confidence_threshold: float = 0.35,
+    ):
         self.model_path = model_path
+        self.confidence_threshold = confidence_threshold
         self.model = None
         self._load_trained_model()
 
     def _load_trained_model(self):
-        # TODO(CS042-15): Ilham & Devano - Latih model Machine Learning / Deep Learning
-        # pada Cycle 2 dan simpan file bobot ke: app/models/weights/intent_model.joblib
+        # Muat bobot model pipeline scikit-learn jika sudah tersedia
         if os.path.exists(self.model_path):
             try:
                 import joblib
@@ -43,6 +47,8 @@ class IntentClassifierService:
                 predicted_label = self.model.predict([normalized_text])[0]
                 probabilities = self.model.predict_proba([normalized_text])[0]
                 confidence = float(max(probabilities))
+                if confidence < self.confidence_threshold:
+                    return IntentEnum.OUT_OF_DOMAIN, confidence, False
                 return IntentEnum(predicted_label), confidence, False
             except Exception as err:
                 print(f"[IntentClassifier Error] Gagal inferensi: {err}. Mengaktifkan fallback.")

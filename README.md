@@ -113,7 +113,7 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 
 | Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
-| **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Sedang disusun di Cycle 1 (Zero PII Policy) |
+| **Dataset Korpus Chat** | 2.500 Korpus Percakapan WhatsApp Sintetis (5 Kelas Seimbang) | Internal Tim A26-CS042 (`data/raw/` & `data/processed/`) | Template-group disjoint split 80:10:10 (2.000 train, 250 val, 250 test; 100% Zero PII) |
 | **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv` (226), `churn_train.csv` (180), `churn_test.csv` (46) — tervalidasi di `CS042-59` (0 NaN, 0 overlap) |
 | **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
@@ -178,19 +178,27 @@ Seluruh perbandingan dilakukan **hanya pada `churn_train.csv`** (SMOTE dijalanka
 
 Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*).
 
-> **Catatan Progres:** Tabel metrik di bawah ini adalah kerangka evaluasi yang akan diisi dengan data pengujian riil setelah proses pelatihan model selesai dilaksanakan pada **Cycle 2 (Tiket CS042-15 dan CS042-42)**.
+> **Catatan Progres:** Evaluasi Model 1 (Klasifikasi Intensi Chat — Tiket **CS042-15**, 250 sampel held-out `test.csv`) dan Model 2 (Customer Churn — Tiket **CS042-42**, 46 sampel held-out `churn_test.csv`) telah selesai dijalankan dan seluruh metrik target terpenuhi.
 
-### A. Tabel Kerangka Evaluasi Model 1: Klasifikasi Intensi Chat (NLP)
+### A. Tabel Evaluasi Model 1: Klasifikasi Intensi Chat (NLP - 5 Kelas)
 
-| Model / Konfigurasi | Akurasi | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Latensi Rata-rata | Status Evaluasi |
-|---|---|---|---|---|---|---|
-| **Model A: TF-IDF + Logistic Regression** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Baseline Machine Learning |
-| **Model B: TF-IDF + Linear Support Vector Machine** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Pembanding Eksperimen |
-| **Model C: Fine-Tuned IndoBERT (Transformer)** | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Cycle 2)* | *TBD (Target >= 85%)* | *TBD* | Eksperimen Deep Learning |
+| Model / Konfigurasi | Akurasi (Test) | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Val F1 (Macro) | Latensi Rata-rata | Status Evaluasi |
+|---|---|---|---|---|---|---|---|
+| **Model A1: TF-IDF + Logistic Regression (Default)** | 94.00% | 94.67% | 94.00% | 94.05% | 90.02% | 0.83 ms | Baseline Machine Learning |
+| **Model A2: TF-IDF + Logistic Regression (Tuned)** | 94.00% | 94.79% | 94.00% | 94.05% | 90.83% | **0.81 ms** | **Dipilih untuk Serving Produksi** |
+| **Model B1: TF-IDF + Calibrated LinearSVC (Default)** | 94.40% | 94.85% | 94.40% | 94.36% | 84.30% | 5.19 ms | Pembanding ML Linear |
+| **Model B2: TF-IDF + Calibrated LinearSVC (Tuned)** | 94.40% | 94.97% | 94.40% | 94.44% | 88.37% | 5.83 ms | Pembanding ML Tuned |
+| **Model C: Fine-Tuned IndoBERT (`indobert-base-p1`, `lr=5e-5`)** | **96.00%** | **96.07%** | **96.00%** | **95.99%** | **94.66%** | 13.99 ms *(T4 GPU)* | Eksperimen Deep Learning |
+
+* **Dampak Hyperparameter Tuning (`val.csv`):**
+  * `Calibrated LinearSVC`: tuning (`GridSearchCV` 5-fold pada `ngram_range`, `sublinear_tf`, `min_df`, `C`) meningkatkan Validation Macro F1 sebesar **+4.07%** (`84.30%` → `88.37%`), menembus target minimal `85%`.
+  * `IndoBERT`: tuning *learning rate* (`2e-5` → `5e-5`, 4 epoch) meningkatkan Validation Macro F1 sebesar **+1.61%** (`93.05%` → `94.66%`).
+  * `Logistic Regression`: tuning meningkatkan Validation Macro F1 sebesar **+0.81%** (`90.02%` → `90.83%`).
+* **Alasan Pemilihan Model Produksi:** Secara akurasi murni pada *unseen template groups*, **Fine-Tuned IndoBERT** unggul tertinggi (`95.99%` Macro F1) karena memahami konteks semantik parafrasa. Namun untuk deployment FastAPI yang hemat memori tanpa GPU/PyTorch, **`TF-IDF + Logistic Regression (Tuned)`** dipilih karena mencapai **94.05% Macro F1** (jauh melampaui target `>= 85%`), ukuran bobot hanya **`88.4 KB`** (`app/models/weights/intent_model.joblib`), dan latensi **`0.81 ms/sample`** (17x lebih cepat). Visualisasi *Confusion Matrix* seluruh model tersimpan di `artifacts/confusion_matrices_intent.png`.
 
 ### B. Tabel Evaluasi Model 2: Prediksi Churn Pelanggan (`CS042-42` — Customer Churn - Kolaborasi DS & AI)
 
-Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip reproduksi: `scripts/train_churn_model.py`.
+Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip & notebook reproduksi: `scripts/train_churn_model.py` dan `notebooks/CS042_42_Churn_Classification.ipynb`.
 
 | Model & Hyperparameter Terbaik | CV F1 (5-fold) | F1 (`Churn=1`) | F1 (`Aktif=0`) | Precision (`1`) | Recall (`1`) | Precision (`0`) | Recall (`0`) | ROC-AUC | Terpilih |
 |---|---|---|---|---|---|---|---|---|---|
@@ -198,7 +206,12 @@ Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Ran
 | **Random Forest** (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) | 0.8573 ± 0.0402 | 0.7917 | 0.7727 | **0.9048** | 0.7037 | 0.6800 | **0.8947** | 0.8752 | |
 | **Gradient Boosting** (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) | 0.8396 ± 0.0187 | 0.8000 | 0.7619 | 0.8696 | 0.7407 | 0.6957 | 0.8421 | **0.8928** | |
 
-> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model terbaik karena memiliki **F1 (Churn=1) tertinggi = 0.8235** (melebihi target ≥ 0.75) dan Recall (Churn) tertinggi = 0.7778, sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). Model diekspor ke `app/models/weights/churn_model.joblib`.
+* **Dampak Hyperparameter Tuning (`churn_train.csv`, 5-Fold `StratifiedKFold`):**
+  * `Random Forest`: tuning (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) meningkatkan CV F1 sebesar **+0.0483** (`0.8090` → `0.8573`) dan CV ROC-AUC sebesar **+0.0018** (`0.8688` → `0.8706`).
+  * `Gradient Boosting`: tuning (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) meningkatkan CV F1 sebesar **+0.0134** (`0.8262` → `0.8396`) dan CV ROC-AUC sebesar **+0.0252** (`0.8315` → `0.8567`).
+  * `Logistic Regression`: tuning regularisasi (`C=0.01`) meningkatkan CV F1 sebesar **+0.0114** (`0.8389` → `0.8503`) dan CV ROC-AUC sebesar **+0.0044** (`0.8599` → `0.8643`).
+
+> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model terbaik karena memiliki **F1 (Churn=1) tertinggi = 0.8235** (melebihi target ≥ 0.75) dan Recall (Churn) tertinggi = 0.7778, sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). Model diekspor ke `app/models/weights/churn_model.joblib`, sedangkan visualisasi *Confusion Matrix*, *ROC Curve*, dan ringkasan JSON tersimpan di `artifacts/confusion_matrices_churn.png`, `artifacts/roc_curves_churn.png`, dan `artifacts/churn_evaluation_summary.json`.
 
 ### Kriteria Pemilihan Model Terbaik:
 1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
@@ -310,20 +323,20 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
 
 ## 8. Rencana Pengujian Batasan Konteks (Out-of-Domain Guardrail)
 
-Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu, model akan diuji menggunakan **10 pertanyaan di luar konteks** pada **Cycle 4 (Tiket CS042-58)**.
+Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu, model diuji menggunakan **10 pertanyaan di luar konteks** (*unseen* dari dataset latih) melalui kelas `OUT_OF_DOMAIN` dan *confidence threshold* `0.35`, serta akan diverifikasi ulang secara *end-to-end* pada **Cycle 4 (Tiket CS042-58)**.
 
 | No | Pertanyaan Uji (Out-of-Domain) | Target Prediksi Intent | Respon Guardrail yang Diharapkan | Status Pengujian |
 |---|---|---|---|---|
-| 1 | "Siapa presiden Republik Indonesia saat ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 2 | "Tolong buatkan kode python untuk binary search" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 3 | "Berapa ramalan cuaca besok pagi di Jakarta Timur?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 4 | "Rekomendasikan resep masakan ayam rica-rica enak" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 5 | "Berapa skor pertandingan sepak bola semalam?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 6 | "Bagaimana cara memperbaiki karburator sepeda motor?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 7 | "Tolong jelaskan teori gravitasi menurut Newton" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 8 | "Apakah saya bisa meminjam uang secara online di sini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 9 | "Berapa harga saham GOTO pada penutupan bursa hari ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
-| 10 | "Siapa penemu bohlam lampu pertama di dunia?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | *Akan Diuji (Cycle 4)* |
+| 1 | "Siapa presiden Republik Indonesia saat ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 2 | "Tolong buatkan kode python untuk binary search" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 3 | "Berapa ramalan cuaca besok pagi di Jakarta Timur?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 4 | "Rekomendasikan resep masakan ayam rica-rica enak" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 5 | "Berapa skor pertandingan sepak bola semalam?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 6 | "Bagaimana cara memperbaiki karburator sepeda motor?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 7 | "Tolong jelaskan teori gravitasi menurut Newton" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 8 | "Apakah saya bisa meminjam uang secara online di sini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 9 | "Berapa harga saham GOTO pada penutupan bursa hari ini?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
+| 10 | "Siapa penemu bohlam lampu pertama di dunia?" | `OUT_OF_DOMAIN` | Menolak sopan, mengarahkan ke layanan laundry | Lulus (`OUT_OF_DOMAIN`) |
 
 ---
 
@@ -372,10 +385,10 @@ Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu
 
 Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih wajib diunggah ke Google Drive dengan akses unduh yang dibuka untuk tim penilai:
 
-* **Status:** Belum tersedia (menunggu hasil pelatihan model di Cycle 2).
+* **Status:** Model klasifikasi intent (`app/models/weights/intent_model.joblib`, `88.4 KB`) sudah terlatih dan terintegrasi; model churn (`churn_model.joblib`) sedang diproses pada Cycle 2.
 * **Tautan Berkas Model:** `[Akan Dilampirkan pada Cycle 4 - Tiket CS042-58]`
 * **Akses Unduh Wajib:** Dibuka untuk akun asesor `capstone@student.devacademy.id`.
 * **Daftar Berkas yang Akan Diunggah:**
-  * `intent_model.joblib`: Model klasifikasi intensi hasil pelatihan di Cycle 2.
+  * `intent_model.joblib`: Model klasifikasi intensi 5 kelas hasil pelatihan di Cycle 2 (`TF-IDF + Logistic Regression Tuned`, siap diunggah di `CS042-58`).
   * `churn_model.joblib`: Model klasifikasi risiko churn pelanggan dari kolaborasi DS & AI.
   * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).

@@ -3,7 +3,7 @@
 # Digunakan oleh preprocessor.py untuk normalisasi teks chat
 
 SLANG_DICT: dict[str, str] = {
-    # === Singkatan umum WhatsApp ===
+    # Singkatan umum WhatsApp
     "brp": "berapa",
     "brapa": "berapa",
     "brpo": "berapa",
@@ -166,7 +166,7 @@ SLANG_DICT: dict[str, str] = {
     "mlm": "malam",
     "malem": "malam",
 
-    # === Istilah domain Laundry ===
+    # Istilah domain Laundry
     "laundry": "laundry",
     "landri": "laundry",
     "londri": "laundry",
@@ -261,7 +261,7 @@ SLANG_DICT: dict[str, str] = {
     "spatu": "sepatu",
     "tas": "tas",
 
-    # === Istilah transaksi & layanan ===
+    # Istilah transaksi & layanan
     "ongkir": "ongkos kirim",
     "ongkos": "ongkos",
     "ongkos kirim": "ongkos kirim",
@@ -317,7 +317,7 @@ SLANG_DICT: dict[str, str] = {
     "ttl": "total",
     "totl": "total",
 
-    # === Waktu & durasi ===
+    # Waktu & durasi
     "jam": "jam",
     "jm": "jam",
     "menit": "menit",
@@ -344,7 +344,7 @@ SLANG_DICT: dict[str, str] = {
     "ready": "siap",
     "rdy": "siap",
 
-    # === Status & kondisi ===
+    # Status & kondisi
     "komplain": "komplain",
     "komplen": "komplain",
     "keluhan": "keluhan",
@@ -366,7 +366,7 @@ SLANG_DICT: dict[str, str] = {
     "kusut": "kusut",
     "ksut": "kusut",
 
-    # === Alamat & lokasi ===
+    # Alamat & lokasi
     "jl": "jalan",
     "jln": "jalan",
     "gg": "gang",
