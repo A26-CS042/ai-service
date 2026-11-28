@@ -196,17 +196,21 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
   * `Logistic Regression`: tuning meningkatkan Validation Macro F1 sebesar **+0.81%** (`90.02%` → `90.83%`).
 * **Alasan Pemilihan Model Produksi:** Secara akurasi murni pada *unseen template groups*, **Fine-Tuned IndoBERT** unggul tertinggi (`95.99%` Macro F1) karena memahami konteks semantik parafrasa. Namun untuk deployment FastAPI yang hemat memori tanpa GPU/PyTorch, **`TF-IDF + Logistic Regression (Tuned)`** dipilih karena mencapai **94.05% Macro F1** (jauh melampaui target `>= 85%`), ukuran bobot hanya **`88.4 KB`** (`app/models/weights/intent_model.joblib`), dan latensi **`0.81 ms/sample`** (17x lebih cepat). Visualisasi *Confusion Matrix* seluruh model tersimpan di `artifacts/confusion_matrices_intent.png`.
 
-### B. Tabel Kerangka Evaluasi Model 2: Prediksi Churn Pelanggan (Customer Churn - Kolaborasi DS & AI)
+### B. Tabel Evaluasi Model 2: Prediksi Churn Pelanggan (`CS042-42` — Customer Churn - Kolaborasi DS & AI)
 
-| Algoritma Klasifikasi / Konfigurasi | F1-Score | Precision | Recall | ROC-AUC | Latensi Inferensi | Status Evaluasi |
-|---|---|---|---|---|---|---|
-| **Model 1: Logistic Regression (Balanced)** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 10 ms* | Baseline Klasifikasi Linear |
-| **Model 2: Random Forest Classifier** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Tree-Based Ensemble |
-| **Model 3: Gradient Boosting / XGBoost** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Advanced Boosting Algorithm |
+Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip reproduksi: `scripts/train_churn_model.py`.
+
+| Model & Hyperparameter Terbaik | CV F1 (5-fold) | F1 (`Churn=1`) | F1 (`Aktif=0`) | Precision (`1`) | Recall (`1`) | Precision (`0`) | Recall (`0`) | ROC-AUC | Terpilih |
+|---|---|---|---|---|---|---|---|---|---|
+| **Logistic Regression** (`C=0.01`, `class_weight='balanced'`) | 0.8503 ± 0.0186 | **0.8235** | **0.7805** | 0.8750 | **0.7778** | 0.7273 | 0.8421 | 0.8343 | ✅ **Terbaik** |
+| **Random Forest** (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) | 0.8573 ± 0.0402 | 0.7917 | 0.7727 | **0.9048** | 0.7037 | 0.6800 | **0.8947** | 0.8752 | |
+| **Gradient Boosting** (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) | 0.8396 ± 0.0187 | 0.8000 | 0.7619 | 0.8696 | 0.7407 | 0.6957 | 0.8421 | **0.8928** | |
+
+> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model terbaik karena memiliki **F1 (Churn=1) tertinggi = 0.8235** (melebihi target ≥ 0.75) dan Recall (Churn) tertinggi = 0.7778, sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). Model diekspor ke `app/models/weights/churn_model.joblib`.
 
 ### Kriteria Pemilihan Model Terbaik:
 1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
-2. **Model Churn Klasifikasi:** Nilai **F1-Score >= 0.75** dan Recall yang optimal pada *held-out test set* terpisah untuk meminimalkan pelanggan berisiko churn yang terlewat (*false negative*).
+2. **Model Churn Klasifikasi:** Nilai **F1-Score >= 0.75** dan Recall yang optimal pada *held-out test set* terpisah untuk meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). ✅ **Tercapai pada CS042-42** (F1 = 0.8235).
 
 ---
 
