@@ -231,10 +231,15 @@ def build_wa_link(phone_number: Optional[str], draft_text: str) -> Optional[str]
         return None
 
     digits = re.sub(r"\D", "", phone_number)
+    if digits.startswith("00"):
+        digits = digits[2:]
+
     if len(digits) < 8:
         return None
 
-    if digits.startswith("0"):
+    if digits.startswith("62"):
+        pass
+    elif digits.startswith("0"):
         digits = f"62{digits[1:]}"
     elif digits.startswith("8"):
         digits = f"62{digits}"
@@ -344,7 +349,9 @@ class LLMService:
     def _clean_and_validate_draft_text(
         raw_draft: str,
         customer_name: str,
+        service_name: str,
         total_price: int,
+        estimated_completion: str,
         order_id: Optional[str],
     ) -> Optional[str]:
         """Membersihkan emoji/format berlebih dan memvalidasi fakta wajib pesanan pada draf LLM."""
@@ -360,18 +367,31 @@ class LLMService:
         if len(cleaned) < 20:
             return None
 
-        if customer_name.strip().lower() not in cleaned.lower():
+        cleaned_lower = cleaned.lower()
+        if customer_name.strip().lower() not in cleaned_lower:
             return None
 
-        price_variants = {
+        if service_name.strip() and service_name.strip().lower() not in cleaned_lower:
+            return None
+
+        if estimated_completion.strip() and estimated_completion.strip().lower() not in cleaned_lower:
+            return None
+
+        price_numbers = {
             str(total_price),
             f"{total_price:,}",
             f"{total_price:,}".replace(",", "."),
         }
-        if not any(variant in cleaned for variant in price_variants):
+        numbers_alt = "|".join(
+            re.escape(num) for num in sorted(price_numbers, key=len, reverse=True)
+        )
+        rupiah_pattern = re.compile(
+            rf"(?i)\b(?:rp\.?|idr)\s*(?:{numbers_alt})(?:,00|,-)?(?!\d|[.,]\d)"
+        )
+        if not rupiah_pattern.search(cleaned):
             return None
 
-        if order_id and order_id.strip() and order_id.strip().lower() not in cleaned.lower():
+        if order_id and order_id.strip() and order_id.strip().lower() not in cleaned_lower:
             return None
 
         return cleaned
@@ -420,7 +440,9 @@ class LLMService:
                 validated = self._clean_and_validate_draft_text(
                     raw_draft=result.draft_text,
                     customer_name=customer_name,
+                    service_name=service_name,
                     total_price=total_price,
+                    estimated_completion=estimated_completion,
                     order_id=normalized_order_id,
                 )
                 if validated is not None:

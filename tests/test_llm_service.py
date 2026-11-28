@@ -209,7 +209,7 @@ def test_generate_draft_message_strips_emojis_from_llm_output():
     """Zero-emoji guardrail wajib menghapus emoji dari output LLM tanpa gagal."""
     mock_client = MagicMock()
     mock_client.create.return_value = GeneratedDraftMessage(
-        draft_text="Halo Kak Budi! 😊 Cucian Reguler Rp35.000 selesai 23 Nov 2026, 17:00 WIB ✨"
+        draft_text="Halo Kak Budi! 😊 Layanan Cuci Komplit Reguler Rp35.000 selesai 23 Nov 2026, 17:00 WIB ✨"
     )
 
     service = LLMService(api_key="dummy-key", client=mock_client)
@@ -269,18 +269,129 @@ def test_generate_draft_message_falls_back_when_llm_drops_required_facts():
     assert "Rp35.000" in draft
 
 
+def test_generate_draft_message_falls_back_when_llm_drops_service_or_eta():
+    """Jika LLM menghilangkan/mengubah service_name atau estimated_completion, guardrail memicu fallback."""
+    mock_client = MagicMock()
+    service = LLMService(api_key="dummy-key", client=mock_client)
+
+    # Hilangkan/ubah service_name
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Pesanan Anda Rp35.000 akan selesai pada 23 Nov 2026, 17:00 WIB."
+        )
+    )
+    draft_no_service, is_fallback_service = service.generate_draft_message(
+        customer_name="Budi",
+        service_name="Cuci Komplit Reguler",
+        total_price=35000,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_service is True
+    assert "Cuci Komplit Reguler" in draft_no_service
+
+    # Hilangkan/ubah estimated_completion
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Layanan Cuci Komplit Reguler Rp35.000 akan selesai besok sore."
+        )
+    )
+    draft_no_eta, is_fallback_eta = service.generate_draft_message(
+        customer_name="Budi",
+        service_name="Cuci Komplit Reguler",
+        total_price=35000,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_eta is True
+    assert "23 Nov 2026, 17:00 WIB" in draft_no_eta
+
+
+def test_generate_draft_message_price_validation_avoids_false_positive():
+    """Validasi nominal wajib berformat Rupiah agar angka tanggal/nota tidak false positive."""
+    mock_client = MagicMock()
+    service = LLMService(api_key="dummy-key", client=mock_client)
+
+    # total_price=0 tanpa "Rp0" tidak boleh lolos hanya karena angka 0 di nota/tanggal
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Nota ORD-202611-001 layanan Cuci Komplit Reguler "
+            "estimasi selesai 23 Nov 2026, 17:00 WIB."
+        )
+    )
+    _, is_fallback_zero_missing = service.generate_draft_message(
+        customer_name="Budi",
+        order_id="ORD-202611-001",
+        service_name="Cuci Komplit Reguler",
+        total_price=0,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_zero_missing is True
+
+    # total_price=0 dengan "Rp0" harus lolos
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Nota ORD-202611-001 layanan Cuci Komplit Reguler "
+            "total Rp0 estimasi selesai 23 Nov 2026, 17:00 WIB."
+        )
+    )
+    _, is_fallback_zero_present = service.generate_draft_message(
+        customer_name="Budi",
+        order_id="ORD-202611-001",
+        service_name="Cuci Komplit Reguler",
+        total_price=0,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_zero_present is False
+
+    # total_price=35 tidak boleh false positive terhadap "Rp35.000"
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Layanan Cuci Komplit Reguler total Rp35.000 "
+            "selesai 23 Nov 2026, 17:00 WIB."
+        )
+    )
+    _, is_fallback_partial = service.generate_draft_message(
+        customer_name="Budi",
+        service_name="Cuci Komplit Reguler",
+        total_price=35,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_partial is True
+
+    # Spasi setelah "Rp" dan tanda titik di akhir kalimat tetap valid
+    mock_client.create.return_value = GeneratedDraftMessage(
+        draft_text=(
+            "Halo Kak Budi! Layanan Cuci Komplit Reguler selesai 23 Nov 2026, 17:00 WIB "
+            "dengan tagihan Rp 35.000."
+        )
+    )
+    _, is_fallback_spaced = service.generate_draft_message(
+        customer_name="Budi",
+        service_name="Cuci Komplit Reguler",
+        total_price=35000,
+        estimated_completion="23 Nov 2026, 17:00 WIB",
+    )
+    assert is_fallback_spaced is False
+
+
 def test_build_wa_link_normalization():
     """Memverifikasi normalisasi nomor Indonesia (+62) dan URL-encoding untuk tautan wa.me."""
     message = "Halo Kak Budi!\nTotal: Rp35.000"
     link_local = build_wa_link("0812-3456-7890", message)
     link_intl = build_wa_link("+62 812 3456 7890", message)
+    link_plain_62 = build_wa_link("6281234567890", message)
+    link_intl_00 = build_wa_link("006281234567890", message)
+    link_intl_00_sep = build_wa_link("0062 812-3456-7890", message)
     link_no_zero = build_wa_link("81234567890", message)
 
     assert link_local is not None and link_local.startswith("https://wa.me/6281234567890?text=")
     assert link_intl == link_local
+    assert link_plain_62 == link_local
+    assert link_intl_00 == link_local
+    assert link_intl_00_sep == link_local
     assert link_no_zero == link_local
     assert unquote(link_local.split("?text=", 1)[1]) == message
 
     assert build_wa_link(None, message) is None
     assert build_wa_link("", message) is None
     assert build_wa_link("123", message) is None
+    assert build_wa_link("00123456", message) is None
