@@ -1,0 +1,59 @@
+{
+  "best_model": "Logistic Regression",
+  "target_met": true,
+  "models": [
+    {
+      "name": "Logistic Regression",
+      "short": "lr",
+      "best_params": {
+        "classifier__C": 0.01
+      },
+      "cv_f1_mean": 0.8503,
+      "cv_f1_std": 0.0186,
+      "test_f1_churn": 0.8235,
+      "test_f1_aktif": 0.7805,
+      "test_precision_churn": 0.875,
+      "test_precision_aktif": 0.7273,
+      "test_recall_churn": 0.7778,
+      "test_recall_aktif": 0.8421,
+      "test_roc_auc": 0.8343
+    },
+    {
+      "name": "Random Forest",
+      "short": "rf",
+      "best_params": {
+        "classifier__max_depth": 5,
+        "classifier__min_samples_split": 2,
+        "classifier__n_estimators": 100
+      },
+      "cv_f1_mean": 0.8573,
+      "cv_f1_std": 0.0402,
+      "test_f1_churn": 0.7917,
+      "test_f1_aktif": 0.7727,
+      "test_precision_churn": 0.9048,
+      "test_precision_aktif": 0.68,
+      "test_recall_churn": 0.7037,
+      "test_recall_aktif": 0.8947,
+      "test_roc_auc": 0.8752
+    },
+    {
+      "name": "Gradient Boosting",
+      "short": "gb",
+      "best_params": {
+        "classifier__learning_rate": 0.01,
+        "classifier__max_depth": 3,
+        "classifier__n_estimators": 300,
+        "classifier__subsample": 0.8
+      },
+      "cv_f1_mean": 0.8396,
+      "cv_f1_std": 0.0187,
+      "test_f1_churn": 0.8,
+      "test_f1_aktif": 0.7619,
+      "test_precision_churn": 0.8696,
+      "test_precision_aktif": 0.6957,
+      "test_recall_churn": 0.7407,
+      "test_recall_aktif": 0.8421,
+      "test_roc_auc": 0.8928
+    }
+  ]
+}
