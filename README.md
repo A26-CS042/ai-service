@@ -90,8 +90,8 @@ Microservice AI tidak terpapar langsung ke internet publik maupun peramban (*bro
 ### C. Fitur Tambahan Generatif AI (Main Quest Butir 5)
 * **Ekstraksi Entitas Pesanan Terstruktur (LLM Entity Extractor):**
   * Hanya dipanggil jika intensi terklasifikasi sebagai `PEMESANAN`.
-  * Menggunakan model LLM dengan teknik *few-shot structured prompt* untuk mengekstrak entitas spesifik: `customer_name`, `clothing_type`, `laundry_type`, `additional_service`, `service_name`, `estimated_weight_kg`, dan `pickup_address` ke skema Pydantic `ExtractedEntities`.
-  * Dilengkapi mekanisme *fallback* parser regex lokal jika layanan API LLM mengalami kendala kuota atau latensi jaringan.
+  * Menggunakan **Instructor** (`instructor.from_provider`) dengan model default **DeepSeek API (`deepseek/deepseek-chat`)**, *few-shot structured prompt*, serta auto-retry validasi Pydantic `ExtractedEntities` (`max_retries`) untuk mengekstrak `customer_name`, `clothing_type`, `laundry_type`, `additional_service`, `service_name`, `estimated_weight_kg`, `pickup_address`, `notes`, dan `needs_manual_review`.
+  * Dilengkapi mekanisme *fallback* parser regex lokal jika API key belum dikonfigurasi, layanan API LLM mengalami kendala kuota, atau latensi/timeout jaringan.
 * **Generator Draf Pesan Balasan WhatsApp (`POST /api/v1/draft-message`):**
   * Mengonversi rincian nota transaksi yang telah divalidasi kasir menjadi draf pesan WhatsApp yang ramah dan siap dikirim via tautan `wa.me`.
 
@@ -119,8 +119,9 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
 | **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
 | **Pustaka Validasi Data** | Pydantic v2 | https://docs.pydantic.dev/ | Terpasang (MIT License) |
+| **Pustaka Structured Output LLM** | Instructor | https://python.useinstructor.com/ | Terpasang (MIT License; validasi schema Pydantic & auto-retry) |
 | **Model Pretrained DL** | IndoBERT (`indobert-base-p1`) | Indo4B / Hugging Face Hub | Kandidat Model Deep Learning |
-| **Model Generatif LLM** | DeepSeek-V3 / Groq / Gemini Flash | Provider API Resmi | API Proprietary (Format OpenAI-Compatible) |
+| **Model Generatif LLM** | DeepSeek API (`deepseek/deepseek-chat`) | https://platform.deepseek.com/ | API Proprietary (Default via Instructor; provider & model dapat diganti lewat `.env`) |
 | **Vector Database** | ChromaDB / FAISS | https://www.trychroma.com/ | Direncanakan pada Cycle 2 (Apache 2.0) |
 
 ---
@@ -184,6 +185,7 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
 ## 6. Fitur Generatif AI dan Sistem Pendukung
 
 ### A. Ekstraksi Entitas Pesanan Berbasis Few-Shot LLM (Cycle 2 - CS042-16)
+* Diimplementasikan di `app/services/llm_service.py` menggunakan **Instructor** (`instructor.from_provider`) dengan default **DeepSeek API** (`LLM_MODEL="deepseek/deepseek-chat"`, `LLM_MODE="JSON"`, `LLM_MAX_RETRIES=2`), *system prompt* katalog resmi, dan 4 contoh *few-shot* untuk memvalidasi output langsung ke schema Pydantic `ExtractedEntities`.
 * Menerima teks pesan pemesanan dan mengekstrak rincian pesanan mengacu pada **model layanan 3-dimensi DS** JB Laundry:
   * **Jenis Pakaian (`clothing_type`):** `BIASA` (kiloan), `SATUAN` (non-kiloan, tarif sesuai nota), `BIASA_SATUAN` (campuran)
   * **Layanan Laundry (`laundry_type`):** `REGULER` (Rp7.000/kg), `EXPRESS` (Rp10.000/kg), `KILAT` (Rp12.000/kg), `KHUSUS` (non-cuci / setrika saja)
@@ -329,7 +331,7 @@ Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu
 4. **Siapkan Berkas Lingkungan (.env):**
    ```bash
    cp .env.example .env
-   # Sesuaikan nilai LLM_API_KEY jika ingin mengaktifkan inferensi API LLM eksternal
+   # Atur LLM_MODEL (default: deepseek/deepseek-chat), LLM_API_KEY, dan LLM_MODE (JSON)
    ```
 
 5. **Jalankan Server FastAPI:**
