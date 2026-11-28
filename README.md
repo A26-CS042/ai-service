@@ -114,7 +114,7 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 | Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
 | **Dataset Korpus Chat** | 2.500 Korpus Percakapan WhatsApp Sintetis (5 Kelas Seimbang) | Internal Tim A26-CS042 (`data/raw/` & `data/processed/`) | Template-group disjoint split 80:10:10 (2.000 train, 250 val, 250 test; 100% Zero PII) |
-| **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv`, `churn_train.csv` (180), `churn_test.csv` (46) |
+| **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv` (226), `churn_train.csv` (180), `churn_test.csv` (46) — tervalidasi di `CS042-59` (0 NaN, 0 overlap) |
 | **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
 | **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
@@ -138,11 +138,40 @@ Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/prepro
 6. **Pembagian Dataset Teks (Data Split):** Memisahkan data dengan rasio 80% Data Latih (Train), 10% Data Validasi (Validation), dan 10% Data Uji (Test) untuk mencegah kebocoran data (*data leakage*).
 
 ### B. Preprocessing & Keseimbangan Antarkelas Dataset Churn DS (`CS042-59`)
-Untuk dataset churn pelanggan dari tim Data Science (`churn_train.csv` 180 baris & `churn_test.csv` 46 baris):
-1. **Pemeriksaan Keseimbangan Antarkelas (Side Quest AI):** Menganalisis proporsi kelas target biner `Churn` pada data latih (**58% Churn [104] vs 42% Aktif [76]**) dan data uji (**27 Churn vs 19 Aktif**). Evaluasi penanganan *mild imbalance* dilakukan melalui `class_weight='balanced'` atau oversampling (SMOTE) khusus pada data latih untuk mencegah kebocoran data.
-2. **Seleksi Kolom & Penanganan Nilai Sentinel:** Membuang kolom non-fitur (`Nama_Pelanggan`, `Transaksi_Pertama`, `Transaksi_Terakhir`) dan menangani nilai sentinel `Rata_Jeda_Hari = -1.0` untuk pelanggan dengan `Frequency == 1`.
-3. **Penskalaan 11 Fitur Numerik:** Melakukan standardisasi pada seluruh 11 fitur numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`) menggunakan `StandardScaler` (tanpa `OneHotEncoder` karena seluruh fitur dari DS sudah numerik).
-4. **Penyusunan Scikit-Learn Pipeline:** Menggabungkan seluruh tahapan transformer dan model ke dalam satu pipeline utuh yang dapat diekspor ke `.joblib` untuk inferensi konsisten.
+Tahapan validasi, analisis ketidakseimbangan kelas, dan pipeline preprocessing untuk dataset churn dari tim Data Science (`data/raw/dataset_churn_customer.csv`, `churn_train.csv`, `churn_test.csv`) diimplementasikan pada modul `app/services/churn_preprocessor.py` dan skrip reproduksi `scripts/analyze_churn_preprocessing.py`.
+
+#### 1. Validasi Dataset & Distribusi Keseimbangan Kelas (*Class Balance*)
+Hasil validasi memastikan seluruh berkas bebas nilai kosong (`0 NaN`) dan tidak ada kebocoran pelanggan antara data latih dan uji (`0 overlap` pada `Nama_Pelanggan`):
+
+| Berkas Dataset | Total Baris | Churn (`1`) | Aktif (`0` - Minoritas) | Rasio (`1 : 0`) | Keterangan |
+|---|---|---|---|---|---|
+| `dataset_churn_customer.csv` | 226 | 131 (57.96%) | 95 (42.04%) | 1.38 : 1 | Dataset agregasi lengkap |
+| `churn_train.csv` | 180 | 104 (57.78%) | 76 (42.22%) | 1.37 : 1 | Stratified split latih (80%) |
+| `churn_test.csv` | 46 | 27 (58.70%) | 19 (41.30%) | 1.42 : 1 | Stratified held-out test (20%) |
+
+> **Temuan Keseimbangan Kelas:** Dataset memiliki ketidakseimbangan ringan (*mild imbalance*, ~58% Churn vs ~42% Aktif). Meskipun tidak ekstrem, tanpa penanganan kelas minoritas (`Churn = 0` / Aktif) cenderung memiliki recall lebih rendah dibanding kelas mayoritas.
+
+#### 2. Evaluasi Penanganan Mild Imbalance (5-Fold StratifiedKFold pada `churn_train.csv`)
+Seluruh perbandingan dilakukan **hanya pada `churn_train.csv`** (SMOTE dijalankan khusus di dalam masing-masing fold latih) untuk mencegah kebocoran data (*data leakage*) dari `churn_test.csv`:
+
+| Model Baseline & Strategi Imbalance | F1 (`Churn=1`) | F1 (`Aktif=0`) | Recall (`Churn=1`) | Recall (`Aktif=0`) | Precision (`Churn=1`) | ROC-AUC |
+|---|---|---|---|---|---|---|
+| **Logistic Regression (Tanpa Penanganan)** | 0.8485 | 0.7656 | 0.8952 | 0.7108 | 0.8110 | 0.8593 |
+| **Logistic Regression (`class_weight='balanced'`)** | 0.8389 | **0.7691** | 0.8571 | **0.7500** | **0.8279** | 0.8599 |
+| **Logistic Regression (SMOTE train-fold)** | 0.8279 | 0.7592 | 0.8381 | **0.7500** | 0.8240 | 0.8631 |
+| **Random Forest (Tanpa Penanganan)** | 0.8212 | 0.7394 | 0.8471 | 0.7100 | 0.8020 | 0.8663 |
+| **Random Forest (`class_weight='balanced'`)** | 0.8090 | 0.7318 | 0.8181 | 0.7233 | 0.8049 | **0.8688** |
+| **Random Forest (SMOTE train-fold)** | 0.8070 | 0.7348 | 0.8086 | 0.7367 | 0.8125 | 0.8596 |
+| **Gradient Boosting (Tanpa Penanganan)** | 0.8262 | 0.7463 | 0.8557 | 0.7108 | 0.8026 | 0.8315 |
+| **Gradient Boosting (SMOTE train-fold)** | 0.8173 | 0.7471 | 0.8176 | 0.7492 | 0.8217 | 0.8340 |
+
+* **Keputusan Penanganan:** `class_weight='balanced'` direkomendasikan sebagai strategi utama untuk pelatihan model di `CS042-42` karena meningkatkan recall kelas minoritas (`Aktif=0`: `0.7108 -> 0.7500` pada Logistic Regression; `0.7100 -> 0.7233` pada Random Forest) sekaligus menjaga F1-Score tetap tinggi tanpa memperkenalkan sampel sintetis yang berisiko mengaburkan batas keputusan pada dataset berukuran kecil (`n = 180`).
+
+#### 3. Tahapan Pipeline Scikit-Learn (`app/services/churn_preprocessor.py`)
+1. **Seleksi & Pembuangan Kolom Non-Fitur:** Menghapus `Nama_Pelanggan`, `Transaksi_Pertama`, dan `Transaksi_Terakhir` serta mengekstrak tepat 11 fitur numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`). Transformer juga menerima input array 2D (11 fitur) langsung agar identik dengan payload `ChurnRequest` pada `POST /api/v1/predict-churn`.
+2. **Penanganan Nilai Sentinel `Rata_Jeda_Hari = -1.0`:** Pada `churn_train.csv`, nilai `-1.0` muncul pada 69 baris (68 pelanggan `Frequency == 1` dengan churn rate **86.76%** vs **40.18%** untuk `Frequency > 1`, ditambah 1 pelanggan dengan 2 transaksi pada hari yang sama / `Tenure_Hari == 0`). Strategi `indicator_median` menambahkan fitur biner indikator `is_single_visit` (`1.0` jika `Frequency == 1` atau `Rata_Jeda_Hari == -1.0`) lalu mengganti nilai sentinel `-1.0` dengan median jeda hari non-sentinel dari data latih (**9.80 hari**), sehingga meningkatkan ROC-AUC (`0.8587 -> 0.8593`) dan recall kelas minoritas (`0.6975 -> 0.7108`) dibanding memakai nilai `-1.0` mentah.
+3. **Standardisasi Fitur Numerik:** Menerapkan `StandardScaler` ke seluruh 12 fitur keluaran (11 fitur numerik DS + `is_single_visit`) **tanpa `OneHotEncoder`** karena seluruh fitur sudah bertipe numerik.
+4. **Serialisasi `.joblib`:** Pipeline terlatih pada `churn_train.csv` diekspor ke `app/models/weights/churn_preprocessor.joblib` untuk dipakai langsung dan konsisten pada tahap pelatihan (`CS042-42`) maupun inferensi (`CS042-43`).
 
 ---
 
@@ -150,7 +179,7 @@ Untuk dataset churn pelanggan dari tim Data Science (`churn_train.csv` 180 baris
 
 Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 model/konfigurasi pada dataset uji terpisah (*held-out test set*).
 
-> **Catatan Progres:** Evaluasi Model 1 (Klasifikasi Intensi Chat — Tiket **CS042-15**) telah selesai dijalankan pada **250 sampel held-out `test.csv`** (*template-group disjoint split*, 5 kelas seimbang). Tabel Model 2 (Customer Churn — Tiket **CS042-42**) akan diperbarui setelah pelatihan model DS+AI selesai di Cycle 2.
+> **Catatan Progres:** Evaluasi Model 1 (Klasifikasi Intensi Chat — Tiket **CS042-15**, 250 sampel held-out `test.csv`) dan Model 2 (Customer Churn — Tiket **CS042-42**, 46 sampel held-out `churn_test.csv`) telah selesai dijalankan dan seluruh metrik target terpenuhi.
 
 ### A. Tabel Evaluasi Model 1: Klasifikasi Intensi Chat (NLP - 5 Kelas)
 
@@ -168,17 +197,26 @@ Sesuai persyaratan Main Quest, tim akan menguji dan membandingkan minimal 2 mode
   * `Logistic Regression`: tuning meningkatkan Validation Macro F1 sebesar **+0.81%** (`90.02%` → `90.83%`).
 * **Alasan Pemilihan Model Produksi:** Secara akurasi murni pada *unseen template groups*, **Fine-Tuned IndoBERT** unggul tertinggi (`95.99%` Macro F1) karena memahami konteks semantik parafrasa. Namun untuk deployment FastAPI yang hemat memori tanpa GPU/PyTorch, **`TF-IDF + Logistic Regression (Tuned)`** dipilih karena mencapai **94.05% Macro F1** (jauh melampaui target `>= 85%`), ukuran bobot hanya **`88.4 KB`** (`app/models/weights/intent_model.joblib`), dan latensi **`0.81 ms/sample`** (17x lebih cepat). Visualisasi *Confusion Matrix* seluruh model tersimpan di `artifacts/confusion_matrices_intent.png`.
 
-### B. Tabel Kerangka Evaluasi Model 2: Prediksi Churn Pelanggan (Customer Churn - Kolaborasi DS & AI)
+### B. Tabel Evaluasi Model 2: Prediksi Churn Pelanggan (`CS042-42` — Customer Churn - Kolaborasi DS & AI)
 
-| Algoritma Klasifikasi / Konfigurasi | F1-Score | Precision | Recall | ROC-AUC | Latensi Inferensi | Status Evaluasi |
-|---|---|---|---|---|---|---|
-| **Model 1: Logistic Regression (Balanced)** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 10 ms* | Baseline Klasifikasi Linear |
-| **Model 2: Random Forest Classifier** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Tree-Based Ensemble |
-| **Model 3: Gradient Boosting / XGBoost** | *TBD (Target >= 0.75)* | *TBD* | *TBD* | *TBD* | *< 50 ms* | Advanced Boosting Algorithm |
+Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Random Forest) atau tanpa penanganan eksplisit (Gradient Boosting) pada `churn_train.csv` (180 baris) menggunakan **GridSearchCV** dengan **StratifiedKFold 5-fold**, lalu dievaluasi pada **held-out test set** `churn_test.csv` (46 baris, 0 overlap). Skrip & notebook reproduksi: `scripts/train_churn_model.py` dan `notebooks/CS042_42_Churn_Classification.ipynb`.
+
+| Model & Hyperparameter Terbaik | CV F1 (5-fold) | F1 (`Churn=1`) | F1 (`Aktif=0`) | Precision (`1`) | Recall (`1`) | Precision (`0`) | Recall (`0`) | ROC-AUC | Terpilih |
+|---|---|---|---|---|---|---|---|---|---|
+| **Logistic Regression** (`C=0.01`, `class_weight='balanced'`) | 0.8503 ± 0.0186 | **0.8235** | **0.7805** | 0.8750 | **0.7778** | 0.7273 | 0.8421 | 0.8343 | ✅ **Terbaik** |
+| **Random Forest** (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) | 0.8573 ± 0.0402 | 0.7917 | 0.7727 | **0.9048** | 0.7037 | 0.6800 | **0.8947** | 0.8752 | |
+| **Gradient Boosting** (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) | 0.8396 ± 0.0187 | 0.8000 | 0.7619 | 0.8696 | 0.7407 | 0.6957 | 0.8421 | **0.8928** | |
+
+* **Dampak Hyperparameter Tuning (`churn_train.csv`, 5-Fold `StratifiedKFold`):**
+  * `Random Forest`: tuning (`max_depth=5`, `min_samples_split=2`, `n_estimators=100`) meningkatkan CV F1 sebesar **+0.0483** (`0.8090` → `0.8573`) dan CV ROC-AUC sebesar **+0.0018** (`0.8688` → `0.8706`).
+  * `Gradient Boosting`: tuning (`learning_rate=0.01`, `max_depth=3`, `n_estimators=300`, `subsample=0.8`) meningkatkan CV F1 sebesar **+0.0134** (`0.8262` → `0.8396`) dan CV ROC-AUC sebesar **+0.0252** (`0.8315` → `0.8567`).
+  * `Logistic Regression`: tuning regularisasi (`C=0.01`) meningkatkan CV F1 sebesar **+0.0114** (`0.8389` → `0.8503`) dan CV ROC-AUC sebesar **+0.0044** (`0.8599` → `0.8643`).
+
+> **Keputusan Pemilihan Model:** Logistic Regression (`C=0.01`, `class_weight='balanced'`) dipilih sebagai model produksi terbaik karena menggabungkan: (1) **stabilitas 5-fold Cross-Validation terbaik** (`0.8503 ± 0.0186`, deviasi jauh lebih stabil dibanding Random Forest `± 0.0402`), (2) **Recall kelas `Churn=1` tertinggi (`0.7778`)** serta **F1-Score tertinggi (`0.8235`, melampaui target `>= 0.75`)** sehingga meminimalkan pelanggan berisiko churn yang terlewat (*false negative*), dan (3) **efisiensi latensi inferensi tercepat (`0.16 ms/sample`)** dibanding Random Forest (`3.52 ms/sample`) dan Gradient Boosting (`0.28 ms/sample`) untuk kebutuhan *serving* FastAPI. Model diekspor ke `app/models/weights/churn_model.joblib`, sedangkan visualisasi *Confusion Matrix*, *ROC Curve*, dan ringkasan JSON tersimpan di `artifacts/confusion_matrices_churn.png`, `artifacts/roc_curves_churn.png`, dan `artifacts/churn_evaluation_summary.json`.
 
 ### Kriteria Pemilihan Model Terbaik:
 1. **Model Intent NLP:** Nilai Macro F1-Score minimal mencapai 85% pada test set terpisah dengan latensi < 2 detik.
-2. **Model Churn Klasifikasi:** Nilai **F1-Score >= 0.75** dan Recall yang optimal pada *held-out test set* terpisah untuk meminimalkan pelanggan berisiko churn yang terlewat (*false negative*).
+2. **Model Churn Klasifikasi:** Nilai **F1-Score >= 0.75** dan Recall yang optimal pada *held-out test set* terpisah untuk meminimalkan pelanggan berisiko churn yang terlewat (*false negative*). ✅ **Tercapai pada CS042-42** (F1 = 0.8235).
 
 ---
 

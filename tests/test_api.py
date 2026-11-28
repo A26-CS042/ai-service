@@ -143,8 +143,10 @@ def test_predict_churn():
     assert data["status"] == "success"
     assert isinstance(data["is_churn"], bool)
     assert 0.0 <= data["churn_probability"] <= 1.0
+    assert round(data["churn_probability"], 4) == data["churn_probability"]
     assert data["risk_level"] in ["LOW", "MEDIUM", "HIGH"]
     assert isinstance(data["recommended_action"], str) and len(data["recommended_action"]) > 0
+    assert data["is_fallback"] is False
 
 
 def test_draft_message(monkeypatch):
