@@ -114,7 +114,7 @@ Seluruh sumber daya yang digunakan dalam pengembangan dicatat secara transparan:
 | Komponen | Nama Sumber Daya | Sumber / Tautan | Status / Keterangan |
 |---|---|---|---|
 | **Dataset Korpus Chat** | 200+ Korpus Percakapan WhatsApp Sintetis | Internal Tim A26-CS042 (`data/raw/`) | Sedang disusun di Cycle 1 (Zero PII Policy) |
-| **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv`, `churn_train.csv` (180), `churn_test.csv` (46) |
+| **Dataset Transaksi & Churn Pelanggan** | 226 Profil Pelanggan dari 2.068 Transaksi JB Laundry | Disediakan oleh Tim Data Science (`CS042-41` / repo `A26-CS042/data-science`) | `dataset_churn_customer.csv` (226), `churn_train.csv` (180), `churn_test.csv` (46) — tervalidasi di `CS042-59` (0 NaN, 0 overlap) |
 | **Katalog Layanan** | Daftar Tarif Resmi JB Laundry Sept 2026 | Data Primer Mitra UMKM | Tersedia dengan izin pemilik usaha |
 | **Pustaka Web API** | FastAPI & Uvicorn | https://fastapi.tiangolo.com/ | Terpasang (MIT License) |
 | **Pustaka Machine Learning** | Scikit-Learn & Joblib | https://scikit-learn.org/ | Terpasang (BSD License) |
@@ -137,11 +137,40 @@ Tahapan pembersihan data teks diimplementasikan dalam modul `app/services/prepro
 6. **Pembagian Dataset Teks (Data Split):** Memisahkan data dengan rasio 80% Data Latih (Train), 10% Data Validasi (Validation), dan 10% Data Uji (Test) untuk mencegah kebocoran data (*data leakage*).
 
 ### B. Preprocessing & Keseimbangan Antarkelas Dataset Churn DS (`CS042-59`)
-Untuk dataset churn pelanggan dari tim Data Science (`churn_train.csv` 180 baris & `churn_test.csv` 46 baris):
-1. **Pemeriksaan Keseimbangan Antarkelas (Side Quest AI):** Menganalisis proporsi kelas target biner `Churn` pada data latih (**58% Churn [104] vs 42% Aktif [76]**) dan data uji (**27 Churn vs 19 Aktif**). Evaluasi penanganan *mild imbalance* dilakukan melalui `class_weight='balanced'` atau oversampling (SMOTE) khusus pada data latih untuk mencegah kebocoran data.
-2. **Seleksi Kolom & Penanganan Nilai Sentinel:** Membuang kolom non-fitur (`Nama_Pelanggan`, `Transaksi_Pertama`, `Transaksi_Terakhir`) dan menangani nilai sentinel `Rata_Jeda_Hari = -1.0` untuk pelanggan dengan `Frequency == 1`.
-3. **Penskalaan 11 Fitur Numerik:** Melakukan standardisasi pada seluruh 11 fitur numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`) menggunakan `StandardScaler` (tanpa `OneHotEncoder` karena seluruh fitur dari DS sudah numerik).
-4. **Penyusunan Scikit-Learn Pipeline:** Menggabungkan seluruh tahapan transformer dan model ke dalam satu pipeline utuh yang dapat diekspor ke `.joblib` untuk inferensi konsisten.
+Tahapan validasi, analisis ketidakseimbangan kelas, dan pipeline preprocessing untuk dataset churn dari tim Data Science (`data/raw/dataset_churn_customer.csv`, `churn_train.csv`, `churn_test.csv`) diimplementasikan pada modul `app/services/churn_preprocessor.py` dan skrip reproduksi `scripts/analyze_churn_preprocessing.py`.
+
+#### 1. Validasi Dataset & Distribusi Keseimbangan Kelas (*Class Balance*)
+Hasil validasi memastikan seluruh berkas bebas nilai kosong (`0 NaN`) dan tidak ada kebocoran pelanggan antara data latih dan uji (`0 overlap` pada `Nama_Pelanggan`):
+
+| Berkas Dataset | Total Baris | Churn (`1`) | Aktif (`0` - Minoritas) | Rasio (`1 : 0`) | Keterangan |
+|---|---|---|---|---|---|
+| `dataset_churn_customer.csv` | 226 | 131 (57.96%) | 95 (42.04%) | 1.38 : 1 | Dataset agregasi lengkap |
+| `churn_train.csv` | 180 | 104 (57.78%) | 76 (42.22%) | 1.37 : 1 | Stratified split latih (80%) |
+| `churn_test.csv` | 46 | 27 (58.70%) | 19 (41.30%) | 1.42 : 1 | Stratified held-out test (20%) |
+
+> **Temuan Keseimbangan Kelas:** Dataset memiliki ketidakseimbangan ringan (*mild imbalance*, ~58% Churn vs ~42% Aktif). Meskipun tidak ekstrem, tanpa penanganan kelas minoritas (`Churn = 0` / Aktif) cenderung memiliki recall lebih rendah dibanding kelas mayoritas.
+
+#### 2. Evaluasi Penanganan Mild Imbalance (5-Fold StratifiedKFold pada `churn_train.csv`)
+Seluruh perbandingan dilakukan **hanya pada `churn_train.csv`** (SMOTE dijalankan khusus di dalam masing-masing fold latih) untuk mencegah kebocoran data (*data leakage*) dari `churn_test.csv`:
+
+| Model Baseline & Strategi Imbalance | F1 (`Churn=1`) | F1 (`Aktif=0`) | Recall (`Churn=1`) | Recall (`Aktif=0`) | Precision (`Churn=1`) | ROC-AUC |
+|---|---|---|---|---|---|---|
+| **Logistic Regression (Tanpa Penanganan)** | 0.8485 | 0.7656 | 0.8952 | 0.7108 | 0.8110 | 0.8593 |
+| **Logistic Regression (`class_weight='balanced'`)** | 0.8389 | **0.7691** | 0.8571 | **0.7500** | **0.8279** | 0.8599 |
+| **Logistic Regression (SMOTE train-fold)** | 0.8279 | 0.7592 | 0.8381 | **0.7500** | 0.8240 | 0.8631 |
+| **Random Forest (Tanpa Penanganan)** | 0.8212 | 0.7394 | 0.8471 | 0.7100 | 0.8020 | 0.8663 |
+| **Random Forest (`class_weight='balanced'`)** | 0.8090 | 0.7318 | 0.8181 | 0.7233 | 0.8049 | **0.8688** |
+| **Random Forest (SMOTE train-fold)** | 0.8070 | 0.7348 | 0.8086 | 0.7367 | 0.8125 | 0.8596 |
+| **Gradient Boosting (Tanpa Penanganan)** | 0.8262 | 0.7463 | 0.8557 | 0.7108 | 0.8026 | 0.8315 |
+| **Gradient Boosting (SMOTE train-fold)** | 0.8173 | 0.7471 | 0.8176 | 0.7492 | 0.8217 | 0.8340 |
+
+* **Keputusan Penanganan:** `class_weight='balanced'` direkomendasikan sebagai strategi utama untuk pelatihan model di `CS042-42` karena meningkatkan recall kelas minoritas (`Aktif=0`: `0.7108 -> 0.7500` pada Logistic Regression; `0.7100 -> 0.7233` pada Random Forest) sekaligus menjaga F1-Score tetap tinggi tanpa memperkenalkan sampel sintetis yang berisiko mengaburkan batas keputusan pada dataset berukuran kecil (`n = 180`).
+
+#### 3. Tahapan Pipeline Scikit-Learn (`app/services/churn_preprocessor.py`)
+1. **Seleksi & Pembuangan Kolom Non-Fitur:** Menghapus `Nama_Pelanggan`, `Transaksi_Pertama`, dan `Transaksi_Terakhir` serta mengekstrak tepat 11 fitur numerik (`Frequency`, `Total_Belanja_Rp`, `Rata_Belanja_Rp`, `Total_Berat_kg`, `Rata_Berat_kg`, `Rasio_Express_Kilat`, `Rasio_Satuan`, `Freq_Layanan_Tambahan`, `Rata_Jeda_Hari`, `Recency_Hari`, `Tenure_Hari`). Transformer juga menerima input array 2D (11 fitur) langsung agar identik dengan payload `ChurnRequest` pada `POST /api/v1/predict-churn`.
+2. **Penanganan Nilai Sentinel `Rata_Jeda_Hari = -1.0`:** Pada `churn_train.csv`, nilai `-1.0` muncul pada 69 baris (68 pelanggan `Frequency == 1` dengan churn rate **86.76%** vs **40.18%** untuk `Frequency > 1`, ditambah 1 pelanggan dengan 2 transaksi pada hari yang sama / `Tenure_Hari == 0`). Strategi `indicator_median` menambahkan fitur biner indikator `is_single_visit` (`1.0` jika `Frequency == 1` atau `Rata_Jeda_Hari == -1.0`) lalu mengganti nilai sentinel `-1.0` dengan median jeda hari non-sentinel dari data latih (**9.80 hari**), sehingga meningkatkan ROC-AUC (`0.8587 -> 0.8593`) dan recall kelas minoritas (`0.6975 -> 0.7108`) dibanding memakai nilai `-1.0` mentah.
+3. **Standardisasi Fitur Numerik:** Menerapkan `StandardScaler` ke seluruh 12 fitur keluaran (11 fitur numerik DS + `is_single_visit`) **tanpa `OneHotEncoder`** karena seluruh fitur sudah bertipe numerik.
+4. **Serialisasi `.joblib`:** Pipeline terlatih pada `churn_train.csv` diekspor ke `app/models/weights/churn_preprocessor.joblib` untuk dipakai langsung dan konsisten pada tahap pelatihan (`CS042-42`) maupun inferensi (`CS042-43`).
 
 ---
 
