@@ -441,11 +441,11 @@ Untuk mencegah model merespons pertanyaan di luar domain operasional UMKM penatu
 
 Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih wajib diunggah ke Google Drive dengan akses unduh yang dibuka untuk tim penilai:
 
-* **Status:** Model klasifikasi intent (`app/models/weights/intent_model.joblib`, `88.4 KB`) sudah terlatih dan terintegrasi; model churn (`churn_model.joblib`) sedang diproses pada Cycle 2.
+* **Status:** Model klasifikasi intent (`app/models/weights/intent_model.joblib`, `88.4 KB`) dan model klasifikasi churn (`app/models/weights/churn_model.joblib`, `2.3 KB`) sudah terlatih, tervalidasi pada *held-out test set* (`churn_test.csv`, F1 Churn `0.8235`, Recall `0.7778`), terintegrasi ke FastAPI, serta dapat diverifikasi secara mandiri melalui `python scripts/predict_churn.py --evaluate-test`. Keduanya siap diunggah ke Google Drive pada `CS042-58`.
 * **Tautan Berkas Model:** `[Akan Dilampirkan pada Cycle 4 - Tiket CS042-58]`
 * **Akses Unduh Wajib:** Dibuka untuk akun asesor `capstone@student.devacademy.id`.
 * **Daftar Berkas yang Akan Diunggah:**
   * `intent_model.joblib`: Model klasifikasi intensi 5 kelas hasil pelatihan di Cycle 2 (`TF-IDF + Logistic Regression Tuned`, siap diunggah di `CS042-58`).
-  * `churn_model.joblib`: Model klasifikasi risiko churn pelanggan dari kolaborasi DS & AI.
-  * `demand_forecast_model.joblib`: Model regresi Demand Forecasting harian dari tim DS (`CS042-65` / `CS042-78`).
+  * `churn_model.joblib`: Pipeline klasifikasi risiko churn pelanggan kolaborasi DS & AI (`ChurnFeaturePreprocessor + StandardScaler + Logistic Regression Tuned`, F1 Churn `0.8235`, Recall `0.7778`; verifikasi mandiri via `scripts/predict_churn.py`, siap diunggah ke Google Drive di `CS042-58`).
+  * `demand_forecast_model.joblib`: Model regresi Demand Forecasting harian dari tim DS (`Ridge(alpha=5)`, `scikit-learn 1.9.1`, `CS042-65` / `CS042-66` / `CS042-68` / `CS042-78`).
   * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).
