@@ -28,6 +28,14 @@ try:
         CHURN_MODEL_PATH: str = os.getenv(
             "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
         )
+        DEMAND_FORECAST_MODEL_PATH: str = os.getenv(
+            "DEMAND_FORECAST_MODEL_PATH",
+            "app/models/weights/demand_forecast_model.joblib",
+        )
+        DEMAND_HISTORY_PATH: str = os.getenv(
+            "DEMAND_HISTORY_PATH",
+            "data/raw/dataset_forecasting_daily.csv",
+        )
 
         @property
         def cors_origin_list(self) -> List[str]:
@@ -49,6 +57,14 @@ except ImportError:
             self.LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "10"))
             self.CHURN_MODEL_PATH = os.getenv(
                 "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
+            )
+            self.DEMAND_FORECAST_MODEL_PATH = os.getenv(
+                "DEMAND_FORECAST_MODEL_PATH",
+                "app/models/weights/demand_forecast_model.joblib",
+            )
+            self.DEMAND_HISTORY_PATH = os.getenv(
+                "DEMAND_HISTORY_PATH",
+                "data/raw/dataset_forecasting_daily.csv",
             )
 
         @property

@@ -247,3 +247,20 @@ def static_draft_message_fallback(
         f"- Estimasi Selesai: {estimated_completion}\n\n"
         f"Jika ada pertanyaan atau perubahan jadwal antar-jemput, silakan balas pesan ini ya Kak. Terima kasih!"
     )
+
+
+def static_demand_fallback(weekday: int) -> Tuple[float, float, float]:
+    """
+    Baseline darurat prediksi permintaan harian berdasarkan pola hari (Senin=0..Minggu=6)
+    ketika artefak model Demand Forecasting tidak tersedia.
+    """
+    weekday_baseline = {
+        0: (82.0, 15.0, 820000.0),
+        1: (68.0, 13.0, 680000.0),
+        2: (58.0, 11.0, 580000.0),
+        3: (64.0, 12.0, 640000.0),
+        4: (75.0, 14.0, 750000.0),
+        5: (88.0, 16.0, 880000.0),
+        6: (85.0, 15.0, 850000.0),
+    }
+    return weekday_baseline.get(weekday, (72.0, 13.5, 720000.0))
