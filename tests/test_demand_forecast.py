@@ -53,3 +53,28 @@ def test_forecast_missing_model_uses_fallback(tmp_path):
     assert len(items) == 4
     assert items[0]["Total_Berat_kg"] > 0
     assert items[0]["Total_Transaksi"] > 0
+
+
+def test_forecast_with_as_of_parameter():
+    service = DemandForecastService()
+    source, is_fallback, items = service.forecast(n_days=2, as_of="2026-10-01")
+    assert source == "default_csv"
+    assert is_fallback is False
+    assert len(items) == 2
+    assert items[0]["Tanggal"] == "2026-10-02"
+
+
+def test_forecast_rejects_early_as_of():
+    service = DemandForecastService()
+    with pytest.raises(InvalidHistoryError):
+        service.forecast(n_days=2, as_of="2026-09-20")
+
+
+def test_forecast_matches_without_closed_day_rows():
+    service = DemandForecastService()
+    _, _, full_items = service.forecast(n_days=7)
+    hist_no_closed = service.default_history[
+        service.default_history["Total_Transaksi"] > 0
+    ].copy()
+    _, _, trimmed_items = service.forecast(n_days=7, history_df=hist_no_closed)
+    assert full_items == trimmed_items

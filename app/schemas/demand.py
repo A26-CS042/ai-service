@@ -40,6 +40,11 @@ class DemandForecastRequest(BaseModel):
         default=None,
         description="Minimal 14 hari (disarankan 21 hari) riwayat harian terakhir. Jika kosong, memakai dataset historis default.",
     )
+    as_of: Optional[str] = Field(
+        default=None,
+        description="Opsional: paksa tanggal akhir riwayat ke YYYY-MM-DD jika baris hari terakhir belum tercatat.",
+        json_schema_extra={"example": "2026-09-29"},
+    )
 
 
 class DailyForecastItem(BaseModel):

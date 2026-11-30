@@ -1,27 +1,32 @@
 """
 Modul Service Inferensi Model Demand Forecasting Harian (CS042-78)
 ===================================================================
-Memuat bundle model Demand Forecasting terlatih (.joblib) dari Tim DS (CS042-65)
+Memuat bundle model Demand Forecasting terlatih (.joblib) dari Tim DS (CS042-65/66/68)
 dan menyediakan inferensi multi-horizon 1-7 hari untuk ``POST /api/v1/predict-demand``.
+Logika feature engineering dan persiapan riwayat diselaraskan dengan ``models/forecasting/predict.py``
+di repositori ``A26-CS042/data-science``.
 """
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 
 from app.core.config import settings
 from app.services.fallbacks.offline_fallback import static_demand_fallback
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MAX_HORIZON = 7
 
 
 class InvalidHistoryError(ValueError):
-    """Dilemparkan ketika riwayat historis tidak memenuhi syarat minimum atau format tanggal salah."""
+    """Dilemparkan ketika riwayat historis atau parameter as_of tidak valid."""
 
 
 def _resolve_path(path_value: str | Path) -> Path:
@@ -43,11 +48,18 @@ def _display_path(path: Path) -> str:
 
 
 def build_features(frame: pd.DataFrame, target: str) -> pd.DataFrame:
-    """Membangun fitur kalender, lag mingguan, dan rolling H7 sesuai notebook."""
+    """Membangun fitur kalender, lag mingguan, dan rolling sesuai predict.py & notebook."""
     f = frame[["Tanggal"]].copy()
+    gaps = f["Tanggal"].diff().dropna().dt.days
+    if not (gaps == 1).all():
+        raise ValueError(
+            "Tanggal harus harian kontinu (selisih 1 hari). Gunakan prepare_history() dulu."
+        )
+
     y = frame[target]
     d = f["Tanggal"].dt
 
+    # Fitur kalender
     f["dow"] = d.day_of_week
     f["is_weekend"] = (d.day_of_week >= 5).astype(int)
     f["day_of_month"] = d.day
@@ -55,12 +67,18 @@ def build_features(frame: pd.DataFrame, target: str) -> pd.DataFrame:
     f["dow_sin"] = np.sin(2 * np.pi * d.day_of_week / 7)
     f["dow_cos"] = np.cos(2 * np.pi * d.day_of_week / 7)
 
+    # Paket H7 (valid hingga 7 hari ke depan)
     f["lag_7"] = y.shift(7)
     f["lag_14"] = y.shift(14)
     f["lag_21"] = y.shift(21)
     f["same_dow_mean"] = f[["lag_7", "lag_14", "lag_21"]].mean(axis=1)
     f["roll7_mean_s7"] = y.shift(7).rolling(7, min_periods=3).mean()
     f["roll7_std_s7"] = y.shift(7).rolling(7, min_periods=3).std()
+
+    # Paket H1 (tambahan khusus prediksi besok)
+    f["lag_1"] = y.shift(1)
+    f["lag_2"] = y.shift(2)
+    f["roll7_mean_s1"] = y.shift(1).rolling(7, min_periods=3).mean()
     return f
 
 
@@ -89,6 +107,12 @@ class DemandForecastService:
             try:
                 loaded = joblib.load(self.model_path)
                 if isinstance(loaded, dict) and "models" in loaded and "features" in loaded:
+                    trained_with = loaded.get("sklearn_version")
+                    if trained_with and trained_with != sklearn.__version__:
+                        warnings.warn(
+                            f"Model dilatih dengan scikit-learn {trained_with}, runtime memakai {sklearn.__version__}.",
+                            RuntimeWarning,
+                        )
                     for pipe in loaded["models"].values():
                         imp = getattr(pipe, "named_steps", {}).get("imp")
                         if imp is not None and not hasattr(imp, "_fill_dtype"):
@@ -120,31 +144,34 @@ class DemandForecastService:
                     f"[DemandForecastService Warning] Gagal memuat default history CSV ({err})."
                 )
 
-    def _prepare_history(self, history_df: pd.DataFrame) -> pd.DataFrame:
+    def _prepare_history(
+        self, history_df: pd.DataFrame, as_of_dt: Optional[pd.Timestamp] = None
+    ) -> pd.DataFrame:
         assert self.bundle is not None
         targets: List[str] = self.bundle["targets"]
         treat_zero_as_closed: bool = self.bundle.get("treat_zero_as_closed", True)
 
         hist = history_df[["Tanggal"] + targets].copy()
-        hist["Tanggal"] = pd.to_datetime(hist["Tanggal"], format="%Y-%m-%d", errors="raise")
-        hist = (
-            hist.sort_values("Tanggal")
-            .drop_duplicates(subset=["Tanggal"], keep="last")
-            .reset_index(drop=True)
-        )
-
-        full_idx = pd.date_range(hist["Tanggal"].min(), hist["Tanggal"].max(), freq="D")
-        hist = (
-            hist.set_index("Tanggal")
-            .reindex(full_idx)
-            .rename_axis("Tanggal")
-            .reset_index()
-        )
+        hist["Tanggal"] = pd.to_datetime(
+            hist["Tanggal"], format="%Y-%m-%d", errors="raise"
+        ).dt.normalize()
+        hist = hist.drop_duplicates("Tanggal", keep="last").sort_values("Tanggal")
 
         if treat_zero_as_closed and "Total_Transaksi" in hist.columns:
-            hist.loc[hist["Total_Transaksi"].fillna(0) == 0, targets] = np.nan
+            hist.loc[hist["Total_Transaksi"] == 0, targets] = np.nan
 
-        return hist
+        hist = hist.set_index("Tanggal").asfreq("D")
+
+        if as_of_dt is not None:
+            if as_of_dt < hist.index.max():
+                raise InvalidHistoryError(
+                    "as_of lebih awal dari tanggal terakhir riwayat."
+                )
+            hist = hist.reindex(
+                pd.date_range(hist.index.min(), as_of_dt, name="Tanggal")
+            )
+
+        return hist.reset_index()
 
     def _predict_horizon(
         self, hist: pd.DataFrame, n_days: int
@@ -201,9 +228,33 @@ class DemandForecastService:
         return items
 
     def forecast(
-        self, n_days: int = 7, history_df: Optional[pd.DataFrame] = None
+        self,
+        n_days: int = 7,
+        history_df: Optional[pd.DataFrame] = None,
+        as_of: Optional[str] = None,
     ) -> Tuple[str, bool, List[Dict[str, Any]]]:
         """Menghasilkan ramalan permintaan harian 1-7 hari ke depan."""
+        max_horizon = (
+            int(self.bundle.get("max_horizon", MAX_HORIZON))
+            if self.bundle is not None
+            else MAX_HORIZON
+        )
+        if not 1 <= n_days <= max_horizon:
+            raise InvalidHistoryError(
+                f"n_days harus bernilai antara 1 hingga {max_horizon}."
+            )
+
+        as_of_dt: Optional[pd.Timestamp] = None
+        if as_of is not None:
+            try:
+                as_of_dt = pd.to_datetime(
+                    as_of, format="%Y-%m-%d", errors="raise"
+                ).normalize()
+            except (ValueError, TypeError) as err:
+                raise InvalidHistoryError(
+                    "Format as_of tidak valid. Gunakan format YYYY-MM-DD."
+                ) from err
+
         if history_df is not None:
             if len(history_df) < 14:
                 raise InvalidHistoryError(
@@ -212,27 +263,36 @@ class DemandForecastService:
             try:
                 parsed_dates = pd.to_datetime(
                     history_df["Tanggal"], format="%Y-%m-%d", errors="raise"
-                )
+                ).dt.normalize()
             except (ValueError, TypeError) as err:
                 raise InvalidHistoryError(
                     "Format kolom Tanggal pada history tidak valid. Gunakan format YYYY-MM-DD."
                 ) from err
             active_df = history_df
             source = "database_payload"
-            last_date = parsed_dates.max()
+            last_date = as_of_dt if as_of_dt is not None else parsed_dates.max()
         elif self.default_history is not None:
             active_df = self.default_history
             source = "default_csv"
-            last_date = pd.to_datetime(active_df["Tanggal"]).max()
+            last_date = (
+                as_of_dt
+                if as_of_dt is not None
+                else pd.to_datetime(active_df["Tanggal"]).max().normalize()
+            )
         else:
-            last_date = pd.Timestamp.today().normalize()
+            last_date = (
+                as_of_dt if as_of_dt is not None else pd.Timestamp.today().normalize()
+            )
             return "fallback", True, self._build_fallback_horizon(last_date, n_days)
 
         if self.bundle is None:
             return "fallback", True, self._build_fallback_horizon(last_date, n_days)
 
+        prepared = self._prepare_history(active_df, as_of_dt=as_of_dt)
+        if len(prepared) < 14:
+            raise InvalidHistoryError("Riwayat minimal 14 hari.")
+
         try:
-            prepared = self._prepare_history(active_df)
             items = self._predict_horizon(prepared, n_days=n_days)
             return source, False, items
         except Exception as err:

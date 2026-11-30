@@ -33,6 +33,7 @@ async def predict_demand(
         data_source, is_fallback, forecasts = demand_forecast_service.forecast(
             n_days=payload.n_days,
             history_df=history_df,
+            as_of=payload.as_of,
         )
     except InvalidHistoryError as err:
         raise HTTPException(
