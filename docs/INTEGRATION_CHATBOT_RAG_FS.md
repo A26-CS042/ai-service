@@ -14,9 +14,8 @@ Dokumen ini merupakan referensi lengkap bagi tim Full-Stack (**Express Backend G
 2. [API Reference: `POST /api/v1/chat`](#2-api-reference-post-apiv1chat)
 3. [API Reference: `POST /api/v1/rag/sync`](#3-api-reference-post-apiv1ragsync)
 4. [API Reference: `GET /api/v1/rag/status`](#4-api-reference-get-apiv1ragstatus)
-5. [Cara Kerja Pembuatan & Pembaruan Embedding (`RAGService`)](#5-cara-kerja-pembuatan--pembaruan-embedding-ragservice)
-6. [Contoh Implementasi di Express (Debounced Sync + Self-Healing)](#6-contoh-implementasi-di-express-debounced-sync--self-healing)
-7. [Referensi HTTP Status Code & Error Handling](#7-referensi-http-status-code--error-handling)
+5. [Contoh Implementasi di Express (Debounced Sync + Self-Healing)](#5-contoh-implementasi-di-express-debounced-sync--self-healing)
+6. [Referensi HTTP Status Code & Error Handling](#6-referensi-http-status-code--error-handling)
 
 ---
 
@@ -412,57 +411,7 @@ Tidak memerlukan parameter query, header autentikasi, maupun body.
 
 ---
 
-## 5. Cara Kerja Pembuatan & Pembaruan Embedding (`RAGService`)
-
-`RAGService` menyimpan indeks vector di RAM (memori proses FastAPI) menggunakan `faiss.IndexFlatIP` agar ringan di Render Free Tier 512 MB dan cepat (<1 ms untuk pencarian lokal).
-
-```mermaid
-flowchart TD
-    Boot["1. Startup Server"] --> Seed["Muat app/data/knowledge_base.json"]
-    Seed --> Dual["Bangun 2 Indeks Paralel di RAM:<br/>- Lexical TF-IDF -> FAISS IndexFlatIP<br/>- Semantic Voyage AI (voyage-4-lite) -> FAISS IndexFlatIP"]
-
-    Sync["2. POST /api/v1/rag/sync"] --> LockSync["Antre di _sync_lock"]
-    LockSync --> BuildDocs["Susun Dokumen Final:<br/>- Catalog-only: auto-generate kb_tarif_* + pertahankan FAQ<br/>- Mode upsert/replace/delete"]
-    BuildDocs --> Hash["Hitung SHA-256 setiap dokumen"]
-    Hash -->|"Hash sama (Cache Hit)"| Reuse["Pakai ulang vektor dari _doc_embedding_cache (0 API call)"]
-    Hash -->|"Hash baru/berubah"| VoyageDoc["Panggil Voyage AI di luar _lock (input_type='document')"]
-    Reuse --> Swap["Rebuild FAISS baru -> Swap Atomik ke RAM + Prune cache lama"]
-    VoyageDoc --> Swap
-
-    Chat["3. POST /api/v1/chat -> retrieve()"] --> QCache{"Query ada di<br/>LRU Cache (128)?"}
-    QCache -->|"Ya (Hit)"| Search["Hitung skor Hybrid:<br/>0.75 * Semantic + 0.25 * Lexical"]
-    QCache -->|"Tidak (Miss)"| VoyageQ["Panggil Voyage AI di luar _lock (input_type='query')"]
-    VoyageQ --> Search
-```
-
-### Penjelasan 4 Tahap Inti
-
-1. **Saat Server Startup (Seed Awal):**
-   - `RAGService` membaca file statis [`app/data/knowledge_base.json`](../app/data/knowledge_base.json) (`source = "local_json"`).
-   - Setiap dokumen dibuatkan **2 representasi vektor paralel** di memori:
-     - **Lexical Index (TF-IDF):** gabungan *word n-gram* `(1,2)` + *char_wb n-gram* `(3,5)` dinormalisasi L2, dimasukkan ke `faiss.IndexFlatIP`. Indeks ini gratis, 100% lokal, dan selalu siap sebagai fallback.
-     - **Semantic Index (Voyage AI):** teks `"<title>. <content> Kata kunci: <keywords>"` dikirim ke endpoint Voyage AI (`https://api.voyageai.com/v1/embeddings`, model `voyage-4-lite`, `input_type="document"`), dinormalisasi L2, lalu dimasukkan ke `faiss.IndexFlatIP`. Hasil vektor per dokumen disimpan di dictionary RAM `_doc_embedding_cache` dengan kunci `"{doc_model}:{sha256(teks)}"`.
-
-2. **Saat Pemilik Update Harga / KB (`POST /api/v1/rag/sync`):**
-   - **Serialisasi (`_sync_lock`):** jika ada 2 sync bersamaan, prosesnya antre berurutan agar update lama tidak menimpa update terbaru.
-   - **Auto-generate dokumen tarif (jika catalog-only):** AI membentuk ulang teks `kb_tarif_<group_id>` langsung dari data `catalog` baru, lalu menggabungkannya dengan dokumen FAQ non-tarif yang sudah ada.
-   - **SHA-256 Deduplication (Hemat API & Cepat):** sebelum menembak Voyage AI, AI menghitung `SHA-256` dari isi setiap dokumen:
-     - Dokumen yang tidak berubah **langsung hit `_doc_embedding_cache`** (`cache_hits`, 0 panggilan API).
-     - Hanya dokumen baru atau yang teksnya berubah yang dikirim ke Voyage AI (`api_embedded`), dan panggilan HTTP dilakukan **di luar `self._lock`** supaya endpoint `/chat` lain tidak ikut terblokir.
-   - **Swap Atomik & Cache Pruning:** indeks lexical + semantic baru dibangun di variabel lokal terlebih dahulu. Jika seluruhnya sukses, referensi indeks ditukar sekaligus di dalam `self._lock` dan key cache dokumen lama yang sudah tidak dipakai langsung dihapus agar RAM tetap hemat.
-
-3. **Saat Pelanggan Chat (`POST /api/v1/chat` → `retrieve()`):**
-   - Query user dicek dulu di **LRU Query Cache** (maksimal 128 query unik di RAM). Jika pernah ditanyakan, langsung ambil vektornya tanpa memanggil Voyage AI lagi.
-   - Jika belum ada di cache, query di-embed menggunakan `input_type="query"` di luar `self._lock`.
-   - Karena seluruh vektor dokumen dan query sudah dinormalisasi L2, pencarian *inner product* di `faiss.IndexFlatIP` ekuivalen dengan *cosine similarity*. Skor akhir adalah gabungan `0.75 * semantic_score + 0.25 * lexical_score` (jika Voyage AI gagal/timeout, otomatis turun ke 100% `lexical_score`).
-
-4. **Saat Render Free Tier Restart / Sleep:**
-   - Karena FAISS dan `_doc_embedding_cache` berada di RAM, server yang bangun dari *sleep* akan kembali memuat `knowledge_base.json` (`kb_source = "local_json"`).
-   - Express cukup memantau `meta.kb_source === "local_json"` (dari response `/chat`) atau mengecek `GET /api/v1/rag/status` untuk otomatis memicu ulang `/rag/sync`.
-
----
-
-## 6. Contoh Implementasi di Express (Debounced Sync + Self-Healing)
+## 5. Contoh Implementasi di Express (Debounced Sync + Self-Healing)
 
 ```js
 // services/aiRagSync.js
@@ -555,7 +504,7 @@ export function handleChatMetaSelfHealing(aiResponse, db) {
 
 ---
 
-## 7. Referensi HTTP Status Code & Error Handling
+## 6. Referensi HTTP Status Code & Error Handling
 
 | Status Code | Endpoint Terkait | Penyebab Umum | Tindakan yang Disarankan di Express |
 |---|---|---|---|
