@@ -372,7 +372,17 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   }
   ```
 
-### 5. `GET /health` & `GET /api/v1/health`
+### 5. `POST /api/v1/chat`
+* **Fungsi:** Endpoint chatbot website multi-turn berbasis 3-Zone Uncertainty-Driven Cascade (**UDRIL**) + **Hybrid FAISS RAG** (`Voyage AI` + `TF-IDF`) yang mengembalikan balasan teks bebas emoji, *Server-Driven UI* `blocks[]` (`price_table`, `action_card`, `complaint_card`), `quick_replies[]`, serta `server_action` (`LOOKUP_ORDER` / `CREATE_COMPLAINT`) untuk dieksekusi Express.
+* **Dokumentasi Lengkap FS:** Lihat [docs/INTEGRATION_CHATBOT_RAG_FS.md](docs/INTEGRATION_CHATBOT_RAG_FS.md).
+
+### 6. `POST /api/v1/rag/sync` & `GET /api/v1/rag/status`
+* **Fungsi:** Sinkronisasi dinamis katalog layanan/tarif (dari tabel `services` PostgreSQL) dan dokumen FAQ ke indeks FAISS secara atomik.
+  * Mendukung **catalog-only sync** (AI Service otomatis men-generate ulang chunk tarif dari `catalog` tanpa menimpa FAQ non-tarif), `mode: "replace" | "upsert"`, dan `delete_document_ids`.
+  * Dilindungi header `X-Internal-Secret` (*fail-closed* pada `APP_ENV != "development"`).
+* **Panduan Implementasi Express & Self-Healing Render:** Lihat [docs/INTEGRATION_CHATBOT_RAG_FS.md](docs/INTEGRATION_CHATBOT_RAG_FS.md).
+
+### 7. `GET /health` & `GET /api/v1/health`
 * **Fungsi:** Pemeriksaan kesiapan layanan mikroservis AI.
 
 ---
