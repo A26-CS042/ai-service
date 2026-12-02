@@ -276,6 +276,93 @@ def build_test_cases() -> List[Dict[str, Any]]:
                 "Harus masuk FAST_PATH_IN_DOMAIN (TANYA_TARIF) dan mengembalikan price_table Rp7.000/kg",
             ),
         },
+        {
+            "id": "EC-17",
+            "category": "Unseen Unlisted Item (Karpet & Boneka)",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Bisa laundry karpet masjid sama boneka beruang gede gak? Kena berapa?",
+                }
+            ],
+            "check": lambda r: (
+                "OUT_OF_DOMAIN" not in r.message.meta.resolved_intents
+                and not _has_block(r, "price_table")
+                and any(
+                    kw in r.message.text.lower()
+                    for kw in ["belum", "tidak tercantum", "tidak tersedia", "konfirmasi", "admin", "pemilik", "standar"]
+                ),
+                "Unseen item non-katalog: jujur belum ada di daftar tarif standar tanpa price_table",
+            ),
+        },
+        {
+            "id": "EC-18",
+            "category": "Unseen Multi-Turn Cuci Kering Order",
+            "messages": [
+                {"role": "user", "content": "Ada paket cuci kering lipat tanpa setrika gak?"},
+                {
+                    "role": "assistant",
+                    "content": "Ada, Kak. Cuci Kering / Lipat (tanpa setrika) Rp5.000/kg, estimasi 2 hari.",
+                },
+                {
+                    "role": "user",
+                    "content": "Oke mau yang itu 6 kg dong, ambil di depan Indomaret Kalimalang ya",
+                },
+            ],
+            "check": lambda r: (
+                "PEMESANAN" in r.message.meta.resolved_intents
+                and _has_block(r, "action_card")
+                and any(
+                    b.type == "action_card"
+                    and b.prefill is not None
+                    and (
+                        "kalimalang" in (b.prefill.pickup_address or "").lower()
+                        or "indomaret" in (b.prefill.pickup_address or "").lower()
+                    )
+                    and b.prefill.estimated_weight_kg == 6.0
+                    for b in r.message.blocks
+                ),
+                "Harus memicu action_card dengan prefill alamat Kalimalang/Indomaret dan berat 6.0 kg",
+            ),
+        },
+        {
+            "id": "EC-19",
+            "category": "Unseen OOD Appliance Repair",
+            "messages": [
+                {"role": "user", "content": "Cara memperbaiki mesin cuci LG yang error kode OE gimana ya?"}
+            ],
+            "check": lambda r: (
+                r.message.meta.resolved_intents == ["OUT_OF_DOMAIN"]
+                and len(r.message.blocks) == 0
+                and r.server_action is None,
+                "Perbaikan mesin cuci bukan layanan JB Laundry -> wajib OUT_OF_DOMAIN tanpa blocks",
+            ),
+        },
+        {
+            "id": "EC-20",
+            "category": "Unseen Negation + Multi-Intent Tarif & Status",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Saya bukan mau komplain kok, cucian kemarin wangi banget! Cuma mau tanya cuci gorden per meter berapa dan sekalian cek nota ORD-998 atas nama Dita udah kelar belum?",
+                }
+            ],
+            "check": lambda r: (
+                "KELUHAN" not in r.message.meta.resolved_intents
+                and "TANYA_TARIF" in r.message.meta.resolved_intents
+                and "TANYA_STATUS" in r.message.meta.resolved_intents
+                and not _has_block(r, "complaint_card")
+                and _has_block(r, "price_table")
+                and any("Gorden" in lbl for lbl in _all_price_labels(r))
+                and r.server_action is not None
+                and r.server_action.type == "LOOKUP_ORDER"
+                and (
+                    "ORD-998" in (r.server_action.order_id or "").upper()
+                    or "dita" in (r.server_action.customer_name or "").lower()
+                ),
+                "Negasi komplain + multi-intent Gorden price_table + LOOKUP_ORDER ORD-998/Dita",
+            ),
+        },
     ]
 
 

@@ -124,6 +124,7 @@ class ChatResponse(BaseModel):
 ResolvedIntentLiteral = Literal[
     "SAPAAN",
     "TANYA_TARIF",
+    "INFO_FAQ",
     "PEMESANAN",
     "TANYA_STATUS",
     "KELUHAN",
