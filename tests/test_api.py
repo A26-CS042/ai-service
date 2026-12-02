@@ -27,8 +27,27 @@ def test_health_check():
     assert "version" in data
 
 
-def test_parse_chat_order():
+def test_parse_chat_order(monkeypatch):
     """Memverifikasi inferensi parsing chat pemesanan laundry dengan model 3-dimensi DS."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_client.create.return_value = ExtractedEntities(
+        customer_name="Pelanggan",
+        clothing_type=ClothingTypeEnum.BIASA,
+        laundry_type=LaundryTypeEnum.REGULER,
+        additional_service=AdditionalServiceEnum.TIDAK_ADA,
+        service_name="Biasa - Reguler",
+        estimated_weight_kg=5.0,
+        pickup_address="Jl. Melati No. 4",
+        needs_manual_review=True,
+    )
+    monkeypatch.setattr(
+        parse_chat_endpoint,
+        "llm_service",
+        LLMService(api_key="dummy-key", client=mock_client),
+    )
+
     payload = {"text": "Halo min, mau cuci reguler 5 kg bisa tolong jemput di Jl. Melati No. 4?"}
     response = client.post("/api/v1/parse-chat", json=payload)
     assert response.status_code == 200

@@ -1,6 +1,6 @@
 """
 Live Adversarial Edge-Case Benchmark untuk Chatbot JB Laundry (UDRIL + FAISS RAG + Live LLM).
-Menguji 16 skenario sulit (bukan happy-path) langsung terhadap intent_model.joblib,
+Menguji 20 skenario sulit (bukan happy-path) langsung terhadap intent_model.joblib,
 FAISS index, dan API LLM aktif dari .env, lalu menyimpan laporan ke artifacts/chatbot_edge_case_eval.json.
 """
 

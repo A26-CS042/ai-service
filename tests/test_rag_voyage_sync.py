@@ -166,7 +166,7 @@ def test_rag_sync_and_status_endpoints(monkeypatch):
     # 2. Secret salah/kosong -> 401
     unauth_resp = client.post(
         "/api/v1/rag/sync",
-        json={"documents": []},
+        json={"source": "unauth_test"},
         headers={"X-Internal-Secret": "wrong-secret"},
     )
     assert unauth_resp.status_code == 401
@@ -247,4 +247,228 @@ def test_lru_query_embedding_cache_deduplicates_voyage_calls():
     assert len(mock_http.recorded_calls) == 2
     assert service.query_cache_hits == 1
     assert res1 == res2
+
+
+def test_rag_sync_fail_closed_in_non_development(monkeypatch):
+    mock_http = _make_fake_voyage_client()
+    isolated_rag = RAGService(
+        kb_path="app/data/knowledge_base.json",
+        embedding_provider="voyage",
+        voyage_api_key="pa-test-voyage-key",
+        http_client=mock_http,
+    )
+    monkeypatch.setattr(rag_endpoint, "rag_service", isolated_rag)
+    monkeypatch.setattr(settings, "RAG_SYNC_SECRET", "")
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+
+    resp_prod = client.post("/api/v1/rag/sync", json={"source": "prod_test"})
+    assert resp_prod.status_code == 503
+
+    monkeypatch.setattr(settings, "APP_ENV", "development")
+    with open("app/data/knowledge_base.json", "r", encoding="utf-8") as f:
+        kb_data = json.load(f)
+    resp_dev = client.post("/api/v1/rag/sync", json={"catalog": kb_data["catalog"]})
+    assert resp_dev.status_code == 200
+
+
+def test_rag_sync_schema_rejects_empty_and_duplicate_inputs(monkeypatch):
+    isolated_rag = RAGService(
+        kb_path="app/data/knowledge_base.json",
+        embedding_provider="local_tfidf",
+    )
+    monkeypatch.setattr(rag_endpoint, "rag_service", isolated_rag)
+    monkeypatch.setattr(settings, "RAG_SYNC_SECRET", "sync-secret")
+    headers = {"X-Internal-Secret": "sync-secret"}
+
+    # documents=[] ditolak (422)
+    assert client.post("/api/v1/rag/sync", json={"documents": []}, headers=headers).status_code == 422
+
+    # catalog.groups=[] ditolak (422)
+    assert client.post("/api/v1/rag/sync", json={"catalog": {"groups": []}}, headers=headers).status_code == 422
+
+    # duplikasi item.id lintas grup ditolak (422)
+    dup_catalog = {
+        "groups": [
+            {
+                "group_id": "g1",
+                "group_label": "Grup 1",
+                "items": [{"id": "sama", "label": "Item A", "price": "Rp5.000/kg"}],
+            },
+            {
+                "group_id": "g2",
+                "group_label": "Grup 2",
+                "items": [{"id": "sama", "label": "Item B", "price": "Rp6.000/kg"}],
+            },
+        ]
+    }
+    assert client.post("/api/v1/rag/sync", json={"catalog": dup_catalog}, headers=headers).status_code == 422
+
+    # duplikasi doc.id ditolak (422)
+    dup_docs = [
+        {"id": "doc_1", "title": "Judul 1", "content": "Konten satu"},
+        {"id": "doc_1", "title": "Judul 2", "content": "Konten dua"},
+    ]
+    assert client.post("/api/v1/rag/sync", json={"documents": dup_docs}, headers=headers).status_code == 422
+
+    # documents melebihi max_length=100 ditolak (422)
+    too_many_docs = [
+        {"id": f"doc_{i}", "title": f"Judul {i}", "content": f"Konten {i}"}
+        for i in range(101)
+    ]
+    assert client.post("/api/v1/rag/sync", json={"documents": too_many_docs}, headers=headers).status_code == 422
+
+
+def test_catalog_only_sync_regenerates_tariff_chunks_and_reports_accurate_counts(monkeypatch):
+    mock_http = _make_fake_voyage_client()
+    isolated_rag = RAGService(
+        kb_path="app/data/knowledge_base.json",
+        embedding_provider="voyage",
+        voyage_api_key="pa-test-voyage-key",
+        http_client=mock_http,
+    )
+    monkeypatch.setattr(rag_endpoint, "rag_service", isolated_rag)
+    monkeypatch.setattr(settings, "RAG_SYNC_SECRET", "sync-secret")
+    headers = {"X-Internal-Secret": "sync-secret"}
+
+    with open("app/data/knowledge_base.json", "r", encoding="utf-8") as f:
+        kb_data = json.load(f)
+
+    # Sync 1: kirim catalog saja dengan harga bed_cover diubah Rp45.000 -> Rp50.000
+    updated_catalog = json.loads(json.dumps(kb_data["catalog"]))
+    for grp in updated_catalog["groups"]:
+        for item in grp["items"]:
+            if item["id"] == "bed_cover":
+                item["price"] = "Rp50.000/pcs"
+                item["price_numeric"] = 50000
+
+    res1 = client.post(
+        "/api/v1/rag/sync",
+        json={"catalog": updated_catalog, "source": "postgres_express"},
+        headers=headers,
+    )
+    assert res1.status_code == 200
+    data1 = res1.json()
+    # 4 grup tarif + 5 dokumen FAQ non-tarif = 9 dokumen
+    assert data1["indexed_documents"] == 9
+    assert data1["catalog_items"] == 14
+
+    # Pastikan price_table dan chunk RAG tarif keduanya memakai harga baru Rp50.000/pcs
+    price_block = isolated_rag.build_price_table_block(["bed_cover"])
+    assert price_block is not None and price_block.groups[0].items[0].price == "Rp50.000/pcs"
+    satuan_chunks = isolated_rag.retrieve("bed cover berapa", top_k=3)
+    assert any(c.doc_id == "kb_tarif_satuan" and "Rp50.000/pcs" in c.content for c in satuan_chunks)
+
+    # Dokumen FAQ non-tarif tetap utuh
+    doc_ids = {d["id"] for d in isolated_rag.documents}
+    assert {"kb_operasional", "kb_pembayaran", "kb_pickup_delivery", "kb_lacak_status", "kb_keluhan_garansi"}.issubset(doc_ids)
+
+    # Sync 2: kirim catalog identik lagi -> harus 100% cache hit (api_embedded == 0, bukan angka stale!)
+    res2 = client.post(
+        "/api/v1/rag/sync",
+        json={"catalog": updated_catalog, "source": "postgres_express"},
+        headers=headers,
+    )
+    assert res2.status_code == 200
+    data2 = res2.json()
+    assert data2["cache_hits"] == 9
+    assert data2["api_embedded"] == 0
+
+
+def test_rag_sync_upsert_delete_and_cache_pruning(monkeypatch):
+    mock_http = _make_fake_voyage_client()
+    isolated_rag = RAGService(
+        kb_path="app/data/knowledge_base.json",
+        embedding_provider="voyage",
+        voyage_api_key="pa-test-voyage-key",
+        http_client=mock_http,
+    )
+    monkeypatch.setattr(rag_endpoint, "rag_service", isolated_rag)
+    monkeypatch.setattr(settings, "RAG_SYNC_SECRET", "sync-secret")
+    headers = {"X-Internal-Secret": "sync-secret"}
+
+    assert len(isolated_rag._doc_embedding_cache) == 8
+
+    # 1. Upsert tambah dokumen promo baru tanpa menghapus 8 dokumen lama
+    upsert_add = client.post(
+        "/api/v1/rag/sync",
+        json={
+            "mode": "upsert",
+            "documents": [
+                {
+                    "id": "kb_promo_desember",
+                    "category": "promo",
+                    "title": "Promo Akhir Tahun",
+                    "content": "Diskon 10% cuci bed cover selama Desember.",
+                    "keywords": ["promo", "desember", "diskon"],
+                    "catalog_ids": ["bed_cover"],
+                }
+            ],
+            "source": "postgres_express",
+        },
+        headers=headers,
+    )
+    assert upsert_add.status_code == 200
+    assert upsert_add.json()["indexed_documents"] == 9
+    assert len(isolated_rag._doc_embedding_cache) == 9
+
+    # 2. Upsert dengan id sama menimpa versi lama (jumlah tetap 9, tidak duplikat)
+    upsert_update = client.post(
+        "/api/v1/rag/sync",
+        json={
+            "mode": "upsert",
+            "documents": [
+                {
+                    "id": "kb_promo_desember",
+                    "category": "promo",
+                    "title": "Promo Akhir Tahun Diperbarui",
+                    "content": "Diskon 15% cuci bed cover selama Desember.",
+                    "keywords": ["promo", "desember", "diskon"],
+                    "catalog_ids": ["bed_cover"],
+                }
+            ],
+            "source": "postgres_express",
+        },
+        headers=headers,
+    )
+    assert upsert_update.status_code == 200
+    assert upsert_update.json()["indexed_documents"] == 9
+    # Cache key lama untuk promo harus ter-prune (tetap 9 entri aktif)
+    assert len(isolated_rag._doc_embedding_cache) == 9
+    promo_docs = [d for d in isolated_rag.documents if d["id"] == "kb_promo_desember"]
+    assert len(promo_docs) == 1 and "15%" in promo_docs[0]["content"]
+
+    # 3. Hapus dokumen promo via delete_document_ids -> cache ikut ter-prune jadi 8
+    del_resp = client.post(
+        "/api/v1/rag/sync",
+        json={"delete_document_ids": ["kb_promo_desember"], "source": "postgres_express"},
+        headers=headers,
+    )
+    assert del_resp.status_code == 200
+    assert del_resp.json()["indexed_documents"] == 8
+    assert len(isolated_rag._doc_embedding_cache) == 8
+
+
+def test_rag_sync_is_atomic_on_empty_vocabulary_error(monkeypatch):
+    isolated_rag = RAGService(
+        kb_path="app/data/knowledge_base.json",
+        embedding_provider="local_tfidf",
+    )
+    monkeypatch.setattr(rag_endpoint, "rag_service", isolated_rag)
+    monkeypatch.setattr(settings, "RAG_SYNC_SECRET", "sync-secret")
+    headers = {"X-Internal-Secret": "sync-secret"}
+
+    prev_doc_count = len(isolated_rag.documents)
+    prev_matrix_shape = isolated_rag.doc_matrix.shape
+
+    resp = client.post(
+        "/api/v1/rag/sync",
+        json={
+            "mode": "replace",
+            "documents": [{"id": "bad_doc", "title": "!!!", "content": "???"}],
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 400
+    assert len(isolated_rag.documents) == prev_doc_count
+    assert isolated_rag.doc_matrix.shape == prev_matrix_shape
 

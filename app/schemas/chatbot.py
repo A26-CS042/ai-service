@@ -9,17 +9,19 @@ from app.schemas.chat import (
 
 class ChatMessageInput(BaseModel):
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(..., min_length=1, max_length=4000)
 
 
 class ChatRequest(BaseModel):
     session_id: Optional[str] = Field(
         default=None,
+        max_length=128,
         description="ID sesi percakapan (UUID dari Express/Frontend) untuk pelacakan konteks.",
     )
     messages: List[ChatMessageInput] = Field(
         ...,
         min_length=1,
+        max_length=50,
         description="Riwayat pesan percakapan berurutan, diakhiri pesan terbaru dari user.",
     )
 
@@ -54,7 +56,7 @@ class ActionCardPrefill(BaseModel):
     clothing_type: Optional[ClothingTypeEnum] = None
     laundry_type: Optional[LaundryTypeEnum] = None
     additional_service: Optional[AdditionalServiceEnum] = None
-    estimated_weight_kg: Optional[float] = None
+    estimated_weight_kg: Optional[float] = Field(default=None, ge=0.0)
     notes: Optional[str] = None
 
 
@@ -102,6 +104,7 @@ class ChatResponseMeta(BaseModel):
     source_label: str
     rag_used: bool
     retrieved_doc_ids: List[str] = Field(default_factory=list)
+    kb_source: str = "local_json"
     is_fallback: bool = False
     processing_time_ms: float
 

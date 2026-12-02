@@ -5,7 +5,7 @@ import json
 import os
 import threading
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Literal, Optional, Set, Tuple
 import httpx
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -28,6 +28,7 @@ except ImportError:
     _HAS_FAISS = False
 
 VOYAGE_EMBEDDINGS_URL = "https://api.voyageai.com/v1/embeddings"
+VOYAGE_MAX_BATCH_SIZE = 128
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ class RAGService:
         self.http_client = http_client
 
         self._lock = threading.RLock()
+        self._sync_lock = threading.Lock()
         self.footnote: str = "Harga final setelah ditimbang di outlet."
         self.catalog_groups: List[Dict] = []
         self.catalog_by_id: Dict[str, Dict] = {}
@@ -132,6 +134,92 @@ class RAGService:
         return f"{title}. {content}".strip()
 
     @staticmethod
+    def _is_tariff_doc(doc: Dict) -> bool:
+        return doc.get("category") == "tarif" or str(doc.get("id", "")).startswith("kb_tarif_")
+
+    @staticmethod
+    def _build_tariff_documents_from_catalog(
+        catalog_groups: List[Dict],
+        footnote: str,
+    ) -> List[Dict]:
+        """Menghasilkan dokumen KB tarif secara deterministik dari snapshot catalog terstruktur."""
+        group_keywords_map = {
+            "kiloan": ["kiloan", "cuci komplit", "cuci kering", "cuci lipat", "per kilo", "per kg"],
+            "setrika": ["setrika", "gosok", "setrika saja", "khusus setrika"],
+            "tambahan": ["tambahan", "treatment", "noda", "noda membandel"],
+            "satuan": [
+                "satuan",
+                "bed cover",
+                "bedcover",
+                "seprei",
+                "stroller",
+                "boneka",
+                "helm",
+                "karpet",
+                "bisa cuci",
+            ],
+        }
+
+        generated: List[Dict] = []
+        for group in catalog_groups:
+            group_id = str(group.get("group_id", "")).strip()
+            group_label = str(group.get("group_label", group_id)).strip()
+            items = group.get("items", [])
+            if not group_id or not items:
+                continue
+
+            item_parts: List[str] = []
+            catalog_ids: List[str] = []
+            raw_keywords: List[str] = ["harga", "tarif", "biaya", group_id, group_label.lower()]
+            raw_keywords.extend(group_keywords_map.get(group_id, []))
+
+            for item in items:
+                item_id = str(item.get("id", "")).strip()
+                label = str(item.get("label", "")).strip()
+                meta = str(item.get("meta") or "").strip()
+                price = str(item.get("price", "")).strip()
+                if meta:
+                    item_parts.append(f"{label} ({meta}) {price}")
+                else:
+                    item_parts.append(f"{label} {price}")
+                if item_id:
+                    catalog_ids.append(item_id)
+                    raw_keywords.append(item_id.replace("_", " ").lower())
+                if label:
+                    raw_keywords.append(label.lower())
+
+            content = f"Daftar tarif resmi {group_label} JB Laundry: {'; '.join(item_parts)}. {footnote}".strip()
+            if group_id == "satuan":
+                content += (
+                    " Barang khusus di luar daftar katalog standar (seperti stroller bayi, helm, "
+                    "boneka jumbo, atau karpet tebal) belum tercantum dalam daftar tarif standar dan "
+                    "harus dikonfirmasi langsung ke admin atau pemilik JB Laundry."
+                )
+
+            keywords = list(dict.fromkeys(k for k in raw_keywords if k))
+            generated.append(
+                {
+                    "id": f"kb_tarif_{group_id}",
+                    "category": "tarif",
+                    "title": f"Daftar Tarif {group_label}",
+                    "content": content,
+                    "keywords": keywords,
+                    "catalog_ids": catalog_ids,
+                }
+            )
+
+        return generated
+
+    @staticmethod
+    def _build_catalog_lookup(catalog_groups: List[Dict]) -> Dict[str, Dict]:
+        lookup: Dict[str, Dict] = {}
+        for group in catalog_groups:
+            group_id = group.get("group_id", "")
+            for item in group.get("items", []):
+                lookup[item["id"]] = {**item, "group_id": group_id}
+        return lookup
+
+    @staticmethod
     def _l2_normalize_rows(matrix: np.ndarray) -> np.ndarray:
         arr = np.asarray(matrix, dtype=np.float32)
         if arr.ndim == 1:
@@ -145,17 +233,20 @@ class RAGService:
     def _get_http_client(self) -> httpx.Client:
         if self.http_client is not None:
             return self.http_client
-        if self._owned_http_client is None:
-            self._owned_http_client = httpx.Client(
-                timeout=self.timeout_seconds,
-                limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
-            )
-        return self._owned_http_client
+        with self._lock:
+            if self._owned_http_client is None:
+                self._owned_http_client = httpx.Client(
+                    timeout=self.timeout_seconds,
+                    limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
+                )
+            return self._owned_http_client
 
     def close(self) -> None:
-        if self._owned_http_client is not None:
-            self._owned_http_client.close()
+        with self._lock:
+            client = self._owned_http_client
             self._owned_http_client = None
+        if client is not None:
+            client.close()
 
     def _embed_voyage(
         self,
@@ -170,40 +261,43 @@ class RAGService:
             "Authorization": f"Bearer {self.voyage_api_key}",
             "Content-Type": "application/json",
         }
-        payload = {
-            "input": texts,
-            "model": model,
-            "input_type": input_type,
-        }
-
         client = self._get_http_client()
-        response = client.post(
-            VOYAGE_EMBEDDINGS_URL,
-            headers=headers,
-            json=payload,
-            timeout=self.timeout_seconds,
-        )
+        all_vectors: List[List[float]] = []
 
-        response.raise_for_status()
-        body = response.json()
-        data_items = sorted(body.get("data", []), key=lambda item: item.get("index", 0))
-        if len(data_items) != len(texts):
-            raise ValueError(
-                f"Jumlah vektor Voyage AI ({len(data_items)}) tidak cocok dengan input ({len(texts)})."
+        for start in range(0, len(texts), VOYAGE_MAX_BATCH_SIZE):
+            batch = texts[start : start + VOYAGE_MAX_BATCH_SIZE]
+            payload = {
+                "input": batch,
+                "model": model,
+                "input_type": input_type,
+            }
+            response = client.post(
+                VOYAGE_EMBEDDINGS_URL,
+                headers=headers,
+                json=payload,
+                timeout=self.timeout_seconds,
             )
+            response.raise_for_status()
+            body = response.json()
+            data_items = sorted(body.get("data", []), key=lambda item: item.get("index", 0))
+            if len(data_items) != len(batch):
+                raise ValueError(
+                    f"Jumlah vektor Voyage AI ({len(data_items)}) tidak cocok dengan input ({len(batch)})."
+                )
+            all_vectors.extend(item["embedding"] for item in data_items)
 
-        vectors = np.asarray([item["embedding"] for item in data_items], dtype=np.float32)
+        vectors = np.asarray(all_vectors, dtype=np.float32)
         return self._l2_normalize_rows(vectors)
 
-    def _rebuild_lexical_index(self) -> None:
-        if not self.documents:
-            self.vectorizer = None
-            self.doc_matrix = None
-            self.lexical_index = None
-            return
+    def _build_lexical_index(
+        self,
+        docs: List[Dict],
+    ) -> Tuple[Optional[FeatureUnion], Optional[np.ndarray], object]:
+        if not docs:
+            return None, None, None
 
-        corpus = [self._build_doc_text(doc) for doc in self.documents]
-        self.vectorizer = FeatureUnion(
+        corpus = [self._build_doc_text(doc) for doc in docs]
+        vectorizer = FeatureUnion(
             [
                 (
                     "word",
@@ -224,115 +318,229 @@ class RAGService:
                 ),
             ]
         )
-        raw_matrix = self.vectorizer.fit_transform(corpus)
+        raw_matrix = vectorizer.fit_transform(corpus)
         norm_matrix = normalize(raw_matrix, norm="l2", axis=1)
-        self.doc_matrix = norm_matrix.toarray().astype(np.float32)
+        doc_matrix = norm_matrix.toarray().astype(np.float32)
 
-        if _HAS_FAISS and self.doc_matrix.shape[0] > 0:
-            dim = self.doc_matrix.shape[1]
-            self.lexical_index = faiss.IndexFlatIP(dim)
-            self.lexical_index.add(self.doc_matrix)
-        else:
-            self.lexical_index = None
+        lexical_index = None
+        if _HAS_FAISS and doc_matrix.shape[0] > 0:
+            dim = doc_matrix.shape[1]
+            lexical_index = faiss.IndexFlatIP(dim)
+            lexical_index.add(doc_matrix)
 
-    def _rebuild_semantic_index(self) -> Tuple[int, int]:
-        if not self.documents or not self._voyage_enabled():
-            self.semantic_matrix = None
-            self.semantic_index = None
-            self.embedding_backend = "local_tfidf"
-            return 0, 0
+        return vectorizer, doc_matrix, lexical_index
+
+    def _build_semantic_index(
+        self,
+        docs: List[Dict],
+    ) -> Tuple[Optional[np.ndarray], object, str, int, int, List[str], Dict[str, np.ndarray]]:
+        if not docs or not self._voyage_enabled():
+            return None, None, "local_tfidf", 0, 0, [], {}
 
         cache_keys: List[str] = []
-        missing_indices: List[int] = []
-        missing_texts: List[str] = []
-        cache_hits = 0
-
-        for idx, doc in enumerate(self.documents):
+        sem_texts: List[str] = []
+        for doc in docs:
             sem_text = self._build_semantic_doc_text(doc)
             digest = hashlib.sha256(sem_text.encode("utf-8")).hexdigest()
-            key = f"{self.doc_model}:{digest}"
-            cache_keys.append(key)
-            if key in self._doc_embedding_cache:
-                cache_hits += 1
-            else:
-                missing_indices.append(idx)
-                missing_texts.append(sem_text)
+            cache_keys.append(f"{self.doc_model}:{digest}")
+            sem_texts.append(sem_text)
 
+        with self._lock:
+            cached_snapshot: Dict[str, np.ndarray] = {
+                key: self._doc_embedding_cache[key]
+                for key in cache_keys
+                if key in self._doc_embedding_cache
+            }
+
+        missing_by_key: "OrderedDict[str, str]" = OrderedDict()
+        cache_hits = 0
+        for key, text in zip(cache_keys, sem_texts):
+            if key in cached_snapshot:
+                cache_hits += 1
+            elif key not in missing_by_key:
+                missing_by_key[key] = text
+
+        new_vecs_by_key: Dict[str, np.ndarray] = {}
         api_embedded = 0
-        if missing_texts:
+        if missing_by_key:
+            missing_keys = list(missing_by_key.keys())
+            missing_texts = list(missing_by_key.values())
             try:
+                # Panggilan jaringan Voyage AI dilakukan di luar self._lock
                 new_vecs = self._embed_voyage(
                     missing_texts,
                     model=self.doc_model,
                     input_type="document",
                 )
-                for pos, vec in zip(missing_indices, new_vecs):
-                    self._doc_embedding_cache[cache_keys[pos]] = vec
+                for key, vec in zip(missing_keys, new_vecs):
+                    new_vecs_by_key[key] = vec
                 api_embedded = len(missing_texts)
             except Exception as err:
                 print(
                     f"[RAGService Warning] Embedding dokumen Voyage AI gagal ({err}). "
                     "Beralih ke backend local_tfidf."
                 )
-                self.semantic_matrix = None
-                self.semantic_index = None
-                self.embedding_backend = "local_tfidf"
-                return 0, 0
+                return None, None, "local_tfidf", 0, 0, cache_keys, {}
 
-        ordered_vecs = [self._doc_embedding_cache[k] for k in cache_keys]
-        self.semantic_matrix = self._l2_normalize_rows(np.vstack(ordered_vecs))
+        merged_cache: Dict[str, np.ndarray] = {}
+        ordered_vecs: List[np.ndarray] = []
+        for key in cache_keys:
+            vec = cached_snapshot.get(key)
+            if vec is None:
+                vec = new_vecs_by_key[key]
+            merged_cache[key] = vec
+            ordered_vecs.append(vec)
 
-        if _HAS_FAISS and self.semantic_matrix.shape[0] > 0:
-            dim = self.semantic_matrix.shape[1]
-            self.semantic_index = faiss.IndexFlatIP(dim)
-            self.semantic_index.add(self.semantic_matrix)
-        else:
-            self.semantic_index = None
+        semantic_matrix = self._l2_normalize_rows(np.vstack(ordered_vecs))
+        semantic_index = None
+        if _HAS_FAISS and semantic_matrix.shape[0] > 0:
+            dim = semantic_matrix.shape[1]
+            semantic_index = faiss.IndexFlatIP(dim)
+            semantic_index.add(semantic_matrix)
 
-        self.embedding_backend = "hybrid_voyage"
-        return cache_hits, api_embedded
+        return (
+            semantic_matrix,
+            semantic_index,
+            "hybrid_voyage",
+            cache_hits,
+            api_embedded,
+            cache_keys,
+            merged_cache,
+        )
 
     def sync_knowledge_base(
         self,
         catalog: Optional[Dict] = None,
         documents: Optional[List[Dict]] = None,
         source: str = "express_sync",
+        mode: Literal["replace", "upsert"] = "replace",
+        delete_document_ids: Optional[List[str]] = None,
     ) -> Dict:
-        """Memperbarui katalog harga dan/atau dokumen KB secara dinamis dan membangun ulang indeks FAISS."""
-        with self._lock:
+        """Memperbarui katalog harga dan/atau dokumen KB secara atomik dan membangun ulang indeks FAISS."""
+        with self._sync_lock:
+            with self._lock:
+                current_footnote = self.footnote
+                current_groups = [dict(g) for g in self.catalog_groups]
+                current_lookup = dict(self.catalog_by_id)
+                current_docs = [dict(d) for d in self.documents]
+
             if catalog is not None:
-                self.footnote = catalog.get("footnote", self.footnote)
-                self.catalog_groups = list(catalog.get("groups", []))
-                self.catalog_by_id = {}
-                for group in self.catalog_groups:
-                    group_id = group.get("group_id", "")
-                    for item in group.get("items", []):
-                        self.catalog_by_id[item["id"]] = {**item, "group_id": group_id}
+                next_footnote = catalog.get("footnote", current_footnote)
+                next_groups = list(catalog.get("groups", []))
+                next_lookup = self._build_catalog_lookup(next_groups)
+            else:
+                next_footnote = current_footnote
+                next_groups = current_groups
+                next_lookup = current_lookup
 
-            cache_hits = self.last_cache_hits
-            api_embedded = self.last_api_embedded
+            docs_changed = (
+                documents is not None
+                or catalog is not None
+                or bool(delete_document_ids)
+            )
+
             if documents is not None:
-                self.documents = list(documents)
-                self._rebuild_lexical_index()
-                cache_hits, api_embedded = self._rebuild_semantic_index()
-                self.last_cache_hits = cache_hits
-                self.last_api_embedded = api_embedded
+                incoming_docs = [dict(d) for d in documents]
+                if mode == "replace":
+                    candidate_docs = incoming_docs
+                else:
+                    candidate_docs = list(current_docs)
+                    if catalog is not None and not any(
+                        self._is_tariff_doc(d) for d in incoming_docs
+                    ):
+                        non_tariff = [d for d in candidate_docs if not self._is_tariff_doc(d)]
+                        tariff_docs = self._build_tariff_documents_from_catalog(
+                            next_groups, next_footnote
+                        )
+                        candidate_docs = tariff_docs + non_tariff
 
-            self.kb_source = source
-            self.last_synced_at = datetime.now(timezone.utc).isoformat()
+                    index_by_id = {d["id"]: idx for idx, d in enumerate(candidate_docs)}
+                    for doc in incoming_docs:
+                        doc_id = doc["id"]
+                        if doc_id in index_by_id:
+                            candidate_docs[index_by_id[doc_id]] = doc
+                        else:
+                            index_by_id[doc_id] = len(candidate_docs)
+                            candidate_docs.append(doc)
+            elif catalog is not None:
+                non_tariff = [d for d in current_docs if not self._is_tariff_doc(d)]
+                tariff_docs = self._build_tariff_documents_from_catalog(
+                    next_groups, next_footnote
+                )
+                candidate_docs = tariff_docs + non_tariff
+            else:
+                candidate_docs = list(current_docs)
 
-            return {
-                "status": "success",
-                "source": self.kb_source,
-                "embedding_backend": self.embedding_backend,
-                "doc_model": self.doc_model,
-                "query_model": self.query_model,
-                "indexed_documents": len(self.documents),
-                "catalog_items": len(self.catalog_by_id),
-                "cache_hits": cache_hits,
-                "api_embedded": api_embedded,
-                "synced_at": self.last_synced_at,
-            }
+            if delete_document_ids:
+                delete_set: Set[str] = set(delete_document_ids)
+                candidate_docs = [d for d in candidate_docs if d["id"] not in delete_set]
+
+            if not candidate_docs:
+                raise ValueError("Sinkronisasi tidak boleh menyisakan 0 dokumen KB.")
+
+            cache_hits = 0
+            api_embedded = 0
+            if docs_changed:
+                new_vectorizer, new_doc_matrix, new_lexical_index = self._build_lexical_index(
+                    candidate_docs
+                )
+                (
+                    new_semantic_matrix,
+                    new_semantic_index,
+                    new_backend,
+                    cache_hits,
+                    api_embedded,
+                    active_cache_keys,
+                    new_cache_entries,
+                ) = self._build_semantic_index(candidate_docs)
+
+            synced_at = datetime.now(timezone.utc).isoformat()
+
+            with self._lock:
+                self.footnote = next_footnote
+                self.catalog_groups = next_groups
+                self.catalog_by_id = next_lookup
+                self.kb_source = source
+                self.last_synced_at = synced_at
+
+                if docs_changed:
+                    self.documents = candidate_docs
+                    self.vectorizer = new_vectorizer
+                    self.doc_matrix = new_doc_matrix
+                    self.lexical_index = new_lexical_index
+                    self.semantic_matrix = new_semantic_matrix
+                    self.semantic_index = new_semantic_index
+                    self.embedding_backend = new_backend
+                    self.last_cache_hits = cache_hits
+                    self.last_api_embedded = api_embedded
+                    self._query_embedding_cache.clear()
+                    if new_cache_entries:
+                        self._doc_embedding_cache = new_cache_entries
+                    elif active_cache_keys:
+                        active_key_set = set(active_cache_keys)
+                        self._doc_embedding_cache = {
+                            k: v
+                            for k, v in self._doc_embedding_cache.items()
+                            if k in active_key_set
+                        }
+                    else:
+                        self._doc_embedding_cache.clear()
+                else:
+                    self.last_cache_hits = 0
+                    self.last_api_embedded = 0
+
+                return {
+                    "status": "success",
+                    "source": self.kb_source,
+                    "embedding_backend": self.embedding_backend,
+                    "doc_model": self.doc_model,
+                    "query_model": self.query_model,
+                    "indexed_documents": len(self.documents),
+                    "catalog_items": len(self.catalog_by_id),
+                    "cache_hits": cache_hits,
+                    "api_embedded": api_embedded,
+                    "synced_at": self.last_synced_at,
+                }
 
     def get_status(self) -> Dict:
         with self._lock:
@@ -348,65 +556,55 @@ class RAGService:
                 "last_synced_at": self.last_synced_at,
             }
 
-    def _compute_lexical_scores(self, query: str) -> np.ndarray:
-        n_docs = len(self.documents)
-        if n_docs == 0 or self.vectorizer is None or self.doc_matrix is None:
+    @staticmethod
+    def _compute_lexical_scores_from_snapshot(
+        query: str,
+        docs: List[Dict],
+        vectorizer: Optional[FeatureUnion],
+        doc_matrix: Optional[np.ndarray],
+        lexical_index,
+    ) -> np.ndarray:
+        n_docs = len(docs)
+        if n_docs == 0 or vectorizer is None or doc_matrix is None:
             return np.zeros(n_docs, dtype=np.float32)
 
         normalized_query = preprocessor.preprocess(query)
         if not normalized_query:
             return np.zeros(n_docs, dtype=np.float32)
 
-        q_raw = self.vectorizer.transform([normalized_query])
+        q_raw = vectorizer.transform([normalized_query])
         q_vec = normalize(q_raw, norm="l2", axis=1).toarray().astype(np.float32)
 
-        if self.lexical_index is not None:
-            scores_arr, indices_arr = self.lexical_index.search(q_vec, n_docs)
+        if lexical_index is not None:
+            scores_arr, indices_arr = lexical_index.search(q_vec, n_docs)
             lex_scores = np.zeros(n_docs, dtype=np.float32)
             for idx, score in zip(indices_arr[0].tolist(), scores_arr[0].tolist()):
                 if 0 <= idx < n_docs:
                     lex_scores[idx] = float(score)
             return lex_scores
 
-        return np.dot(self.doc_matrix, q_vec[0]).astype(np.float32)
+        return np.dot(doc_matrix, q_vec[0]).astype(np.float32)
 
-    def _compute_semantic_scores(self, query: str) -> Optional[np.ndarray]:
-        n_docs = len(self.documents)
-        if n_docs == 0 or self.semantic_matrix is None or not self._voyage_enabled():
+    @staticmethod
+    def _compute_semantic_scores_from_snapshot(
+        q_vec: np.ndarray,
+        docs: List[Dict],
+        semantic_matrix: Optional[np.ndarray],
+        semantic_index,
+    ) -> Optional[np.ndarray]:
+        n_docs = len(docs)
+        if n_docs == 0 or semantic_matrix is None:
             return None
 
-        clean_query = query.strip()
-        cache_key = f"{self.query_model}:{clean_query.lower()}"
+        if semantic_index is not None:
+            scores_arr, indices_arr = semantic_index.search(q_vec, n_docs)
+            sem_scores = np.zeros(n_docs, dtype=np.float32)
+            for idx, score in zip(indices_arr[0].tolist(), scores_arr[0].tolist()):
+                if 0 <= idx < n_docs:
+                    sem_scores[idx] = float(score)
+            return sem_scores
 
-        try:
-            q_vec = self._query_embedding_cache.get(cache_key)
-            if q_vec is not None:
-                self._query_embedding_cache.move_to_end(cache_key)
-                self.query_cache_hits += 1
-            else:
-                q_vec = self._embed_voyage(
-                    [clean_query],
-                    model=self.query_model,
-                    input_type="query",
-                )
-                self._query_embedding_cache[cache_key] = q_vec
-                if len(self._query_embedding_cache) > self._query_cache_max_size:
-                    self._query_embedding_cache.popitem(last=False)
-
-            if self.semantic_index is not None:
-                scores_arr, indices_arr = self.semantic_index.search(q_vec, n_docs)
-                sem_scores = np.zeros(n_docs, dtype=np.float32)
-                for idx, score in zip(indices_arr[0].tolist(), scores_arr[0].tolist()):
-                    if 0 <= idx < n_docs:
-                        sem_scores[idx] = float(score)
-                return sem_scores
-            return np.dot(self.semantic_matrix, q_vec[0]).astype(np.float32)
-        except Exception as err:
-            print(
-                f"[RAGService Warning] Embedding query Voyage AI gagal ({err}). "
-                "Menggunakan skor leksikal TF-IDF."
-            )
-            return None
+        return np.dot(semantic_matrix, q_vec[0]).astype(np.float32)
 
     def retrieve(
         self,
@@ -414,44 +612,102 @@ class RAGService:
         top_k: int = 3,
         min_score: Optional[float] = None,
     ) -> List[RetrievedChunk]:
+        if not query or not query.strip():
+            return []
+
+        clean_query = query.strip()
+
         with self._lock:
-            if not self.documents or not query or not query.strip():
+            docs = list(self.documents)
+            if not docs:
                 return []
 
-            lex_scores = self._compute_lexical_scores(query)
-            sem_scores = self._compute_semantic_scores(query)
+            vectorizer = self.vectorizer
+            doc_matrix = self.doc_matrix
+            lexical_index = self.lexical_index
+            semantic_matrix = self.semantic_matrix
+            semantic_index = self.semantic_index
+            semantic_weight = self.semantic_weight
+            query_model = self.query_model
+            voyage_active = self._voyage_enabled() and semantic_matrix is not None
 
-            if sem_scores is not None:
-                w = self.semantic_weight
-                final_scores = (
-                    w * np.maximum(sem_scores, 0.0)
-                    + (1.0 - w) * np.maximum(lex_scores, 0.0)
+            cache_key = f"{query_model}:{clean_query.lower()}"
+            q_vec: Optional[np.ndarray] = None
+            if voyage_active:
+                q_vec = self._query_embedding_cache.get(cache_key)
+                if q_vec is not None:
+                    self._query_embedding_cache.move_to_end(cache_key)
+                    self.query_cache_hits += 1
+
+        if voyage_active and q_vec is None:
+            try:
+                # Panggilan jaringan Voyage AI dilakukan di luar self._lock
+                q_vec = self._embed_voyage(
+                    [clean_query],
+                    model=query_model,
+                    input_type="query",
                 )
-                effective_min_score = 0.15 if min_score is None else min_score
-            else:
-                final_scores = lex_scores
-                effective_min_score = 0.08 if min_score is None else min_score
-
-            k = min(max(top_k, 1), len(self.documents))
-            top_indices = np.argsort(final_scores)[::-1][:k]
-
-            results: List[RetrievedChunk] = []
-            for idx in top_indices.tolist():
-                score = float(final_scores[idx])
-                if score < effective_min_score:
-                    continue
-                doc = self.documents[idx]
-                results.append(
-                    RetrievedChunk(
-                        doc_id=doc["id"],
-                        category=doc.get("category", "umum"),
-                        title=doc.get("title", ""),
-                        content=doc.get("content", ""),
-                        score=round(score, 4),
-                        catalog_ids=list(doc.get("catalog_ids", [])),
-                    )
+                with self._lock:
+                    self._query_embedding_cache[cache_key] = q_vec
+                    self._query_embedding_cache.move_to_end(cache_key)
+                    if len(self._query_embedding_cache) > self._query_cache_max_size:
+                        self._query_embedding_cache.popitem(last=False)
+            except Exception as err:
+                print(
+                    f"[RAGService Warning] Embedding query Voyage AI gagal ({err}). "
+                    "Menggunakan skor leksikal TF-IDF."
                 )
-            return results
+                q_vec = None
+
+        lex_scores = self._compute_lexical_scores_from_snapshot(
+            query=clean_query,
+            docs=docs,
+            vectorizer=vectorizer,
+            doc_matrix=doc_matrix,
+            lexical_index=lexical_index,
+        )
+        sem_scores = (
+            self._compute_semantic_scores_from_snapshot(
+                q_vec=q_vec,
+                docs=docs,
+                semantic_matrix=semantic_matrix,
+                semantic_index=semantic_index,
+            )
+            if q_vec is not None
+            else None
+        )
+
+        if sem_scores is not None:
+            w = semantic_weight
+            final_scores = (
+                w * np.maximum(sem_scores, 0.0)
+                + (1.0 - w) * np.maximum(lex_scores, 0.0)
+            )
+            effective_min_score = 0.15 if min_score is None else min_score
+        else:
+            final_scores = lex_scores
+            effective_min_score = 0.08 if min_score is None else min_score
+
+        k = min(max(top_k, 1), len(docs))
+        top_indices = np.argsort(final_scores)[::-1][:k]
+
+        results: List[RetrievedChunk] = []
+        for idx in top_indices.tolist():
+            score = float(final_scores[idx])
+            if score < effective_min_score:
+                continue
+            doc = docs[idx]
+            results.append(
+                RetrievedChunk(
+                    doc_id=doc["id"],
+                    category=doc.get("category", "umum"),
+                    title=doc.get("title", ""),
+                    content=doc.get("content", ""),
+                    score=round(score, 4),
+                    catalog_ids=list(doc.get("catalog_ids", [])),
+                )
+            )
+        return results
 
     def list_catalog_summary(self) -> str:
         with self._lock:

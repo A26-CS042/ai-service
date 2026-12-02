@@ -28,8 +28,50 @@ DEFAULT_QUICK_REPLIES = [
     "Berapa daftar harganya?",
     "Saya mau pesan pick-up",
     "Lacak status cucian saya",
-    "Saya mau lapor keluhan",
+    "Ada keluhan soal cucian saya",
 ]
+
+_GREETING_TOKENS = (
+    "halo",
+    "hai",
+    "hi",
+    "hello",
+    "p",
+    "pagi",
+    "siang",
+    "sore",
+    "malam",
+    "assalamualaikum",
+    "makasih",
+    "terima kasih",
+    "thanks",
+    "permisi",
+)
+_ORDER_CUES = (
+    "pesan",
+    "order",
+    "jemput",
+    "pick-up",
+    "pickup",
+    "ngelaundry",
+    "ambil",
+    "antar",
+)
+_COMPLAINT_CUES = (
+    "keluhan",
+    "komplain",
+    "luntur",
+    "rusak",
+    "robek",
+    "hilang",
+    "ketuker",
+    "tertukar",
+    "bau",
+    "lembab",
+    "kecewa",
+    "telat",
+    "kurang bersih",
+)
 
 OOD_REFUSAL_TEXT = (
     "Maaf Kak, saya adalah asisten virtual khusus layanan JB Laundry (Duren Sawit). "
@@ -151,7 +193,12 @@ class ChatbotService:
             return "Asisten JB Laundry · sapaan otomatis"
         if "KELUHAN" in resolved_intents and len(resolved_intents) == 1:
             return "Keluhan · diteruskan ke pemilik"
-        if "PEMESANAN" in resolved_intents and "TANYA_TARIF" not in resolved_intents and "INFO_FAQ" not in resolved_intents:
+        if (
+            "PEMESANAN" in resolved_intents
+            and "KELUHAN" not in resolved_intents
+            and "TANYA_TARIF" not in resolved_intents
+            and "INFO_FAQ" not in resolved_intents
+        ):
             return "Pemesanan · dijawab otomatis"
         if "TANYA_STATUS" in resolved_intents and len(resolved_intents) == 1:
             return "Lacak cucian · cek status nota"
@@ -193,7 +240,14 @@ class ChatbotService:
 
             lower_clean = clean.lower()
             if has_pickup_card and any(
-                dup in lower_clean for dup in ("form pick-up", "form pickup", "buka form")
+                dup in lower_clean
+                for dup in (
+                    "form pick-up",
+                    "form pickup",
+                    "buka form",
+                    "pesan pick-up",
+                    "pesan pickup",
+                )
             ):
                 continue
 
@@ -227,6 +281,11 @@ class ChatbotService:
             "Baik Kak, ada yang bisa saya bantu terkait layanan JB Laundry?"
         )
         resolved = list(dict.fromkeys(decision.resolved_intents)) or ["OUT_OF_DOMAIN"]
+        if "OUT_OF_DOMAIN" in resolved and len(resolved) > 1:
+            business_intents = [
+                intent for intent in resolved if intent not in ("OUT_OF_DOMAIN", "SAPAAN")
+            ]
+            resolved = business_intents if business_intents else ["OUT_OF_DOMAIN"]
 
         # Guardrail keras: OOD tidak boleh mengembalikan UI block atau server action
         if resolved == ["OUT_OF_DOMAIN"]:
@@ -266,7 +325,8 @@ class ChatbotService:
             )
 
         if decision.trigger_complaint_escalation:
-            summary = (decision.complaint_summary or clean_text).strip()
+            raw_summary = decision.complaint_summary or clean_text
+            summary = (strip_emojis(raw_summary) or clean_text).strip()
             blocks.append(
                 ComplaintCardBlock(
                     order_id=decision.complaint_order_id,
@@ -290,6 +350,16 @@ class ChatbotService:
 
         has_price_table = any(b.type == "price_table" for b in blocks)
         has_pickup_card = any(b.type == "action_card" for b in blocks)
+        if (
+            decision.show_price_table_service_ids
+            and not has_price_table
+            and not blocks
+            and clean_text.rstrip().endswith(":")
+        ):
+            clean_text = (
+                f"{clean_text.rstrip()} Layanan tersebut belum tercantum di katalog standar kami, "
+                "silakan konfirmasi langsung ke admin atau pemilik JB Laundry ya, Kak."
+            )
         source_label = self._derive_source_label(resolved, has_price_table)
         quick_replies = self._sanitize_quick_replies(
             decision.quick_replies,
@@ -300,6 +370,16 @@ class ChatbotService:
 
         return clean_text, resolved, blocks, server_action, source_label, quick_replies
 
+    @staticmethod
+    def _is_greeting_or_closing(text: str) -> bool:
+        tokens = re.findall(r"[a-z]+", text.lower())
+        if not tokens:
+            return True
+        if len(tokens) <= 5 and any(tok in _GREETING_TOKENS for tok in tokens):
+            return True
+        lower = text.lower()
+        return "terima kasih" in lower and len(tokens) <= 6
+
     def _build_offline_fallback(
         self,
         latest_user_text: str,
@@ -307,11 +387,60 @@ class ChatbotService:
         retrieved_chunks: List[RetrievedChunk],
     ) -> Tuple[str, List[str], List[UIBlock], Optional[ServerAction], str, List[str]]:
         top = uncertainty.top_intent
+        lower_text = latest_user_text.lower()
         blocks: List[UIBlock] = []
         server_action: Optional[ServerAction] = None
 
+        operational_chunk = next(
+            (c for c in retrieved_chunks if c.category == "operasional" and c.score >= 0.18),
+            None,
+        )
+        tariff_chunk = next(
+            (c for c in retrieved_chunks if c.category == "tarif" or c.catalog_ids),
+            None,
+        )
+
+        if uncertainty.zone == RoutingZone.UNCERTAIN_ESCALATE:
+            if top == IntentEnum.OUT_OF_DOMAIN:
+                if self._is_greeting_or_closing(latest_user_text):
+                    return (
+                        "Halo Kak! Selamat datang di Asisten JB Laundry. Saya bisa bantu cek daftar harga, pesan pick-up, lacak cucian, atau lapor keluhan.",
+                        ["SAPAAN"],
+                        [],
+                        None,
+                        "Asisten JB Laundry · mode offline",
+                        list(DEFAULT_QUICK_REPLIES),
+                    )
+                if operational_chunk is not None:
+                    return (
+                        operational_chunk.content,
+                        ["INFO_FAQ"],
+                        [],
+                        None,
+                        "Info layanan · mode offline dari FAQ",
+                        list(DEFAULT_QUICK_REPLIES),
+                    )
+                return (
+                    OOD_REFUSAL_TEXT,
+                    ["OUT_OF_DOMAIN"],
+                    [],
+                    None,
+                    "Guardrail · di luar topik layanan",
+                    list(DEFAULT_QUICK_REPLIES),
+                )
+
+            if top != IntentEnum.TANYA_TARIF and operational_chunk is not None:
+                return (
+                    operational_chunk.content,
+                    ["INFO_FAQ"],
+                    [],
+                    None,
+                    "Info layanan · mode offline dari FAQ",
+                    list(DEFAULT_QUICK_REPLIES),
+                )
+
         if top == IntentEnum.TANYA_TARIF and retrieved_chunks:
-            chunk = retrieved_chunks[0]
+            chunk = tariff_chunk or retrieved_chunks[0]
             price_block = self.rag_svc.build_price_table_block(chunk.catalog_ids, [])
             if price_block is not None:
                 blocks.append(price_block)
@@ -321,61 +450,73 @@ class ChatbotService:
                 blocks,
                 None,
                 "Info layanan · mode offline dari daftar harga",
-                DEFAULT_QUICK_REPLIES,
-            )
-
-        if top == IntentEnum.PEMESANAN:
-            entities = regex_order_extraction_fallback(latest_user_text)
-            prefill = ActionCardPrefill(
-                customer_name=None
-                if "Verifikasi" in (entities.customer_name or "")
-                else entities.customer_name,
-                pickup_address=entities.pickup_address,
-                clothing_type=entities.clothing_type,
-                laundry_type=entities.laundry_type,
-                additional_service=entities.additional_service,
-                estimated_weight_kg=entities.estimated_weight_kg,
-            )
-            blocks.append(
-                ActionCardBlock(
-                    variant="pickup_form",
-                    title="Isi Form Pick-Up & Checklist Cucian",
-                    description="Biar jumlah baju & jenis totebag tercatat rapi sebelum dijemput.",
-                    cta_label="Buka Form Pick-Up",
-                    action="OPEN_PICKUP_FORM",
-                    prefill=prefill,
-                )
-            )
-            return (
-                "Siap, Kak. Supaya kasir bisa langsung jemput dan timbang, silakan isi Form Pick-Up berikut ya.",
-                ["PEMESANAN"],
-                blocks,
-                None,
-                "Pemesanan · mode offline",
-                DEFAULT_QUICK_REPLIES,
+                list(DEFAULT_QUICK_REPLIES),
             )
 
         if top == IntentEnum.KELUHAN:
-            match = _ORDER_ID_PATTERN.search(latest_user_text)
-            order_id = match.group(0).upper().replace(" ", "-") if match else None
-            blocks.append(
-                ComplaintCardBlock(
-                    order_id=order_id,
+            has_complaint_cue = uncertainty.confidence >= 0.55 or any(
+                cue in lower_text for cue in _COMPLAINT_CUES
+            )
+            if has_complaint_cue:
+                match = _ORDER_ID_PATTERN.search(latest_user_text)
+                order_id = match.group(0).upper().replace(" ", "-") if match else None
+                blocks.append(
+                    ComplaintCardBlock(
+                        order_id=order_id,
+                    )
                 )
+                server_action = ServerAction(
+                    type="CREATE_COMPLAINT",
+                    order_id=order_id,
+                    complaint_summary=latest_user_text,
+                )
+                return (
+                    "Mohon maaf atas ketidaknyamanannya, Kak. Keluhan ini kami catat dan teruskan ke pemilik JB Laundry.",
+                    ["KELUHAN"],
+                    blocks,
+                    server_action,
+                    "Keluhan · diteruskan ke pemilik (mode offline)",
+                    list(DEFAULT_QUICK_REPLIES),
+                )
+
+        if top == IntentEnum.PEMESANAN:
+            has_order_cue = uncertainty.confidence >= 0.55 or any(
+                cue in lower_text for cue in _ORDER_CUES
             )
-            server_action = ServerAction(
-                type="CREATE_COMPLAINT",
-                order_id=order_id,
-                complaint_summary=latest_user_text,
-            )
-            return (
-                "Mohon maaf atas ketidaknyamanannya, Kak. Keluhan ini kami catat dan teruskan ke pemilik JB Laundry.",
-                ["KELUHAN"],
-                blocks,
-                server_action,
-                "Keluhan · diteruskan ke pemilik (mode offline)",
-                DEFAULT_QUICK_REPLIES,
-            )
+            if has_order_cue:
+                entities = regex_order_extraction_fallback(latest_user_text)
+                prefill = ActionCardPrefill(
+                    customer_name=None
+                    if "Verifikasi" in (entities.customer_name or "")
+                    else entities.customer_name,
+                    pickup_address=entities.pickup_address,
+                    clothing_type=entities.clothing_type,
+                    laundry_type=entities.laundry_type,
+                    additional_service=entities.additional_service,
+                    estimated_weight_kg=entities.estimated_weight_kg,
+                )
+                blocks.append(
+                    ActionCardBlock(
+                        variant="pickup_form",
+                        title="Isi Form Pick-Up & Checklist Cucian",
+                        description="Biar jumlah baju & jenis totebag tercatat rapi sebelum dijemput.",
+                        cta_label="Buka Form Pick-Up",
+                        action="OPEN_PICKUP_FORM",
+                        prefill=prefill,
+                    )
+                )
+                return (
+                    "Siap, Kak. Supaya kasir bisa langsung jemput dan timbang, silakan isi Form Pick-Up berikut ya.",
+                    ["PEMESANAN"],
+                    blocks,
+                    None,
+                    "Pemesanan · mode offline",
+                    [
+                        "Berapa daftar harganya?",
+                        "Bisa bayar pakai QRIS?",
+                        "Buka sampai jam berapa?",
+                    ],
+                )
 
         if top == IntentEnum.TANYA_STATUS:
             match = _ORDER_ID_PATTERN.search(latest_user_text)
@@ -391,7 +532,17 @@ class ChatbotService:
                 blocks,
                 server_action,
                 "Lacak cucian · mode offline",
-                DEFAULT_QUICK_REPLIES,
+                list(DEFAULT_QUICK_REPLIES),
+            )
+
+        if operational_chunk is not None:
+            return (
+                operational_chunk.content,
+                ["INFO_FAQ"],
+                [],
+                None,
+                "Info layanan · mode offline dari FAQ",
+                list(DEFAULT_QUICK_REPLIES),
             )
 
         return (
@@ -400,7 +551,7 @@ class ChatbotService:
             blocks,
             None,
             "Asisten JB Laundry · mode offline",
-            DEFAULT_QUICK_REPLIES,
+            list(DEFAULT_QUICK_REPLIES),
         )
 
     def handle_chat(
@@ -415,6 +566,25 @@ class ChatbotService:
 
         # 1. Tier-1: Uncertainty-Aware Local Intent Classification (UDRIL)
         uncertainty = self.intent_svc.predict_with_uncertainty(latest_user_text)
+
+        # Pada percakapan multi-turn dengan balasan singkat (mis. nama/alamat/nomor nota),
+        # hindari fast-reject Zone 1 agar LLM tetap dapat membaca konteks turn sebelumnya.
+        if (
+            uncertainty.zone == RoutingZone.FAST_REJECT_OOD
+            and history
+            and len(latest_user_text.split()) <= 5
+        ):
+            uncertainty = IntentUncertaintyResult(
+                top_intent=uncertainty.top_intent,
+                confidence=uncertainty.confidence,
+                second_intent=uncertainty.second_intent,
+                second_confidence=uncertainty.second_confidence,
+                margin=uncertainty.margin,
+                normalized_entropy=uncertainty.normalized_entropy,
+                probabilities=uncertainty.probabilities,
+                zone=RoutingZone.UNCERTAIN_ESCALATE,
+                is_fallback=uncertainty.is_fallback,
+            )
 
         # Zona 1: Yakin Out-of-Domain -> Fast-Reject Guardrail (0 token LLM)
         if uncertainty.zone == RoutingZone.FAST_REJECT_OOD:
@@ -435,10 +605,11 @@ class ChatbotService:
                         source_label="Guardrail · di luar topik layanan",
                         rag_used=False,
                         retrieved_doc_ids=[],
+                        kb_source=self.rag_svc.kb_source,
                         is_fallback=uncertainty.is_fallback,
                         processing_time_ms=duration_ms,
                     ),
-                    quick_replies=DEFAULT_QUICK_REPLIES,
+                    quick_replies=list(DEFAULT_QUICK_REPLIES),
                 ),
                 server_action=None,
             )
@@ -502,6 +673,7 @@ class ChatbotService:
                     source_label=source_label,
                     rag_used=should_retrieve and len(retrieved_chunks) > 0,
                     retrieved_doc_ids=[c.doc_id for c in retrieved_chunks],
+                    kb_source=self.rag_svc.kb_source,
                     is_fallback=uncertainty.is_fallback or is_llm_fallback,
                     processing_time_ms=duration_ms,
                 ),

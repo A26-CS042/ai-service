@@ -16,7 +16,7 @@ router = APIRouter()
         "dan mengembalikan balasan teks beserta Server-Driven UI blocks dan server_action."
     ),
 )
-async def chat_endpoint(payload: ChatRequest) -> ChatResponse:
+def chat_endpoint(payload: ChatRequest) -> ChatResponse:
     last_msg = payload.messages[-1]
     if last_msg.role != "user":
         raise HTTPException(

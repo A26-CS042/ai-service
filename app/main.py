@@ -1,8 +1,19 @@
+from contextlib import asynccontextmanager
 from datetime import datetime
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.services.rag_service import rag_service
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        yield
+    finally:
+        rag_service.close()
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -15,6 +26,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    lifespan=lifespan,
 )
 
 # Konfigurasi Middleware CORS

@@ -37,7 +37,6 @@ try:
             os.getenv("RAG_HYBRID_SEMANTIC_WEIGHT", "0.75")
         )
         RAG_SYNC_SECRET: str = os.getenv("RAG_SYNC_SECRET", "")
-        EXPRESS_KB_SYNC_URL: str = os.getenv("EXPRESS_KB_SYNC_URL", "")
 
         CHURN_MODEL_PATH: str = os.getenv(
             "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
@@ -85,7 +84,6 @@ except ImportError:
                 os.getenv("RAG_HYBRID_SEMANTIC_WEIGHT", "0.75")
             )
             self.RAG_SYNC_SECRET = os.getenv("RAG_SYNC_SECRET", "")
-            self.EXPRESS_KB_SYNC_URL = os.getenv("EXPRESS_KB_SYNC_URL", "")
             self.CHURN_MODEL_PATH = os.getenv(
                 "CHURN_MODEL_PATH", "app/models/weights/churn_model.joblib"
             )

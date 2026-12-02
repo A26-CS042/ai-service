@@ -110,7 +110,12 @@ class IntentClassifierService:
                 second_intent = IntentEnum(second_label)
 
                 # Ambang terkalibrasi empiris pada intent_model.joblib
-                if top_intent == IntentEnum.OUT_OF_DOMAIN and p1 >= 0.60 and margin >= 0.40:
+                if (
+                    top_intent == IntentEnum.OUT_OF_DOMAIN
+                    and p1 >= 0.70
+                    and margin >= 0.50
+                    and normalized_entropy <= 0.63
+                ):
                     zone = RoutingZone.FAST_REJECT_OOD
                 elif (
                     top_intent != IntentEnum.OUT_OF_DOMAIN
