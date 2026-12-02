@@ -1,62 +1,202 @@
 # Panduan Integrasi Chatbot Multi-Turn & Dynamic RAG Sync (Tim FS)
 
-Dokumen ini menjelaskan cara menghubungkan **Express Backend Gateway** dan **Frontend Website (`jb-laundry-pos`)** ke microservice AI (`ai-service`) untuk fitur:
+Dokumen ini merupakan referensi lengkap bagi tim Full-Stack (**Express Backend Gateway** + **PostgreSQL** + **React Frontend `jb-laundry-pos`**) untuk mengintegrasikan microservice AI (`ai-service`) pada fitur:
 1. **Chatbot Pelanggan Multi-Turn** (`POST /api/v1/chat`)
-2. **Sinkronisasi Harga Katalog & Knowledge Base Dinamis** (`POST /api/v1/rag/sync`)
+2. **Sinkronisasi Katalog Harga & Knowledge Base Dinamis** (`POST /api/v1/rag/sync`)
 3. **Pemantauan Status Indeks RAG** (`GET /api/v1/rag/status`)
 
-> **Arsitektur Backend Gateway:** Browser/Frontend **tidak boleh** memanggil `ai-service` secara langsung. Seluruh request dari React harus melewati Express Backend terlebih dahulu agar `RAG_SYNC_SECRET` tetap aman dan Express dapat mengeksekusi `server_action` terhadap PostgreSQL.
+> **Aturan Arsitektur Backend Gateway:** Browser/Frontend **tidak boleh** mengakses `ai-service` secara langsung. Seluruh request dari React wajib melewati Express Backend agar `RAG_SYNC_SECRET` aman di sisi server, Express dapat mengeksekusi `server_action` terhadap PostgreSQL, dan Express dapat menangani *self-healing* sinkronisasi saat instance Render baru bangun dari *sleep*.
 
 ---
 
-## 1. Daftar Endpoint & Alias Rute
+## Daftar Isi
+1. [Ringkasan Endpoint & Alias Rute](#1-ringkasan-endpoint--alias-rute)
+2. [API Reference: `POST /api/v1/chat`](#2-api-reference-post-apiv1chat)
+3. [API Reference: `POST /api/v1/rag/sync`](#3-api-reference-post-apiv1ragsync)
+4. [API Reference: `GET /api/v1/rag/status`](#4-api-reference-get-apiv1ragstatus)
+5. [Cara Kerja Pembuatan & Pembaruan Embedding (`RAGService`)](#5-cara-kerja-pembuatan--pembaruan-embedding-ragservice)
+6. [Contoh Implementasi di Express (Debounced Sync + Self-Healing)](#6-contoh-implementasi-di-express-debounced-sync--self-healing)
+7. [Referensi HTTP Status Code & Error Handling](#7-referensi-http-status-code--error-handling)
 
-| Endpoint Standar | Alias Kompatibilitas Express | Method | Fungsi |
+---
+
+## 1. Ringkasan Endpoint & Alias Rute
+
+Seluruh endpoint utama tersedia di prefix `/api/v1` dan juga dipasang pada alias `/api/v1/ai/...`, `/api/...`, serta `/api/ai/...` untuk kompatibilitas integrasi Express.
+
+| Endpoint Standar | Alias Kompatibilitas Express | Method | Auth Header | Fungsi |
+|---|---|---|---|---|
+| `/api/v1/chat` | `/api/v1/ai/chat`, `/api/chat`, `/api/ai/chat` | `POST` | Tidak ada (Gateway-only) | Inferensi chatbot multi-turn (UDRIL + FAISS RAG + UI blocks + `server_action`) |
+| `/api/v1/rag/sync` | `/api/v1/ai/rag/sync`, `/api/rag/sync`, `/api/ai/rag/sync` | `POST` | `X-Internal-Secret` | Sinkronisasi katalog harga dan/atau dokumen FAQ dari PostgreSQL ke AI Service |
+| `/api/v1/rag/status` | `/api/v1/ai/rag/status`, `/api/rag/status`, `/api/ai/rag/status` | `GET` | Tidak ada (Gateway-only) | Cek sumber KB aktif (`local_json` vs `postgres_express`), jumlah dokumen, dan backend embedding |
+
+---
+
+## 2. API Reference: `POST /api/v1/chat`
+
+Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive Hybrid FAISS RAG** + **LLM Structured Output** terhadap riwayat percakapan `messages[]`.
+
+### A. Request Headers
+
+| Header | Tipe | Wajib | Nilai | Keterangan |
+|---|---|---|---|---|
+| `Content-Type` | `string` | Ya | `application/json` | Format body JSON |
+
+### B. Request Body (`ChatRequest`)
+
+| Field | Tipe | Wajib | Batasan / Validasi | Default | Keterangan |
+|---|---|---|---|---|---|
+| `session_id` | `string \| null` | Tidak | `max_length: 128` | `null` | ID sesi percakapan (UUID dari Express/Frontend) untuk pelacakan konteks |
+| `messages` | `ChatMessageInput[]` | Ya | `min_length: 1`, `max_length: 50` | - | Riwayat percakapan berurutan dari terlama ke terbaru. Backend mengambil maksimal 8 pesan terakhir sebagai *context window* |
+| `messages[].role` | `string` | Ya | `"user"` \| `"assistant"` | - | Peran pengirim pesan. **Pesan terakhir wajib `"user"`** (selain itu -> HTTP `400`) |
+| `messages[].content` | `string` | Ya | `min_length: 1`, `max_length: 4000` | - | Isi pesan. **Pesan terakhir tidak boleh kosong/spasi saja** (selain itu -> HTTP `400`) |
+
+### C. Response Body (`200 OK` — `ChatResponse`)
+
+#### Root Fields
+
+| Field | Tipe | Nullable | Keterangan |
 |---|---|---|---|
-| `/api/v1/chat` | `/api/v1/ai/chat`, `/api/chat`, `/api/ai/chat` | `POST` | Inferensi chatbot multi-turn (UDRIL + FAISS RAG + UI blocks + `server_action`) |
-| `/api/v1/rag/sync` | `/api/v1/ai/rag/sync`, `/api/rag/sync`, `/api/ai/rag/sync` | `POST` | Sinkronisasi katalog harga dan/atau dokumen FAQ dari PostgreSQL ke AI Service |
-| `/api/v1/rag/status` | `/api/v1/ai/rag/status`, `/api/rag/status`, `/api/ai/rag/status` | `GET` | Cek sumber KB aktif (`local_json` vs `postgres_express`), jumlah dokumen, dan backend embedding |
+| `status` | `string` | Tidak | Selalu `"success"` jika inferensi berhasil |
+| `session_id` | `string \| null` | Ya | Echo `session_id` dari request |
+| `message` | `ChatAssistantMessage` | Tidak | Objek balasan asisten beserta UI blocks, metadata, dan quick replies |
+| `server_action` | `ServerAction \| null` | Ya | Aksi backend yang harus dieksekusi Express terhadap PostgreSQL sebelum membalas ke frontend |
 
----
+#### Object `message` (`ChatAssistantMessage`)
 
-## 2. Chatbot Multi-Turn (`POST /api/v1/chat`)
+| Field | Tipe | Default / Nilai | Keterangan |
+|---|---|---|---|
+| `role` | `string` | `"assistant"` | Selalu `"assistant"` |
+| `text` | `string` | - | Teks balasan dalam Bahasa Indonesia, dijamin **bebas emoji** (`strip_emojis`) |
+| `blocks` | `UIBlock[]` | `[]` | Daftar komponen Server-Driven UI untuk dirender di widget chat (bisa 0, 1, atau lebih untuk multi-intent) |
+| `meta` | `ChatResponseMeta` | - | Metadata routing, RAG, sumber KB aktif, dan latensi |
+| `quick_replies` | `string[]` | `[]` | 0–4 tombol balasan cepat dari sudut pandang user (sudah disaring dari placeholder & duplikasi CTA) |
 
-### A. Request Payload
+#### Varian `message.blocks[]` (Discriminated Union by `type`)
 
+1. **`price_table` (`PriceTableBlock`)** — Kartu tabel tarif resmi katalog:
+
+| Field | Tipe | Default | Keterangan |
+|---|---|---|---|
+| `type` | `string` | `"price_table"` | Diskriminator tipe block |
+| `groups` | `PriceTableGroup[]` | - | Kelompok item harga berdasarkan kategori layanan |
+| `groups[].items` | `PriceTableItem[]` | - | Daftar layanan dalam kelompok |
+| `groups[].items[].label` | `string` | - | Nama layanan (mis. `"Reguler"`, `"Bed cover"`) |
+| `groups[].items[].meta` | `string \| null` | `null` | Info estimasi/satuan (mis. `"3 hari"`, `"per pcs"`) |
+| `groups[].items[].price` | `string` | - | Harga terformat dari katalog resmi (mis. `"Rp7.000/kg"`) |
+| `groups[].items[].highlighted` | `boolean` | `false` | `true` jika item menjadi fokus pertanyaan user (frontend beri highlight) |
+| `footnote` | `string` | `"Harga final setelah ditimbang di outlet."` | Catatan kaki di bawah tabel |
+
+2. **`action_card` (`ActionCardBlock`)** — Kartu ajakan buka Form Pick-Up beserta *prefill*:
+
+| Field | Tipe | Default | Keterangan |
+|---|---|---|---|
+| `type` | `string` | `"action_card"` | Diskriminator tipe block |
+| `variant` | `string` | `"pickup_form"` | `"pickup_form"` \| `"whatsapp_handoff"` |
+| `title` | `string` | - | Judul kartu (mis. `"Isi Form Pick-Up & Checklist Cucian"`) |
+| `description` | `string` | - | Penjelasan singkat di bawah judul |
+| `cta_label` | `string` | - | Label tombol CTA (mis. `"Buka Form Pick-Up"`) |
+| `action` | `string` | - | Kode aksi frontend (mis. `"OPEN_PICKUP_FORM"`) |
+| `prefill` | `ActionCardPrefill \| null` | `null` | Data awal form yang diekstrak dari percakapan |
+| `prefill.customer_name` | `string \| null` | `null` | Nama pelanggan jika disebut |
+| `prefill.pickup_address` | `string \| null` | `null` | Alamat penjemputan jika disebut |
+| `prefill.clothing_type` | `string \| null` | `null` | Enum 3D DS: `"BIASA"` \| `"SATUAN"` \| `"BIASA_SATUAN"` |
+| `prefill.laundry_type` | `string \| null` | `null` | Enum 3D DS: `"REGULER"` \| `"EXPRESS"` \| `"KILAT"` \| `"KHUSUS"` |
+| `prefill.additional_service` | `string \| null` | `null` | Enum 3D DS: `"TIDAK_ADA"` \| `"SETRIKA"` \| `"SETRIKA_EXPRESS"` \| `"SETRIKA_KILAT"` \| `"TREATMENT"` \| `"LAINNYA"` |
+| `prefill.estimated_weight_kg` | `number \| null` | `null` | Perkiraan berat kiloan (`>= 0.0`, `0.0` untuk satuan murni) |
+| `prefill.notes` | `string \| null` | `null` | Catatan tambahan pelanggan |
+
+3. **`complaint_card` (`ComplaintCardBlock`)** — Kartu status penerimaan keluhan:
+
+| Field | Tipe | Default | Keterangan |
+|---|---|---|---|
+| `type` | `string` | `"complaint_card"` | Diskriminator tipe block |
+| `title` | `string` | `"Laporan Keluhan Diterima"` | Judul kartu keluhan |
+| `description` | `string` | `"Keluhan Kakak sudah tercatat..."` | Pesan konfirmasi kepada pelanggan |
+| `order_id` | `string \| null` | `null` | Nomor nota terkait keluhan jika disebut (mis. `"JB-112"`) |
+| `status_label` | `string` | `"Diteruskan ke Pemilik Usaha"` | Badge status penanganan |
+| `cta_whatsapp` | `boolean` | `true` | Jika `true`, tampilkan tombol shortcut `wa.me` untuk chat admin/pemilik |
+
+#### Object `message.meta` (`ChatResponseMeta`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `routing_zone` | `string` | `"FAST_REJECT_OOD"` \| `"FAST_PATH_IN_DOMAIN"` \| `"UNCERTAIN_ESCALATE"` |
+| `classifier_top_intent` | `string` | Prediksi teratas model lokal (`PEMESANAN`, `TANYA_STATUS`, `TANYA_TARIF`, `KELUHAN`, `OUT_OF_DOMAIN`) |
+| `classifier_confidence` | `number` | Probabilitas prediksi teratas (`0.0`–`1.0`) |
+| `classifier_margin` | `number` | Selisih probabilitas top-1 dan top-2 (`p1 - p2`) |
+| `classifier_entropy` | `number` | Entropi Shannon ternormalisasi (`0.0`–`1.0`) |
+| `resolved_intents` | `string[]` | Intent final hasil adjudikasi: kombinasi dari `SAPAAN`, `TANYA_TARIF`, `INFO_FAQ`, `PEMESANAN`, `TANYA_STATUS`, `KELUHAN`, atau `OUT_OF_DOMAIN` |
+| `source_label` | `string` | Badge sumber jawaban siap tampil di UI (mis. `"Info layanan · dijawab otomatis dari daftar harga"`) |
+| `rag_used` | `boolean` | `true` jika chunk Knowledge Base diambil untuk turn ini |
+| `retrieved_doc_ids` | `string[]` | Daftar `doc_id` yang di-retrieve oleh FAISS RAG |
+| `kb_source` | `string` | Sumber KB aktif saat ini (mis. `"local_json"` atau `"postgres_express"`). Gunakan untuk mendeteksi *restart* Render! |
+| `is_fallback` | `boolean` | `true` jika model classifier atau LLM sedang memakai jalur *offline fallback* |
+| `processing_time_ms` | `number` | Durasi pemrosesan request di AI Service (ms) |
+
+#### Object `server_action` (`ServerAction | null`)
+
+| Field | Tipe | Wajib saat `server_action != null` | Keterangan |
+|---|---|---|---|
+| `type` | `string` | Ya | `"LOOKUP_ORDER"` \| `"CREATE_COMPLAINT"` |
+| `order_id` | `string \| null` | Tidak | Nomor nota (mis. `"JB-205"`, `"ORD-202611-001"`) |
+| `customer_name` | `string \| null` | Tidak | Nama pelanggan (dipakai pada `LOOKUP_ORDER` jika user mencari berdasarkan nama) |
+| `complaint_summary` | `string \| null` | Tidak | Ringkasan keluhan pelanggan bebas emoji (diisi saat `type === "CREATE_COMPLAINT"`) |
+
+**Tindakan di Express Gateway:**
+- Jika `server_action.type === "LOOKUP_ORDER"` -> query tabel pesanan PostgreSQL by `order_id` / `customer_name`, lalu sisipkan hasilnya ke response Express ke frontend.
+- Jika `server_action.type === "CREATE_COMPLAINT"` -> simpan keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL (`order_id`, `complaint_summary`).
+
+### D. Contoh Request & Response (`POST /api/v1/chat`)
+
+**Request (Multi-Intent: Tanya Tarif + Mau Pesan):**
 ```json
 {
   "session_id": "550e8400-e29b-41d4-a716-446655440000",
   "messages": [
     {
       "role": "user",
-      "content": "Pak, cuci express 24 jam per kilo berapa?"
-    },
-    {
-      "role": "assistant",
-      "content": "Bisa, Kak. Berikut tarif layanan yang Kakak tanyakan:"
-    },
-    {
-      "role": "user",
-      "content": "Oke mau pesan 4 kg, jemput di Jl. Melati No. 4"
+      "content": "Harga cuci bed cover berapa? Sekalian dong jemput kiloan 4 kg di Jl. Melati."
     }
   ]
 }
 ```
 
-**Batas Validasi Input:**
-- `session_id`: opsional, maksimal `128` karakter.
-- `messages`: wajib diisi (`1`–`50` pesan). Pesan terakhir **harus** memiliki `role: "user"` dan `content` tidak kosong (panjang `1`–`4000` karakter per pesan).
-
-### B. Response Payload (`200 OK`)
-
+**Response (`200 OK`):**
 ```json
 {
   "status": "success",
   "session_id": "550e8400-e29b-41d4-a716-446655440000",
   "message": {
     "role": "assistant",
-    "text": "Siap, Kak. Lokasi penjemputan sudah saya siapkan—silakan lengkapi form pick-up di bawah ya.",
+    "text": "Bisa, Kak. Berikut tarif yang Kakak tanyakan dan silakan lengkapi Form Pick-Up di bawah ya.",
     "blocks": [
+      {
+        "type": "price_table",
+        "groups": [
+          {
+            "items": [
+              {
+                "label": "Reguler",
+                "meta": "3 hari",
+                "price": "Rp7.000/kg",
+                "highlighted": false
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Bed cover",
+                "meta": "per pcs",
+                "price": "Rp45.000/pcs",
+                "highlighted": true
+              }
+            ]
+          }
+        ],
+        "footnote": "Harga final setelah ditimbang di outlet."
+      },
       {
         "type": "action_card",
         "variant": "pickup_form",
@@ -66,9 +206,9 @@ Dokumen ini menjelaskan cara menghubungkan **Express Backend Gateway** dan **Fro
         "action": "OPEN_PICKUP_FORM",
         "prefill": {
           "customer_name": null,
-          "pickup_address": "Jl. Melati No. 4",
-          "clothing_type": "BIASA",
-          "laundry_type": "EXPRESS",
+          "pickup_address": "Jl. Melati",
+          "clothing_type": "BIASA_SATUAN",
+          "laundry_type": "REGULER",
           "additional_service": "TIDAK_ADA",
           "estimated_weight_kg": 4.0,
           "notes": null
@@ -78,16 +218,16 @@ Dokumen ini menjelaskan cara menghubungkan **Express Backend Gateway** dan **Fro
     "meta": {
       "routing_zone": "UNCERTAIN_ESCALATE",
       "classifier_top_intent": "PEMESANAN",
-      "classifier_confidence": 0.68,
-      "classifier_margin": 0.45,
-      "classifier_entropy": 0.51,
-      "resolved_intents": ["PEMESANAN"],
-      "source_label": "Pemesanan · dijawab otomatis",
+      "classifier_confidence": 0.44,
+      "classifier_margin": 0.08,
+      "classifier_entropy": 0.84,
+      "resolved_intents": ["TANYA_TARIF", "PEMESANAN"],
+      "source_label": "Info layanan · dijawab otomatis dari daftar harga",
       "rag_used": true,
-      "retrieved_doc_ids": ["kb_pickup_delivery"],
+      "retrieved_doc_ids": ["kb_tarif_satuan", "kb_tarif_kiloan", "kb_pickup_delivery"],
       "kb_source": "postgres_express",
       "is_fallback": false,
-      "processing_time_ms": 842.15
+      "processing_time_ms": 910.4
     },
     "quick_replies": [
       "Bisa bayar pakai QRIS?",
@@ -98,63 +238,86 @@ Dokumen ini menjelaskan cara menghubungkan **Express Backend Gateway** dan **Fro
 }
 ```
 
-### C. Cara Menangani `blocks[]` di Frontend (Server-Driven UI)
-
-AI Service dapat mengembalikan `0`, `1`, atau lebih block di `message.blocks[]` (misalnya pada multi-intent):
-
-1. **`type: "price_table"`**
-   - Render tabel harga per `groups[].items[]` (`label`, `meta`, `price`).
-   - Item dengan `highlighted: true` beri warna sorotan agar fokus pertanyaan pelanggan langsung terlihat.
-   - Tampilkan `footnote` di bagian bawah tabel (misal `"Harga final setelah ditimbang di outlet."`).
-2. **`type: "action_card"`**
-   - Render tombol CTA (`cta_label`, misal `"Buka Form Pick-Up"`).
-   - Saat diklik, buka modal/drawer Form Pick-Up dan isi otomatis nilai awal form dari objek `prefill` (`customer_name`, `pickup_address`, `clothing_type`, `laundry_type`, `additional_service`, `estimated_weight_kg`, `notes`).
-3. **`type: "complaint_card"`**
-   - Render kartu konfirmasi penerimaan keluhan dengan `title`, `description`, `status_label`, serta `order_id` jika ada.
-   - Jika `cta_whatsapp: true`, tampilkan tombol shortcut `wa.me` untuk eskalasi langsung ke admin/pemilik.
-
-### D. Cara Menangani `server_action` di Express Gateway
-
-Sebelum mengembalikan response ke browser, Express perlu memeriksa `aiRes.server_action`:
-
-- **`server_action.type === "LOOKUP_ORDER"`**:
-  - Query tabel pesanan di PostgreSQL menggunakan `order_id` (misal `"JB-205"`) dan/atau `customer_name`.
-  - Lampirkan hasil lookup (status cucian, estimasi selesai, total tagihan) ke response Express untuk ditampilkan di chat widget.
-- **`server_action.type === "CREATE_COMPLAINT"`**:
-  - Simpan record keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL memakai `order_id` dan `complaint_summary`, agar pemilik outlet (Bapak Mujahidin) langsung melihat laporan di dashboard POS.
-
 ---
 
-## 3. Sinkronisasi Harga & Knowledge Base (`POST /api/v1/rag/sync`)
+## 3. API Reference: `POST /api/v1/rag/sync`
 
-### A. Aturan Keamanan (`X-Internal-Secret` & Fail-Closed)
+Menyinkronkan katalog layanan/tarif (tabel `services` PostgreSQL) dan/atau dokumen Knowledge Base ke memori AI Service secara atomik dan membangun ulang indeks FAISS + Voyage AI embedding.
 
-- Set environment variable yang sama pada Express dan AI Service:
-  ```env
-  RAG_SYNC_SECRET="<random-secret-minimal-32-karakter>"
-  ```
-- Pada AI Service di environment non-development (`APP_ENV=production` / `staging`), endpoint `/api/v1/rag/sync` bersifat **fail-closed**:
-  - Jika `RAG_SYNC_SECRET` kosong di server AI -> mengembalikan **HTTP `503 Service Unavailable`**.
-  - Jika header `X-Internal-Secret` tidak dikirim atau salah -> mengembalikan **HTTP `401 Unauthorized`**.
-- Hanya pada `APP_ENV=development` dengan `RAG_SYNC_SECRET=""` endpoint boleh diakses tanpa secret untuk memudahkan pengujian lokal.
+### A. Request Headers
 
-### B. Alur Update Harga dari Dashboard POS (Cukup Kirim `catalog`)
+| Header | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `Content-Type` | `string` | Ya | `application/json` |
+| `X-Internal-Secret` | `string` | Ya (di non-dev) | Harus sama dengan env `RAG_SYNC_SECRET` di AI Service. **Fail-closed** bila `APP_ENV != "development"` (`503` jika secret belum dikonfigurasi di AI Service, `401` jika header salah/kosong). Hanya opsional di `APP_ENV="development"` bila `RAG_SYNC_SECRET=""` |
 
-Tim FS **tidak perlu merangkai teks prosa RAG secara manual**. Saat pemilik UMKM mengubah harga layanan di POS:
+### B. Request Body (`RAGSyncRequest`)
 
-```
-Pemilik ubah harga -> Express UPDATE tabel services -> Express return 200 OK ke POS
-                                                   -> Background sync kirim catalog[] ke AI
-```
+> **Aturan Umum:** Minimal **salah satu** dari `catalog`, `documents`, atau `delete_document_ids` wajib disertakan (jika ketiganya `null` -> HTTP `400`).
 
-Ketika AI Service menerima payload yang hanya berisi `catalog` (tanpa `documents`):
-1. Katalog harga (`price_table` dan ringkasan prompt LLM) langsung diperbarui.
-2. AI Service **otomatis men-generate ulang chunk dokumen tarif** (`kb_tarif_<group_id>`) dari `catalog` terbaru sehingga harga di retrieval RAG tidak pernah ketinggalan atau bentrok.
-3. Seluruh dokumen FAQ non-tarif (`kb_operasional`, `kb_pembayaran`, `kb_pickup_delivery`, `kb_lacak_status`, `kb_keluhan_garansi`, dan promo) **tetap dipertahankan**.
-4. Berkat SHA-256 cache per dokumen, hanya grup yang harganya berubah yang di-embed ulang ke Voyage AI.
+#### Top-Level Fields
 
-**Contoh Payload Catalog-Only Sync:**
+| Field | Tipe | Wajib | Batasan / Nilai | Default | Keterangan |
+|---|---|---|---|---|---|
+| `catalog` | `CatalogInput \| null` | Tidak | Lihat tabel `CatalogInput` | `null` | Snapshot penuh daftar layanan/harga resmi dari tabel `services`. Selalu mengganti katalog lama secara penuh |
+| `documents` | `KnowledgeDocumentInput[] \| null` | Tidak | `min_length: 1`, `max_length: 100`, `id` unik | `null` | Daftar dokumen KB. **Array kosong `[]` ditolak (`422`)** |
+| `mode` | `string` | Tidak | `"replace"` \| `"upsert"` | `"replace"` | Mode update khusus `documents`: `"replace"` menimpa seluruh dokumen; `"upsert"` memperbarui by `id` atau menambah tanpa menghapus dokumen lain |
+| `delete_document_ids` | `string[] \| null` | Tidak | `min_length: 1`, `max_length: 100`, tiap item `1..64` char unik | `null` | Daftar `doc.id` yang ingin dihapus dari KB (mis. promo kadaluwarsa) |
+| `source` | `string` | Tidak | `min_length: 1`, `max_length: 64`, non-whitespace | `"express_sync"` | Penanda asal sinkronisasi (disarankan `"postgres_express"`), ikut tercermin di `/rag/status` dan `meta.kb_source` |
 
+#### Nested Object: `catalog` (`CatalogInput`)
+
+| Field | Tipe | Wajib | Batasan / Validasi | Default | Keterangan |
+|---|---|---|---|---|---|
+| `footnote` | `string` | Tidak | `min_length: 1`, `max_length: 300`, non-whitespace | `"Harga final setelah ditimbang di outlet."` | Catatan kaki pada blok `price_table` |
+| `groups` | `CatalogGroupInput[]` | Ya | `min_length: 1`, `max_length: 20`, `group_id` unik | - | Daftar grup kategori layanan (`groups: []` ditolak `422`) |
+| `groups[].group_id` | `string` | Ya | `min_length: 1`, `max_length: 64`, non-whitespace, unik | - | ID grup (mis. `"kiloan"`, `"setrika"`, `"tambahan"`, `"satuan"`) |
+| `groups[].group_label` | `string` | Ya | `min_length: 1`, `max_length: 120`, non-whitespace | - | Nama grup tampilan (mis. `"Cuci Komplit Kiloan"`) |
+| `groups[].items` | `CatalogItemInput[]` | Ya | `min_length: 1`, `max_length: 50`, `id` unik lintas semua grup | - | Item layanan di grup ini (`items: []` ditolak `422`) |
+| `groups[].items[].id` | `string` | Ya | `min_length: 1`, `max_length: 64`, non-whitespace, unik global | - | ID unik layanan (mis. `"reguler"`, `"bed_cover"`) |
+| `groups[].items[].label` | `string` | Ya | `min_length: 1`, `max_length: 120`, non-whitespace | - | Nama layanan |
+| `groups[].items[].meta` | `string \| null` | Tidak | `max_length: 120` | `null` | Durasi/satuan (mis. `"3 hari"`, `"per pcs"`) |
+| `groups[].items[].price` | `string` | Ya | `min_length: 1`, `max_length: 64`, non-whitespace | - | Harga terformat tampil ke user (mis. `"Rp7.000/kg"`) |
+| `groups[].items[].price_numeric` | `integer \| null` | Tidak | `>= 0` | `null` | Nilai angka Rupiah mentah |
+
+#### Nested Object: `documents[]` (`KnowledgeDocumentInput`)
+
+| Field | Tipe | Wajib | Batasan / Validasi | Default | Keterangan |
+|---|---|---|---|---|---|
+| `id` | `string` | Ya | `min_length: 1`, `max_length: 64`, non-whitespace, unik | - | ID dokumen unik (mis. `"kb_promo_ramadan"`) |
+| `category` | `string` | Tidak | `min_length: 1`, `max_length: 64`, non-whitespace | `"umum"` | Kategori: `"tarif"`, `"operasional"`, `"pemesanan"`, `"status"`, `"keluhan"`, `"promo"`, atau `"umum"` |
+| `title` | `string` | Ya | `min_length: 1`, `max_length: 200`, non-whitespace | - | Judul dokumen KB |
+| `content` | `string` | Ya | `min_length: 1`, `max_length: 4000`, non-whitespace | - | Isi fakta dokumen (minimal memuat kata alfanumerik valid untuk TF-IDF) |
+| `keywords` | `string[]` | Tidak | `max_length: 30` item, tiap item `1..64` char | `[]` | Kata kunci penguat lexical + semantic search |
+| `catalog_ids` | `string[]` | Tidak | `max_length: 50` item, tiap item `1..64` char | `[]` | Daftar `item.id` katalog yang berelasi dengan dokumen ini |
+
+### C. Response Body (`200 OK` — `RAGSyncResponse`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `status` | `string` | Selalu `"success"` |
+| `source` | `string` | Nilai `source` hasil sync (mis. `"postgres_express"`) |
+| `embedding_backend` | `string` | `"hybrid_voyage"` jika Voyage AI aktif & sukses, atau `"local_tfidf"` jika offline/fallback |
+| `doc_model` | `string` | Model embedding dokumen aktif (default `"voyage-4-lite"`) |
+| `query_model` | `string` | Model embedding query aktif (default `"voyage-4-lite"`) |
+| `indexed_documents` | `integer` | Total dokumen yang terindeks di FAISS saat ini |
+| `catalog_items` | `integer` | Total item layanan aktif di katalog |
+| `cache_hits` | `integer` | Jumlah dokumen yang embedding-nya diambil langsung dari cache SHA-256 (0 API call ke Voyage AI) |
+| `api_embedded` | `integer` | Jumlah dokumen baru/berubah yang benar-benar di-embed via API Voyage AI |
+| `synced_at` | `string` | Timestamp ISO-8601 UTC sinkronisasi terakhir |
+
+### D. Ringkasan Skenario Penggunaan `/rag/sync`
+
+| Skenario Bisnis | Payload yang Dikirim FS | Efek di AI Service |
+|---|---|---|
+| **Pemilik ubah harga di POS** *(paling sering)* | `source` + `catalog` saja (tanpa `documents`) | Mengganti katalog, **otomatis men-generate ulang** chunk tarif (`kb_tarif_<group_id>`) agar sinkron dengan harga baru, dan **mempertahankan** semua FAQ non-tarif |
+| **Tambah / ubah 1 promo atau FAQ** | `mode: "upsert"` + `documents: [...]` | Jika `id` sudah ada -> timpa versi lama; jika baru -> tambahkan; dokumen lain tetap aman |
+| **Hapus promo kadaluwarsa** | `delete_document_ids: ["kb_promo_desember"]` | Menghapus dokumen dengan `id` tersebut dan mem-prune cache embedding-nya (selama masih tersisa minimal 1 dokumen) |
+| **Reset penuh seluruh KB dari Express** | `mode: "replace"` + `catalog` + `documents` lengkap | Mengganti seluruh katalog & dokumen dengan snapshot baru dari Express |
+
+### E. Contoh Request & Response (`POST /api/v1/rag/sync`)
+
+**Contoh 1 — Catalog-Only Sync (Update Harga POS, tanpa format prosa):**
 ```json
 {
   "source": "postgres_express",
@@ -165,20 +328,8 @@ Ketika AI Service menerima payload yang hanya berisi `catalog` (tanpa `documents
         "group_id": "kiloan",
         "group_label": "Cuci Komplit Kiloan",
         "items": [
-          {
-            "id": "reguler",
-            "label": "Reguler",
-            "meta": "3 hari",
-            "price": "Rp7.000/kg",
-            "price_numeric": 7000
-          },
-          {
-            "id": "express",
-            "label": "Express",
-            "meta": "24 jam",
-            "price": "Rp10.000/kg",
-            "price_numeric": 10000
-          }
+          { "id": "reguler", "label": "Reguler", "meta": "3 hari", "price": "Rp7.500/kg", "price_numeric": 7500 },
+          { "id": "express", "label": "Express", "meta": "24 jam", "price": "Rp10.000/kg", "price_numeric": 10000 }
         ]
       }
     ]
@@ -186,19 +337,7 @@ Ketika AI Service menerima payload yang hanya berisi `catalog` (tanpa `documents
 }
 ```
 
-### C. Mode Update `documents`: `replace` vs `upsert` + `delete_document_ids`
-
-Jika Express juga mengelola dokumen FAQ atau promo dinamis, gunakan kombinasi berikut agar tidak terjadi duplikasi atau kehilangan FAQ bawaan:
-
-| Skenario | `mode` | Field yang Dikirim | Efek di AI Service |
-|---|---|---|---|
-| Update harga dari tabel `services` | *(abaikan)* | `catalog` saja | Mengganti snapshot `catalog` + auto-regenerate chunk tarif; FAQ lama aman |
-| Tambah / ubah 1–2 promo atau FAQ tanpa menghapus FAQ lain | `"upsert"` | `documents` (+ opsional `catalog`) | Timpa dokumen jika `id` sudah ada; tambah jika `id` baru; dokumen lain tetap ada |
-| Hapus promo yang sudah kedaluwarsa | *(opsional)* | `delete_document_ids: ["kb_promo_desember"]` | Menghapus dokumen dengan `id` tersebut dan membersihkan cache embedding lama |
-| Kirim ulang seluruh snapshot KB (tarif + semua FAQ) | `"replace"` | `catalog` + `documents` lengkap | Mengganti seluruh daftar dokumen dengan snapshot baru dari Express |
-
-**Contoh `upsert` promo baru tanpa menimpa FAQ lain:**
-
+**Contoh 2 — Upsert 1 Dokumen Promo Baru (FAQ lain tidak terhapus):**
 ```json
 {
   "source": "postgres_express",
@@ -208,7 +347,7 @@ Jika Express juga mengelola dokumen FAQ atau promo dinamis, gunakan kombinasi be
       "id": "kb_promo_ramadan",
       "category": "promo",
       "title": "Promo Cuci Bed Cover Ramadan",
-      "content": "Diskon 10% untuk layanan Cuci Satuan Bed Cover setiap hari Senin sampai Kamis.",
+      "content": "Diskon 10% untuk layanan Cuci Satuan Bed Cover setiap Senin sampai Kamis.",
       "keywords": ["promo", "diskon", "bed cover", "ramadan"],
       "catalog_ids": ["bed_cover"]
     }
@@ -216,11 +355,114 @@ Jika Express juga mengelola dokumen FAQ atau promo dinamis, gunakan kombinasi be
 }
 ```
 
+**Response (`200 OK`):**
+```json
+{
+  "status": "success",
+  "source": "postgres_express",
+  "embedding_backend": "hybrid_voyage",
+  "doc_model": "voyage-4-lite",
+  "query_model": "voyage-4-lite",
+  "indexed_documents": 9,
+  "catalog_items": 14,
+  "cache_hits": 8,
+  "api_embedded": 1,
+  "synced_at": "2026-12-02T10:15:30.123456+00:00"
+}
+```
+
 ---
 
-## 4. Contoh Implementasi di Express (Debounced Sync + Self-Healing Render)
+## 4. API Reference: `GET /api/v1/rag/status`
 
-Karena indeks RAG berada di memori `ai-service`, instance **Render Free Tier** yang sempat *sleep* lalu bangun akan kembali ke seed `app/data/knowledge_base.json` (`kb_source: "local_json"`). Gunakan pola berikut di Express agar data PostgreSQL selalu tersinkron otomatis:
+Digunakan oleh Express Gateway atau health monitor untuk memeriksa sumber KB yang sedang aktif di memori AI Service (`local_json` vs `postgres_express`), jumlah dokumen terindeks, dan status backend embedding.
+
+### A. Request
+
+Tidak memerlukan parameter query, header autentikasi, maupun body.
+
+### B. Response Body (`200 OK` — `RAGStatusResponse`)
+
+| Field | Tipe | Contoh Nilai | Keterangan |
+|---|---|---|---|
+| `status` | `string` | `"healthy"` | Status indeks RAG |
+| `source` | `string` | `"postgres_express"` | Sumber KB aktif (`"local_json"` saat cold boot dari file seed, berubah sesuai `source` terakhir `/rag/sync`) |
+| `embedding_backend` | `string` | `"hybrid_voyage"` | `"hybrid_voyage"` (Voyage AI + TF-IDF) atau `"local_tfidf"` (fallback lokal) |
+| `doc_model` | `string` | `"voyage-4-lite"` | Model embedding untuk dokumen |
+| `query_model` | `string` | `"voyage-4-lite"` | Model embedding untuk query user |
+| `indexed_documents` | `integer` | `9` | Jumlah dokumen aktif di indeks FAISS |
+| `catalog_items` | `integer` | `14` | Jumlah total layanan pada katalog aktif |
+| `faiss_enabled` | `boolean` | `true` | `true` jika library `faiss-cpu` aktif |
+| `last_synced_at` | `string` | `"2026-12-02T10:15:30.123456+00:00"` | Waktu sinkronisasi/muat terakhir (ISO-8601 UTC) |
+
+**Contoh Response (`200 OK`):**
+```json
+{
+  "status": "healthy",
+  "source": "postgres_express",
+  "embedding_backend": "hybrid_voyage",
+  "doc_model": "voyage-4-lite",
+  "query_model": "voyage-4-lite",
+  "indexed_documents": 9,
+  "catalog_items": 14,
+  "faiss_enabled": true,
+  "last_synced_at": "2026-12-02T10:15:30.123456+00:00"
+}
+```
+
+---
+
+## 5. Cara Kerja Pembuatan & Pembaruan Embedding (`RAGService`)
+
+`RAGService` menyimpan indeks vector di RAM (memori proses FastAPI) menggunakan `faiss.IndexFlatIP` agar ringan di Render Free Tier 512 MB dan cepat (<1 ms untuk pencarian lokal).
+
+```mermaid
+flowchart TD
+    Boot["1. Startup Server"] --> Seed["Muat app/data/knowledge_base.json"]
+    Seed --> Dual["Bangun 2 Indeks Paralel di RAM:<br/>- Lexical TF-IDF -> FAISS IndexFlatIP<br/>- Semantic Voyage AI (voyage-4-lite) -> FAISS IndexFlatIP"]
+
+    Sync["2. POST /api/v1/rag/sync"] --> LockSync["Antre di _sync_lock"]
+    LockSync --> BuildDocs["Susun Dokumen Final:<br/>- Catalog-only: auto-generate kb_tarif_* + pertahankan FAQ<br/>- Mode upsert/replace/delete"]
+    BuildDocs --> Hash["Hitung SHA-256 setiap dokumen"]
+    Hash -->|"Hash sama (Cache Hit)"| Reuse["Pakai ulang vektor dari _doc_embedding_cache (0 API call)"]
+    Hash -->|"Hash baru/berubah"| VoyageDoc["Panggil Voyage AI di luar _lock (input_type='document')"]
+    Reuse --> Swap["Rebuild FAISS baru -> Swap Atomik ke RAM + Prune cache lama"]
+    VoyageDoc --> Swap
+
+    Chat["3. POST /api/v1/chat -> retrieve()"] --> QCache{"Query ada di<br/>LRU Cache (128)?"}
+    QCache -->|"Ya (Hit)"| Search["Hitung skor Hybrid:<br/>0.75 * Semantic + 0.25 * Lexical"]
+    QCache -->|"Tidak (Miss)"| VoyageQ["Panggil Voyage AI di luar _lock (input_type='query')"]
+    VoyageQ --> Search
+```
+
+### Penjelasan 4 Tahap Inti
+
+1. **Saat Server Startup (Seed Awal):**
+   - `RAGService` membaca file statis [`app/data/knowledge_base.json`](../app/data/knowledge_base.json) (`source = "local_json"`).
+   - Setiap dokumen dibuatkan **2 representasi vektor paralel** di memori:
+     - **Lexical Index (TF-IDF):** gabungan *word n-gram* `(1,2)` + *char_wb n-gram* `(3,5)` dinormalisasi L2, dimasukkan ke `faiss.IndexFlatIP`. Indeks ini gratis, 100% lokal, dan selalu siap sebagai fallback.
+     - **Semantic Index (Voyage AI):** teks `"<title>. <content> Kata kunci: <keywords>"` dikirim ke endpoint Voyage AI (`https://api.voyageai.com/v1/embeddings`, model `voyage-4-lite`, `input_type="document"`), dinormalisasi L2, lalu dimasukkan ke `faiss.IndexFlatIP`. Hasil vektor per dokumen disimpan di dictionary RAM `_doc_embedding_cache` dengan kunci `"{doc_model}:{sha256(teks)}"`.
+
+2. **Saat Pemilik Update Harga / KB (`POST /api/v1/rag/sync`):**
+   - **Serialisasi (`_sync_lock`):** jika ada 2 sync bersamaan, prosesnya antre berurutan agar update lama tidak menimpa update terbaru.
+   - **Auto-generate dokumen tarif (jika catalog-only):** AI membentuk ulang teks `kb_tarif_<group_id>` langsung dari data `catalog` baru, lalu menggabungkannya dengan dokumen FAQ non-tarif yang sudah ada.
+   - **SHA-256 Deduplication (Hemat API & Cepat):** sebelum menembak Voyage AI, AI menghitung `SHA-256` dari isi setiap dokumen:
+     - Dokumen yang tidak berubah **langsung hit `_doc_embedding_cache`** (`cache_hits`, 0 panggilan API).
+     - Hanya dokumen baru atau yang teksnya berubah yang dikirim ke Voyage AI (`api_embedded`), dan panggilan HTTP dilakukan **di luar `self._lock`** supaya endpoint `/chat` lain tidak ikut terblokir.
+   - **Swap Atomik & Cache Pruning:** indeks lexical + semantic baru dibangun di variabel lokal terlebih dahulu. Jika seluruhnya sukses, referensi indeks ditukar sekaligus di dalam `self._lock` dan key cache dokumen lama yang sudah tidak dipakai langsung dihapus agar RAM tetap hemat.
+
+3. **Saat Pelanggan Chat (`POST /api/v1/chat` → `retrieve()`):**
+   - Query user dicek dulu di **LRU Query Cache** (maksimal 128 query unik di RAM). Jika pernah ditanyakan, langsung ambil vektornya tanpa memanggil Voyage AI lagi.
+   - Jika belum ada di cache, query di-embed menggunakan `input_type="query"` di luar `self._lock`.
+   - Karena seluruh vektor dokumen dan query sudah dinormalisasi L2, pencarian *inner product* di `faiss.IndexFlatIP` ekuivalen dengan *cosine similarity*. Skor akhir adalah gabungan `0.75 * semantic_score + 0.25 * lexical_score` (jika Voyage AI gagal/timeout, otomatis turun ke 100% `lexical_score`).
+
+4. **Saat Render Free Tier Restart / Sleep:**
+   - Karena FAISS dan `_doc_embedding_cache` berada di RAM, server yang bangun dari *sleep* akan kembali memuat `knowledge_base.json` (`kb_source = "local_json"`).
+   - Express cukup memantau `meta.kb_source === "local_json"` (dari response `/chat`) atau mengecek `GET /api/v1/rag/status` untuk otomatis memicu ulang `/rag/sync`.
+
+---
+
+## 6. Contoh Implementasi di Express (Debounced Sync + Self-Healing)
 
 ```js
 // services/aiRagSync.js
@@ -302,7 +544,7 @@ export function scheduleCatalogSync(db, delayMs = 2500) {
   }, delayMs);
 }
 
-// Dipanggil di route POST /api/chat Express Gateway
+// Dipanggil di route POST /api/chat Express Gateway setelah menerima response dari AI Service
 export function handleChatMetaSelfHealing(aiResponse, db) {
   const kbSource = aiResponse?.message?.meta?.kb_source;
   if (!isCatalogSynced || kbSource === "local_json") {
@@ -313,22 +555,12 @@ export function handleChatMetaSelfHealing(aiResponse, db) {
 
 ---
 
-## 5. Batas Payload & Kode Error API
+## 7. Referensi HTTP Status Code & Error Handling
 
-### Batas Validasi `POST /api/v1/rag/sync`
-
-- `catalog.groups`: `1`–`20` grup, `group_id` unik (`1`–`64` karakter).
-- `catalog.groups[].items`: `1`–`50` item per grup, `id` unik di seluruh katalog (`1`–`64` karakter), `price_numeric >= 0`.
-- `documents`: `1`–`100` dokumen per request (`documents: []` ditolak), `id` unik (`1`–`64` karakter), `title` max `200` karakter, `content` max `4000` karakter.
-- `delete_document_ids`: `1`–`100` ID unik.
-- Seluruh field string wajib tidak boleh kosong atau berisi spasi saja.
-
-### Referensi HTTP Status Code
-
-| Status Code | Penyebab Umum | Tindakan di Express |
-|---|---|---|
-| `200 OK` | Sinkronisasi atau inferensi chat berhasil | Tandai `isCatalogSynced = true` |
-| `400 Bad Request` | Payload tidak menyertakan `catalog`/`documents`/`delete_document_ids`, teks dokumen tidak memiliki token alfabet/angka valid, atau hasil sync menyisakan 0 dokumen | Periksa builder payload sebelum kirim ulang |
-| `401 Unauthorized` | Header `X-Internal-Secret` kosong atau tidak cocok dengan `RAG_SYNC_SECRET` di AI Service | Samakan env `RAG_SYNC_SECRET` di kedua layanan |
-| `422 Unprocessable Entity` | `documents: []`, `catalog.groups: []`, duplikasi `id`, melebihi `max_length`, atau pesan chat > 4000 karakter / > 50 item | Periksa detail field error di `detail[]` |
-| `503 Service Unavailable` | `APP_ENV` AI Service bukan `"development"`, tetapi `RAG_SYNC_SECRET` belum diset di environment server AI | Set `RAG_SYNC_SECRET` pada dashboard Render AI Service |
+| Status Code | Endpoint Terkait | Penyebab Umum | Tindakan yang Disarankan di Express |
+|---|---|---|---|
+| `200 OK` | Semua | Request valid dan berhasil diproses | Tandai `isCatalogSynced = true` (untuk `/rag/sync`); teruskan hasil `/chat` ke frontend |
+| `400 Bad Request` | `/chat`, `/rag/sync` | `/chat`: pesan terakhir bukan `"user"` atau spasi-saja. `/rag/sync`: tidak ada `catalog`/`documents`/`delete_document_ids`, dokumen berisi simbol tanpa kata valid, atau sisa dokumen `0` | Periksa input builder sebelum memanggil AI Service |
+| `401 Unauthorized` | `/rag/sync` | Header `X-Internal-Secret` kosong atau tidak cocok dengan `RAG_SYNC_SECRET` di AI Service | Samakan environment variable `RAG_SYNC_SECRET` di Express dan AI Service |
+| `422 Unprocessable Entity` | `/chat`, `/rag/sync` | `documents: []`, `catalog.groups: []`, duplikasi `id`, panjang field melebihi `max_length`, atau pesan chat `> 50` item / `> 4000` karakter | Cek detail field error pada array `detail[]` di response JSON |
+| `503 Service Unavailable` | `/rag/sync` | `APP_ENV` AI Service bukan `"development"`, namun `RAG_SYNC_SECRET` belum diset di environment server AI | Set `RAG_SYNC_SECRET` pada dashboard environment variables Render AI Service |
