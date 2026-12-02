@@ -1,10 +1,13 @@
+import time
 from urllib.parse import unquote
 import pytest
 from fastapi.testclient import TestClient
 from app.api.v1.endpoints import draft_message as draft_endpoint
+from app.api.v1.endpoints import parse_chat as parse_chat_endpoint
 from app.main import app
 from app.schemas.chat import (
     ClothingTypeEnum,
+    ExtractedEntities,
     LaundryTypeEnum,
     AdditionalServiceEnum,
 )
@@ -39,6 +42,7 @@ def test_parse_chat_order():
     assert entities["clothing_type"] in [e.value for e in ClothingTypeEnum]
     assert entities["laundry_type"] in [e.value for e in LaundryTypeEnum]
     assert entities["additional_service"] in [e.value for e in AdditionalServiceEnum]
+    assert data["processing_time_ms"] < 2000
 
 
 @pytest.mark.parametrize(
@@ -316,3 +320,58 @@ def test_predict_demand_invalid_n_days_returns_422():
     """Memverifikasi batas n_days 1-7 ditolak dengan HTTP 422 jika melebihi 7."""
     response = client.post("/api/v1/predict-demand", json={"n_days": 10})
     assert response.status_code == 422
+
+
+def test_warm_inference_latency_under_2s(monkeypatch):
+    """Memverifikasi latensi warm server /parse-chat & /predict-churn di bawah 2 detik (CS042-44/77)."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_client.create.return_value = ExtractedEntities(
+        customer_name="Rian",
+        clothing_type=ClothingTypeEnum.BIASA,
+        laundry_type=LaundryTypeEnum.REGULER,
+        additional_service=AdditionalServiceEnum.TIDAK_ADA,
+        service_name="Biasa - Reguler",
+        estimated_weight_kg=5.0,
+        pickup_address="Jl. Melati No. 4",
+        needs_manual_review=False,
+    )
+    monkeypatch.setattr(
+        parse_chat_endpoint,
+        "llm_service",
+        LLMService(api_key="dummy-key", client=mock_client),
+    )
+
+    t0 = time.perf_counter()
+    parse_res = client.post(
+        "/api/v1/parse-chat",
+        json={"text": "Halo kak saya Rian mau cuci reguler 5 kg jemput di Jl. Melati No. 4"},
+    )
+    parse_elapsed_ms = (time.perf_counter() - t0) * 1000
+
+    assert parse_res.status_code == 200
+    parse_data = parse_res.json()
+    assert parse_data["processing_time_ms"] < 2000
+    assert parse_elapsed_ms < 2000
+
+    churn_payload = {
+        "frequency": 3,
+        "total_belanja_rp": 180000.0,
+        "rata_belanja_rp": 60000.0,
+        "total_berat_kg": 15.0,
+        "rata_berat_kg": 5.0,
+        "rasio_express_kilat": 0.0,
+        "rasio_satuan": 0.0,
+        "freq_layanan_tambahan": 0,
+        "rata_jeda_hari": 18.5,
+        "recency_hari": 45,
+        "tenure_hari": 40,
+    }
+    t1 = time.perf_counter()
+    churn_res = client.post("/api/v1/predict-churn", json=churn_payload)
+    churn_elapsed_ms = (time.perf_counter() - t1) * 1000
+
+    assert churn_res.status_code == 200
+    assert churn_res.json()["is_fallback"] is False
+    assert churn_elapsed_ms < 2000
