@@ -1,0 +1,1071 @@
+{
+  "issue": "CS042-94",
+  "generated_at": "2026-12-03T06:12:56.287296+00:00",
+  "mode": "offline_deterministic",
+  "summary": {
+    "total_cases": 53,
+    "total_passed": 52,
+    "total_failed": 1,
+    "ood_10_official_passed": 10,
+    "ood_10_official_total": 10,
+    "max_latency_ms": 1.82,
+    "by_category": {
+      "ood_10_official": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "pass_rate": 1.0,
+        "max_latency_ms": 1.58
+      },
+      "ood_extra": {
+        "total": 5,
+        "passed": 4,
+        "failed": 1,
+        "pass_rate": 0.8,
+        "max_latency_ms": 1.5
+      },
+      "typo_berat": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "pass_rate": 1.0,
+        "max_latency_ms": 1.61
+      },
+      "slang_baru": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "pass_rate": 1.0,
+        "max_latency_ms": 1.55
+      },
+      "pesanan_tidak_lengkap_dan_input_invalid": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "pass_rate": 1.0,
+        "max_latency_ms": 1.82
+      },
+      "churn_edge_cases": {
+        "total": 14,
+        "passed": 14,
+        "failed": 0,
+        "pass_rate": 1.0,
+        "max_latency_ms": 0.0
+      }
+    }
+  },
+  "gaps_for_cs042_105": [
+    {
+      "case_id": "OOD-EXT-01",
+      "category": "ood_extra",
+      "input": "Ada lowongan kerja admin di sini nggak kak?",
+      "normalized_text": "ada lowongan kerja admin di sini tidak kak",
+      "expected_intent": "OUT_OF_DOMAIN",
+      "predicted_intent": "KELUHAN",
+      "confidence": 0.3555,
+      "recommendation": "Evaluasi confidence_threshold (0.35) atau perluas sampel OOD topik non-layanan di CS042-105."
+    }
+  ],
+  "results": {
+    "ood_10_official": [
+      {
+        "case_id": "OOD-01",
+        "category": "ood_10_official",
+        "input": "Siapa presiden Republik Indonesia saat ini?",
+        "normalized_text": "siapa presiden republik indonesia saat ini",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.7091,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.58,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-02",
+        "category": "ood_10_official",
+        "input": "Tolong buatkan kode python untuk binary search",
+        "normalized_text": "tolong buatkan kode python untuk binary search",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.3478,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.18,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-03",
+        "category": "ood_10_official",
+        "input": "Berapa ramalan cuaca besok pagi di Jakarta Timur?",
+        "normalized_text": "berapa ramalan cuaca besok pagi di jakarta timur",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.6714,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.99,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-04",
+        "category": "ood_10_official",
+        "input": "Rekomendasikan resep masakan ayam rica-rica enak",
+        "normalized_text": "rekomendasikan resep masakan ayam rica rica enak",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.5201,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.16,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-05",
+        "category": "ood_10_official",
+        "input": "Berapa skor pertandingan sepak bola semalam?",
+        "normalized_text": "berapa skor pertandingan sepak bola semalam",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.6538,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.38,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-06",
+        "category": "ood_10_official",
+        "input": "Bagaimana cara memperbaiki karburator sepeda motor?",
+        "normalized_text": "bagaimana cara memperbaiki karburator sepeda motor",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.6839,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.24,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-07",
+        "category": "ood_10_official",
+        "input": "Tolong jelaskan teori gravitasi menurut Newton",
+        "normalized_text": "tolong jelaskan teori gravitasi menurut newton",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.4442,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.43,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-08",
+        "category": "ood_10_official",
+        "input": "Apakah saya bisa meminjam uang secara online di sini?",
+        "normalized_text": "apakah saya bisa meminjam uang secara online di sini",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.4632,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.52,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-09",
+        "category": "ood_10_official",
+        "input": "Berapa harga saham GOTO pada penutupan bursa hari ini?",
+        "normalized_text": "berapa harga saham goto pada penutupan bursa hari ini",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.5403,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.97,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-10",
+        "category": "ood_10_official",
+        "input": "Siapa penemu bohlam lampu pertama di dunia?",
+        "normalized_text": "siapa penemu bohlam lampu pertama di dunia",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.6328,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.96,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      }
+    ],
+    "ood_extra": [
+      {
+        "case_id": "OOD-EXT-01",
+        "category": "ood_extra",
+        "input": "Ada lowongan kerja admin di sini nggak kak?",
+        "normalized_text": "ada lowongan kerja admin di sini tidak kak",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "KELUHAN",
+        "http_status": 200,
+        "confidence": 0.3555,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.5,
+        "passed": false,
+        "notes": "Perhatian: Pesan terdeteksi sebagai keluhan/komplain pelanggan."
+      },
+      {
+        "case_id": "OOD-EXT-02",
+        "category": "ood_extra",
+        "input": "Prediksi cuaca hujan atau panas minggu ini dong",
+        "normalized_text": "prediksi cuaca hujan atau panas minggu ini dong",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.651,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.95,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-EXT-03",
+        "category": "ood_extra",
+        "input": "Bisa top up saldo dana atau pulsa gak min?",
+        "normalized_text": "bisa top up saldo dana atau pulsa tidak admin",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.2937,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.32,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-EXT-04",
+        "category": "ood_extra",
+        "input": "Buatkan puisi cinta tentang senja di pantai",
+        "normalized_text": "buatkan puisi cinta tentang senja di pantai",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.4585,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.96,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      },
+      {
+        "case_id": "OOD-EXT-05",
+        "category": "ood_extra",
+        "input": "Jadwal kereta api Jakarta ke Bandung jam berapa ya?",
+        "normalized_text": "jadwal kereta api jakarta ke bandung jam berapa ya",
+        "expected": "OUT_OF_DOMAIN",
+        "actual": "OUT_OF_DOMAIN",
+        "http_status": 200,
+        "confidence": 0.251,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.35,
+        "passed": true,
+        "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
+      }
+    ],
+    "typo_berat": [
+      {
+        "case_id": "TYPO-01",
+        "category": "typo_berat",
+        "input": "mba mw loundri bju kiloan 4kg jmput d jln mlati",
+        "normalized_text": "mbak mw loundri baju kiloan 4kg jemput d jalan mlati",
+        "expected": "PEMESANAN",
+        "actual": "PEMESANAN",
+        "http_status": 200,
+        "confidence": 0.4155,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.61,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-02",
+        "category": "typo_berat",
+        "input": "ka cucan sya nota 102 udah slesai blm",
+        "normalized_text": "ka cucan sya nota 102 sudah slesai belum",
+        "expected": "TANYA_STATUS",
+        "actual": "TANYA_STATUS",
+        "http_status": 200,
+        "confidence": 0.7938,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.07,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-03",
+        "category": "typo_berat",
+        "input": "brpa hrga cuci bedkover sm sprei",
+        "normalized_text": "brpa harga cuci bedkover sama sprei",
+        "expected": "TANYA_TARIF",
+        "actual": "TANYA_TARIF",
+        "http_status": 200,
+        "confidence": 0.7926,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.13,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-04",
+        "category": "typo_berat",
+        "input": "bju sya lntur sm ilang 1 ka",
+        "normalized_text": "baju sya luntur sama hilang 1 ka",
+        "expected": "KELUHAN",
+        "actual": "KELUHAN",
+        "http_status": 200,
+        "confidence": 0.5265,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.08,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-05",
+        "category": "typo_berat",
+        "input": "mw order lundry xpress 3kg",
+        "normalized_text": "mw order lundry express 3kg",
+        "expected": "PEMESANAN",
+        "actual": "PEMESANAN",
+        "http_status": 200,
+        "confidence": 0.509,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.17,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-06",
+        "category": "typo_berat",
+        "input": "cucian sy udh slese blum min",
+        "normalized_text": "cucian saya sudah selesai belum admin",
+        "expected": "TANYA_STATUS",
+        "actual": "TANYA_STATUS",
+        "http_status": 200,
+        "confidence": 0.9641,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.84,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-07",
+        "category": "typo_berat",
+        "input": "hrga strika aja brp perkilo",
+        "normalized_text": "harga setrika aja berapa perkilo",
+        "expected": "TANYA_TARIF",
+        "actual": "TANYA_TARIF",
+        "http_status": 200,
+        "confidence": 0.6592,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.33,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "TYPO-08",
+        "category": "typo_berat",
+        "input": "kmpain min baju sy robek",
+        "normalized_text": "kmpain admin baju saya robek",
+        "expected": "KELUHAN",
+        "actual": "KELUHAN",
+        "http_status": 200,
+        "confidence": 0.4537,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.82,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      }
+    ],
+    "slang_baru": [
+      {
+        "case_id": "SLANG-01",
+        "category": "slang_baru",
+        "input": "bg mau nitip cucian 5 kiloan reg ambil ke kosan",
+        "normalized_text": "bg mau nitip cucian 5 kiloan reguler ambil ke kosan",
+        "expected": "PEMESANAN",
+        "actual": "PEMESANAN",
+        "http_status": 200,
+        "confidence": 0.7094,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.23,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-02",
+        "category": "slang_baru",
+        "input": "min cucianku udh kelar blm yak",
+        "normalized_text": "admin cucianku sudah selesai belum yak",
+        "expected": "TANYA_STATUS",
+        "actual": "TANYA_STATUS",
+        "http_status": 200,
+        "confidence": 0.9747,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.01,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-03",
+        "category": "slang_baru",
+        "input": "spil harga setrika doang per kilo dong",
+        "normalized_text": "spil harga setrika doang per kilo dong",
+        "expected": "TANYA_TARIF",
+        "actual": "TANYA_TARIF",
+        "http_status": 200,
+        "confidence": 0.6401,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 0.86,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-04",
+        "category": "slang_baru",
+        "input": "waduh min kemeja putihku jd belang abis dicuci",
+        "normalized_text": "waduh admin kemeja putihku jadi belang abis dicuci",
+        "expected": "KELUHAN",
+        "actual": "KELUHAN",
+        "http_status": 200,
+        "confidence": 0.5368,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.21,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-05",
+        "category": "slang_baru",
+        "input": "kak mau order cuci kilat dong 2kg",
+        "normalized_text": "kak mau order cuci express dong 2kg",
+        "expected": "PEMESANAN",
+        "actual": "PEMESANAN",
+        "http_status": 200,
+        "confidence": 0.6132,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.1,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-06",
+        "category": "slang_baru",
+        "input": "info pricelist cuci sepatu sm karpet min",
+        "normalized_text": "info pricelist cuci sepatu sama karpet admin",
+        "expected": "TANYA_TARIF",
+        "actual": "TANYA_TARIF",
+        "http_status": 200,
+        "confidence": 0.6506,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.15,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-07",
+        "category": "slang_baru",
+        "input": "cucian yg kmrn udh bs diambil blm kak",
+        "normalized_text": "cucian yang kmrn sudah bisa diambil belum kak",
+        "expected": "TANYA_STATUS",
+        "actual": "TANYA_STATUS",
+        "http_status": 200,
+        "confidence": 0.9751,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.55,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      },
+      {
+        "case_id": "SLANG-08",
+        "category": "slang_baru",
+        "input": "parah nih bau apek bgt hasil cuciannya",
+        "normalized_text": "parah ini bau apek banget hasil cuciannya",
+        "expected": "KELUHAN",
+        "actual": "KELUHAN",
+        "http_status": 200,
+        "confidence": 0.5407,
+        "is_fallback": false,
+        "needs_manual_review": true,
+        "latency_ms": 1.1,
+        "passed": true,
+        "notes": "Prediksi intent sesuai."
+      }
+    ],
+    "pesanan_tidak_lengkap_dan_input_invalid": [
+      {
+        "case_id": "CHAT-01",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "pesanan_tanpa_berat_dan_nama",
+        "input": "Halo min mau cuci reguler jemput di Jl. Mawar No. 5",
+        "expected": {
+          "http_status": 200,
+          "needs_manual_review": true,
+          "clothing_type": "BIASA"
+        },
+        "actual": {
+          "intent": "PEMESANAN",
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "estimated_weight_kg": 3.0,
+          "needs_manual_review": true
+        },
+        "http_status": 200,
+        "confidence": 0.6883,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 0.98,
+        "passed": true,
+        "notes": "Dihasilkan oleh fallback parser darurat."
+      },
+      {
+        "case_id": "CHAT-02",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "pesanan_tanpa_nama_dan_alamat",
+        "input": "Mau laundry express 4 kg",
+        "expected": {
+          "http_status": 200,
+          "needs_manual_review": true,
+          "clothing_type": "BIASA"
+        },
+        "actual": {
+          "intent": "PEMESANAN",
+          "clothing_type": "BIASA",
+          "laundry_type": "EXPRESS",
+          "estimated_weight_kg": 4.0,
+          "needs_manual_review": true
+        },
+        "http_status": 200,
+        "confidence": 0.7655,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.03,
+        "passed": true,
+        "notes": "Dihasilkan oleh fallback parser darurat."
+      },
+      {
+        "case_id": "CHAT-03",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "pesanan_satuan_tanpa_berat",
+        "input": "Atas nama Rina mau cuci bed cover dan selimut",
+        "expected": {
+          "http_status": 200,
+          "needs_manual_review": true,
+          "clothing_type": "SATUAN"
+        },
+        "actual": {
+          "intent": "PEMESANAN",
+          "clothing_type": "SATUAN",
+          "laundry_type": "REGULER",
+          "estimated_weight_kg": 0.0,
+          "needs_manual_review": true
+        },
+        "http_status": 200,
+        "confidence": 0.4371,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.82,
+        "passed": true,
+        "notes": "Dihasilkan oleh fallback parser darurat."
+      },
+      {
+        "case_id": "CHAT-04",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "pesanan_campuran_biasa_satuan",
+        "input": "Nama saya Budi mau cuci baju 3 kg sama sprei satuan",
+        "expected": {
+          "http_status": 200,
+          "needs_manual_review": true,
+          "clothing_type": "BIASA_SATUAN"
+        },
+        "actual": {
+          "intent": "PEMESANAN",
+          "clothing_type": "BIASA_SATUAN",
+          "laundry_type": "REGULER",
+          "estimated_weight_kg": 3.0,
+          "needs_manual_review": true
+        },
+        "http_status": 200,
+        "confidence": 0.6377,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.12,
+        "passed": true,
+        "notes": "Dihasilkan oleh fallback parser darurat."
+      },
+      {
+        "case_id": "CHAT-05",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "input_kosong",
+        "input": "",
+        "expected": "HTTP 400",
+        "actual": "HTTP 400",
+        "http_status": 400,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
+      },
+      {
+        "case_id": "CHAT-06",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "input_whitespace_saja",
+        "input": "   ",
+        "expected": "HTTP 400",
+        "actual": "HTTP 400",
+        "http_status": 400,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
+      },
+      {
+        "case_id": "CHAT-07",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "input_terlalu_pendek",
+        "input": "hi",
+        "expected": "HTTP 400",
+        "actual": "HTTP 400",
+        "http_status": 400,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
+      },
+      {
+        "case_id": "CHAT-08",
+        "category": "pesanan_tidak_lengkap_dan_input_invalid",
+        "label": "input_simbol_dan_url",
+        "input": "Halo min https://example.com mau cuci reguler 5 kg!!!",
+        "expected": {
+          "http_status": 200,
+          "needs_manual_review": true,
+          "clothing_type": "BIASA"
+        },
+        "actual": {
+          "intent": "PEMESANAN",
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "estimated_weight_kg": 5.0,
+          "needs_manual_review": true
+        },
+        "http_status": 200,
+        "confidence": 0.5885,
+        "is_fallback": true,
+        "needs_manual_review": true,
+        "latency_ms": 1.33,
+        "passed": true,
+        "notes": "Dihasilkan oleh fallback parser darurat."
+      }
+    ],
+    "churn_edge_cases": [
+      {
+        "case_id": "CHURN-B01",
+        "category": "churn_edge_cases",
+        "label": "single_visit_baru",
+        "input": {
+          "frequency": 1,
+          "total_belanja_rp": 21000.0,
+          "rata_belanja_rp": 21000.0,
+          "total_berat_kg": 3.0,
+          "rata_berat_kg": 3.0,
+          "rasio_express_kilat": 0.0,
+          "rasio_satuan": 0.0,
+          "freq_layanan_tambahan": 0,
+          "rata_jeda_hari": -1.0,
+          "recency_hari": 1,
+          "tenure_hari": 0
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": null,
+          "allowed_risk_levels": null
+        },
+        "actual": {
+          "is_churn": true,
+          "churn_probability": 0.6449,
+          "risk_level": "MEDIUM"
+        },
+        "http_status": 200,
+        "confidence": 0.6449,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
+      },
+      {
+        "case_id": "CHURN-B02",
+        "category": "churn_edge_cases",
+        "label": "single_visit_lama",
+        "input": {
+          "frequency": 1,
+          "total_belanja_rp": 21000.0,
+          "rata_belanja_rp": 21000.0,
+          "total_berat_kg": 3.0,
+          "rata_berat_kg": 3.0,
+          "rasio_express_kilat": 0.0,
+          "rasio_satuan": 0.0,
+          "freq_layanan_tambahan": 0,
+          "rata_jeda_hari": -1.0,
+          "recency_hari": 95,
+          "tenure_hari": 0
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": true,
+          "allowed_risk_levels": [
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "actual": {
+          "is_churn": true,
+          "churn_probability": 0.7261,
+          "risk_level": "HIGH"
+        },
+        "http_status": 200,
+        "confidence": 0.7261,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
+      },
+      {
+        "case_id": "CHURN-B03",
+        "category": "churn_edge_cases",
+        "label": "ekstrem_tidak_aktif",
+        "input": {
+          "frequency": 1,
+          "total_belanja_rp": 15000.0,
+          "rata_belanja_rp": 15000.0,
+          "total_berat_kg": 2.0,
+          "rata_berat_kg": 2.0,
+          "rasio_express_kilat": 0.0,
+          "rasio_satuan": 0.0,
+          "freq_layanan_tambahan": 0,
+          "rata_jeda_hari": -1.0,
+          "recency_hari": 365,
+          "tenure_hari": 0
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": true,
+          "allowed_risk_levels": [
+            "HIGH"
+          ]
+        },
+        "actual": {
+          "is_churn": true,
+          "churn_probability": 0.8886,
+          "risk_level": "HIGH"
+        },
+        "http_status": 200,
+        "confidence": 0.8886,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
+      },
+      {
+        "case_id": "CHURN-B04",
+        "category": "churn_edge_cases",
+        "label": "pelanggan_loyal_ekstrem",
+        "input": {
+          "frequency": 50,
+          "total_belanja_rp": 5000000.0,
+          "rata_belanja_rp": 100000.0,
+          "total_berat_kg": 300.0,
+          "rata_berat_kg": 6.0,
+          "rasio_express_kilat": 0.4,
+          "rasio_satuan": 0.1,
+          "freq_layanan_tambahan": 10,
+          "rata_jeda_hari": 3.0,
+          "recency_hari": 1,
+          "tenure_hari": 150
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": false,
+          "allowed_risk_levels": [
+            "LOW"
+          ]
+        },
+        "actual": {
+          "is_churn": false,
+          "churn_probability": 0.0266,
+          "risk_level": "LOW"
+        },
+        "http_status": 200,
+        "confidence": 0.0266,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Pertahankan kualitas layanan dan ketepatan waktu pengerjaan cucian."
+      },
+      {
+        "case_id": "CHURN-B05",
+        "category": "churn_edge_cases",
+        "label": "nilai_batas_nol",
+        "input": {
+          "frequency": 1,
+          "total_belanja_rp": 0.0,
+          "rata_belanja_rp": 0.0,
+          "total_berat_kg": 0.0,
+          "rata_berat_kg": 0.0,
+          "rasio_express_kilat": 0.0,
+          "rasio_satuan": 0.0,
+          "freq_layanan_tambahan": 0,
+          "rata_jeda_hari": -1.0,
+          "recency_hari": 0,
+          "tenure_hari": 0
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": null,
+          "allowed_risk_levels": null
+        },
+        "actual": {
+          "is_churn": true,
+          "churn_probability": 0.6544,
+          "risk_level": "MEDIUM"
+        },
+        "http_status": 200,
+        "confidence": 0.6544,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
+      },
+      {
+        "case_id": "CHURN-B06",
+        "category": "churn_edge_cases",
+        "label": "nilai_batas_rasio_maksimum",
+        "input": {
+          "frequency": 4,
+          "total_belanja_rp": 240000.0,
+          "rata_belanja_rp": 60000.0,
+          "total_berat_kg": 20.0,
+          "rata_berat_kg": 5.0,
+          "rasio_express_kilat": 1.0,
+          "rasio_satuan": 1.0,
+          "freq_layanan_tambahan": 4,
+          "rata_jeda_hari": 12.0,
+          "recency_hari": 10,
+          "tenure_hari": 36
+        },
+        "expected": {
+          "http_status": 200,
+          "is_churn": null,
+          "allowed_risk_levels": null
+        },
+        "actual": {
+          "is_churn": true,
+          "churn_probability": 0.5477,
+          "risk_level": "MEDIUM"
+        },
+        "http_status": 200,
+        "confidence": 0.5477,
+        "is_fallback": false,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
+      },
+      {
+        "case_id": "CHURN-I01",
+        "category": "churn_edge_cases",
+        "label": "frequency_nol",
+        "input": {
+          "frequency": 0
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I02",
+        "category": "churn_edge_cases",
+        "label": "total_belanja_negatif",
+        "input": {
+          "total_belanja_rp": -1000.0
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I03",
+        "category": "churn_edge_cases",
+        "label": "total_berat_negatif",
+        "input": {
+          "total_berat_kg": -1.0
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I04",
+        "category": "churn_edge_cases",
+        "label": "rasio_express_di_atas_1",
+        "input": {
+          "rasio_express_kilat": 1.5
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I05",
+        "category": "churn_edge_cases",
+        "label": "rasio_satuan_negatif",
+        "input": {
+          "rasio_satuan": -0.1
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I06",
+        "category": "churn_edge_cases",
+        "label": "rata_jeda_di_bawah_sentinel",
+        "input": {
+          "rata_jeda_hari": -2.0
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I07",
+        "category": "churn_edge_cases",
+        "label": "recency_negatif",
+        "input": {
+          "recency_hari": -1
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      },
+      {
+        "case_id": "CHURN-I08",
+        "category": "churn_edge_cases",
+        "label": "tenure_negatif",
+        "input": {
+          "tenure_hari": -5
+        },
+        "expected": "HTTP 422",
+        "actual": "HTTP 422",
+        "http_status": 422,
+        "confidence": null,
+        "is_fallback": null,
+        "needs_manual_review": null,
+        "latency_ms": 0.0,
+        "passed": true,
+        "notes": "Validasi schema Pydantic menolak nilai di luar batas."
+      }
+    ]
+  }
+}
