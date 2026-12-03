@@ -1,56 +1,57 @@
 {
   "issue": "CS042-94",
-  "generated_at": "2026-12-03T06:12:56.287296+00:00",
+  "generated_at": "2026-12-03T12:37:13.490135+00:00",
   "mode": "offline_deterministic",
+  "mode_notes": "Audit offline deterministik: ekstraksi PEMESANAN berjalan pada regex_order_extraction_fallback (is_fallback=True, termasuk bobot default 3.0 kg pada CHAT-01); guardrail LLM diuji terpisah pada tests/test_llm_service.py.",
   "summary": {
     "total_cases": 53,
     "total_passed": 52,
     "total_failed": 1,
     "ood_10_official_passed": 10,
     "ood_10_official_total": 10,
-    "max_latency_ms": 1.82,
+    "max_latency_ms": 7.64,
     "by_category": {
       "ood_10_official": {
         "total": 10,
         "passed": 10,
         "failed": 0,
         "pass_rate": 1.0,
-        "max_latency_ms": 1.58
+        "max_latency_ms": 2.27
       },
       "ood_extra": {
         "total": 5,
         "passed": 4,
         "failed": 1,
         "pass_rate": 0.8,
-        "max_latency_ms": 1.5
+        "max_latency_ms": 1.41
       },
       "typo_berat": {
         "total": 8,
         "passed": 8,
         "failed": 0,
         "pass_rate": 1.0,
-        "max_latency_ms": 1.61
+        "max_latency_ms": 1.67
       },
       "slang_baru": {
         "total": 8,
         "passed": 8,
         "failed": 0,
         "pass_rate": 1.0,
-        "max_latency_ms": 1.55
+        "max_latency_ms": 1.54
       },
       "pesanan_tidak_lengkap_dan_input_invalid": {
         "total": 8,
         "passed": 8,
         "failed": 0,
         "pass_rate": 1.0,
-        "max_latency_ms": 1.82
+        "max_latency_ms": 1.88
       },
       "churn_edge_cases": {
         "total": 14,
         "passed": 14,
         "failed": 0,
         "pass_rate": 1.0,
-        "max_latency_ms": 0.0
+        "max_latency_ms": 7.64
       }
     }
   },
@@ -79,7 +80,7 @@
         "confidence": 0.7091,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.58,
+        "latency_ms": 2.27,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -94,7 +95,7 @@
         "confidence": 0.3478,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.18,
+        "latency_ms": 1.17,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -109,7 +110,7 @@
         "confidence": 0.6714,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.99,
+        "latency_ms": 1.11,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -124,7 +125,7 @@
         "confidence": 0.5201,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.16,
+        "latency_ms": 0.93,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -139,7 +140,7 @@
         "confidence": 0.6538,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.38,
+        "latency_ms": 1.31,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -154,7 +155,7 @@
         "confidence": 0.6839,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.24,
+        "latency_ms": 1.23,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -169,7 +170,7 @@
         "confidence": 0.4442,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.43,
+        "latency_ms": 0.93,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -184,7 +185,7 @@
         "confidence": 0.4632,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.52,
+        "latency_ms": 0.97,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -199,7 +200,7 @@
         "confidence": 0.5403,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.97,
+        "latency_ms": 1.08,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -214,7 +215,7 @@
         "confidence": 0.6328,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.96,
+        "latency_ms": 1.32,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       }
@@ -231,7 +232,7 @@
         "confidence": 0.3555,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.5,
+        "latency_ms": 1.02,
         "passed": false,
         "notes": "Perhatian: Pesan terdeteksi sebagai keluhan/komplain pelanggan."
       },
@@ -246,7 +247,7 @@
         "confidence": 0.651,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.95,
+        "latency_ms": 1.13,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -261,7 +262,7 @@
         "confidence": 0.2937,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.32,
+        "latency_ms": 0.96,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -276,7 +277,7 @@
         "confidence": 0.4585,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.96,
+        "latency_ms": 1.41,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       },
@@ -291,7 +292,7 @@
         "confidence": 0.251,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.35,
+        "latency_ms": 1.17,
         "passed": true,
         "notes": "Pesan terdeteksi di luar topik operasional laundry (Out-of-Domain)."
       }
@@ -308,7 +309,7 @@
         "confidence": 0.4155,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.61,
+        "latency_ms": 1.67,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -323,7 +324,7 @@
         "confidence": 0.7938,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.07,
+        "latency_ms": 1.04,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -338,7 +339,7 @@
         "confidence": 0.7926,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.13,
+        "latency_ms": 1.12,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -353,7 +354,7 @@
         "confidence": 0.5265,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.08,
+        "latency_ms": 1.14,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -368,7 +369,7 @@
         "confidence": 0.509,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.17,
+        "latency_ms": 0.93,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -383,7 +384,7 @@
         "confidence": 0.9641,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.84,
+        "latency_ms": 1.16,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -398,7 +399,7 @@
         "confidence": 0.6592,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.33,
+        "latency_ms": 1.0,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -413,7 +414,7 @@
         "confidence": 0.4537,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.82,
+        "latency_ms": 1.02,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       }
@@ -430,7 +431,7 @@
         "confidence": 0.7094,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.23,
+        "latency_ms": 1.2,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -445,7 +446,7 @@
         "confidence": 0.9747,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.01,
+        "latency_ms": 1.2,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -460,7 +461,7 @@
         "confidence": 0.6401,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 0.86,
+        "latency_ms": 1.25,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -475,7 +476,7 @@
         "confidence": 0.5368,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.21,
+        "latency_ms": 0.89,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -505,7 +506,7 @@
         "confidence": 0.6506,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.15,
+        "latency_ms": 1.14,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -520,7 +521,7 @@
         "confidence": 0.9751,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.55,
+        "latency_ms": 1.54,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       },
@@ -535,7 +536,7 @@
         "confidence": 0.5407,
         "is_fallback": false,
         "needs_manual_review": true,
-        "latency_ms": 1.1,
+        "latency_ms": 1.03,
         "passed": true,
         "notes": "Prediksi intent sesuai."
       }
@@ -549,7 +550,8 @@
         "expected": {
           "http_status": 200,
           "needs_manual_review": true,
-          "clothing_type": "BIASA"
+          "clothing_type": "BIASA",
+          "intent": "PEMESANAN"
         },
         "actual": {
           "intent": "PEMESANAN",
@@ -562,7 +564,7 @@
         "confidence": 0.6883,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 0.98,
+        "latency_ms": 1.23,
         "passed": true,
         "notes": "Dihasilkan oleh fallback parser darurat."
       },
@@ -574,7 +576,8 @@
         "expected": {
           "http_status": 200,
           "needs_manual_review": true,
-          "clothing_type": "BIASA"
+          "clothing_type": "BIASA",
+          "intent": "PEMESANAN"
         },
         "actual": {
           "intent": "PEMESANAN",
@@ -587,7 +590,7 @@
         "confidence": 0.7655,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.03,
+        "latency_ms": 1.09,
         "passed": true,
         "notes": "Dihasilkan oleh fallback parser darurat."
       },
@@ -599,7 +602,8 @@
         "expected": {
           "http_status": 200,
           "needs_manual_review": true,
-          "clothing_type": "SATUAN"
+          "clothing_type": "SATUAN",
+          "intent": "PEMESANAN"
         },
         "actual": {
           "intent": "PEMESANAN",
@@ -612,7 +616,7 @@
         "confidence": 0.4371,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.82,
+        "latency_ms": 1.07,
         "passed": true,
         "notes": "Dihasilkan oleh fallback parser darurat."
       },
@@ -624,7 +628,8 @@
         "expected": {
           "http_status": 200,
           "needs_manual_review": true,
-          "clothing_type": "BIASA_SATUAN"
+          "clothing_type": "BIASA_SATUAN",
+          "intent": "PEMESANAN"
         },
         "actual": {
           "intent": "PEMESANAN",
@@ -637,7 +642,7 @@
         "confidence": 0.6377,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.12,
+        "latency_ms": 1.06,
         "passed": true,
         "notes": "Dihasilkan oleh fallback parser darurat."
       },
@@ -652,7 +657,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.82,
         "passed": true,
         "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
       },
@@ -667,7 +672,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.62,
         "passed": true,
         "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
       },
@@ -682,7 +687,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.88,
         "passed": true,
         "notes": "Teks pesan terlalu pendek untuk diproses (minimal 3 karakter)."
       },
@@ -694,7 +699,8 @@
         "expected": {
           "http_status": 200,
           "needs_manual_review": true,
-          "clothing_type": "BIASA"
+          "clothing_type": "BIASA",
+          "intent": "PEMESANAN"
         },
         "actual": {
           "intent": "PEMESANAN",
@@ -707,7 +713,7 @@
         "confidence": 0.5885,
         "is_fallback": true,
         "needs_manual_review": true,
-        "latency_ms": 1.33,
+        "latency_ms": 1.19,
         "passed": true,
         "notes": "Dihasilkan oleh fallback parser darurat."
       }
@@ -744,7 +750,7 @@
         "confidence": 0.6449,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 7.64,
         "passed": true,
         "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
       },
@@ -782,7 +788,7 @@
         "confidence": 0.7261,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.54,
         "passed": true,
         "notes": "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
       },
@@ -819,7 +825,7 @@
         "confidence": 0.8886,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.38,
         "passed": true,
         "notes": "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
       },
@@ -856,7 +862,7 @@
         "confidence": 0.0266,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.64,
         "passed": true,
         "notes": "Pertahankan kualitas layanan dan ketepatan waktu pengerjaan cucian."
       },
@@ -891,7 +897,7 @@
         "confidence": 0.6544,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.07,
         "passed": true,
         "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
       },
@@ -926,7 +932,7 @@
         "confidence": 0.5477,
         "is_fallback": false,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.41,
         "passed": true,
         "notes": "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
       },
@@ -943,7 +949,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.33,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -960,7 +966,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.67,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -977,7 +983,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.51,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -994,7 +1000,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 2.58,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -1011,7 +1017,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.84,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -1028,7 +1034,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.73,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -1045,7 +1051,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.87,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       },
@@ -1062,7 +1068,7 @@
         "confidence": null,
         "is_fallback": null,
         "needs_manual_review": null,
-        "latency_ms": 0.0,
+        "latency_ms": 1.25,
         "passed": true,
         "notes": "Validasi schema Pydantic menolak nilai di luar batas."
       }

@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
+import time
 from typing import Any, Iterator
 
 from fastapi.testclient import TestClient
@@ -419,11 +420,23 @@ def _run_intent_edge_cases(
         latency_ms = float(data.get("processing_time_ms", 0.0))
 
         # Catatan: is_fallback untuk PEMESANAN bisa True saat mode offline karena LLM dimatikan;
-        # yang diaudit di sini adalah prediksi intent non-crash dan akurasi klasifikasi intent.
+        # untuk intent non-PEMESANAN, is_fallback wajib False (menandakan intent_model.joblib aktif).
         intent_matched = resp.status_code == 200 and intent == expected
-        note = "Prediksi intent sesuai." if intent_matched else (
-            f"Gap akurasi: diharapkan {expected}, diprediksi {intent} (conf={confidence:.4f})."
-        )
+        fallback_ok = True if expected == "PEMESANAN" else (is_fallback is False)
+        latency_ok = latency_ms < 2000.0
+        passed = intent_matched and fallback_ok and latency_ok
+
+        failure_reasons: list[str] = []
+        if not intent_matched:
+            failure_reasons.append(
+                f"Gap akurasi: diharapkan {expected}, diprediksi {intent} (conf={confidence:.4f})"
+            )
+        if not fallback_ok:
+            failure_reasons.append("Fallback aktif tak terduga pada intent non-PEMESANAN")
+        if not latency_ok:
+            failure_reasons.append(f"Latensi {latency_ms} ms melebihi batas 2000 ms")
+
+        note = "Prediksi intent sesuai." if passed else "; ".join(failure_reasons) + "."
         record = {
             "case_id": item["case_id"],
             "category": category,
@@ -436,11 +449,11 @@ def _run_intent_edge_cases(
             "is_fallback": is_fallback,
             "needs_manual_review": needs_manual_review,
             "latency_ms": latency_ms,
-            "passed": intent_matched,
+            "passed": passed,
             "notes": note,
         }
         results.append(record)
-        if not intent_matched:
+        if not passed:
             gaps.append(
                 {
                     "case_id": item["case_id"],
@@ -462,12 +475,18 @@ def _run_chat_extraction_cases(client: TestClient) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for item in INCOMPLETE_AND_INVALID_CHAT_CASES:
         text = item["text"]
+        t0 = time.perf_counter()
         resp = client.post("/api/v1/parse-chat", json={"text": text})
+        measured_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         data = resp.json()
         expected_status = item["expected_status"]
 
         if expected_status != 200:
-            passed = resp.status_code == expected_status and bool(data.get("detail"))
+            passed = (
+                resp.status_code == expected_status
+                and bool(data.get("detail"))
+                and measured_latency_ms < 2000.0
+            )
             results.append(
                 {
                     "case_id": item["case_id"],
@@ -480,7 +499,7 @@ def _run_chat_extraction_cases(client: TestClient) -> list[dict[str, Any]]:
                     "confidence": None,
                     "is_fallback": None,
                     "needs_manual_review": None,
-                    "latency_ms": 0.0,
+                    "latency_ms": measured_latency_ms,
                     "passed": passed,
                     "notes": data.get("detail", ""),
                 }
@@ -491,17 +510,28 @@ def _run_chat_extraction_cases(client: TestClient) -> list[dict[str, Any]]:
         needs_manual_review = bool(entities.get("needs_manual_review", False))
         clothing_type = entities.get("clothing_type")
         est_weight = entities.get("estimated_weight_kg")
-        latency_ms = float(data.get("processing_time_ms", 0.0))
+        latency_ms = float(data.get("processing_time_ms", measured_latency_ms))
 
         checks = [
             resp.status_code == 200,
             needs_manual_review is item["expect_manual_review"],
             latency_ms < 2000.0,
         ]
-        if "expected_clothing_type" in item and data.get("intent") == "PEMESANAN":
+        expects_order_entities = ("expected_clothing_type" in item) or ("expected_weight" in item)
+        if expects_order_entities:
+            checks.append(data.get("intent") == "PEMESANAN")
+        if "expected_clothing_type" in item:
             checks.append(clothing_type == item["expected_clothing_type"])
-        if "expected_weight" in item and data.get("intent") == "PEMESANAN":
+        if "expected_weight" in item:
             checks.append(est_weight == item["expected_weight"])
+
+        expected_summary: dict[str, Any] = {
+            "http_status": expected_status,
+            "needs_manual_review": item["expect_manual_review"],
+            "clothing_type": item.get("expected_clothing_type"),
+        }
+        if expects_order_entities:
+            expected_summary["intent"] = "PEMESANAN"
 
         passed = all(checks)
         results.append(
@@ -510,11 +540,7 @@ def _run_chat_extraction_cases(client: TestClient) -> list[dict[str, Any]]:
                 "category": "pesanan_tidak_lengkap_dan_input_invalid",
                 "label": item["label"],
                 "input": text,
-                "expected": {
-                    "http_status": expected_status,
-                    "needs_manual_review": item["expect_manual_review"],
-                    "clothing_type": item.get("expected_clothing_type"),
-                },
+                "expected": expected_summary,
                 "actual": {
                     "intent": data.get("intent"),
                     "clothing_type": clothing_type,
@@ -538,7 +564,9 @@ def _run_churn_edge_cases(client: TestClient) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
 
     for item in CHURN_BOUNDARY_CASES:
+        t0 = time.perf_counter()
         resp = client.post("/api/v1/predict-churn", json=item["payload"])
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         data = resp.json()
         prob = data.get("churn_probability")
         is_churn = data.get("is_churn")
@@ -550,6 +578,7 @@ def _run_churn_edge_cases(client: TestClient) -> list[dict[str, Any]]:
             is_fallback is False,
             isinstance(prob, (int, float)) and 0.0 <= float(prob) <= 1.0,
             risk_level in ("LOW", "MEDIUM", "HIGH"),
+            latency_ms < 2000.0,
         ]
         if "expected_is_churn" in item:
             checks.append(is_churn is item["expected_is_churn"])
@@ -576,7 +605,7 @@ def _run_churn_edge_cases(client: TestClient) -> list[dict[str, Any]]:
                 "confidence": prob,
                 "is_fallback": is_fallback,
                 "needs_manual_review": None,
-                "latency_ms": 0.0,
+                "latency_ms": latency_ms,
                 "passed": all(checks),
                 "notes": data.get("recommended_action"),
             }
@@ -584,8 +613,10 @@ def _run_churn_edge_cases(client: TestClient) -> list[dict[str, Any]]:
 
     for item in CHURN_INVALID_CASES:
         payload = {**_BASE_VALID_CHURN, **item["overrides"]}
+        t0 = time.perf_counter()
         resp = client.post("/api/v1/predict-churn", json=payload)
-        passed = resp.status_code == 422
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        passed = resp.status_code == 422 and latency_ms < 2000.0
         results.append(
             {
                 "case_id": item["case_id"],
@@ -598,7 +629,7 @@ def _run_churn_edge_cases(client: TestClient) -> list[dict[str, Any]]:
                 "confidence": None,
                 "is_fallback": None,
                 "needs_manual_review": None,
-                "latency_ms": 0.0,
+                "latency_ms": latency_ms,
                 "passed": passed,
                 "notes": "Validasi schema Pydantic menolak nilai di luar batas.",
             }
@@ -652,7 +683,7 @@ def run_audit(output_path: str | Path | None = DEFAULT_OUTPUT_PATH) -> dict[str,
                 "Evaluasi confidence_threshold (0.35) atau perluas sampel OOD topik non-layanan di CS042-105."
             ),
         }
-        for row in ood_extra
+        for row in ood_official + ood_extra
         if not row["passed"]
     ]
     gaps = ood_gaps + typo_gaps + slang_gaps
@@ -662,6 +693,11 @@ def run_audit(output_path: str | Path | None = DEFAULT_OUTPUT_PATH) -> dict[str,
         "issue": "CS042-94",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "mode": "offline_deterministic",
+        "mode_notes": (
+            "Audit offline deterministik: ekstraksi PEMESANAN berjalan pada "
+            "regex_order_extraction_fallback (is_fallback=True, termasuk bobot default 3.0 kg pada CHAT-01); "
+            "guardrail LLM diuji terpisah pada tests/test_llm_service.py."
+        ),
         "summary": {
             "total_cases": len(all_rows),
             "total_passed": sum(1 for r in all_rows if r["passed"]),
