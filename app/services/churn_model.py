@@ -15,6 +15,7 @@ Author: Muhammad Ilham Fadly (AE)
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
 from typing import Tuple
 
@@ -47,6 +48,21 @@ def _display_path(path: Path) -> str:
         return str(path)
 
 
+def _patch_sklearn_compat(pipeline: object) -> None:
+    """Shim kompatibilitas saat model sklearn >=1.8 dimuat pada runtime sklearn <1.8."""
+    steps = getattr(pipeline, "named_steps", None)
+    candidates = list(steps.values()) if isinstance(steps, dict) else [pipeline]
+    for estimator in candidates:
+        if estimator.__class__.__name__ != "LogisticRegression":
+            continue
+        try:
+            init_params = inspect.signature(estimator.__class__.__init__).parameters
+        except (TypeError, ValueError):
+            continue
+        if "multi_class" in init_params and not hasattr(estimator, "multi_class"):
+            setattr(estimator, "multi_class", "auto")
+
+
 class ChurnModelService:
     """
     Layanan inferensi model klasifikasi churn pelanggan.
@@ -65,6 +81,7 @@ class ChurnModelService:
         if self.model_path.exists():
             try:
                 self.pipeline = joblib.load(self.model_path)
+                _patch_sklearn_compat(self.pipeline)
                 print(f"[ChurnModel] Pipeline berhasil dimuat dari: {shown_path}")
             except Exception as e:
                 print(f"[ChurnModel Error] Gagal memuat model: {e}")
