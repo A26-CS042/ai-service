@@ -96,7 +96,7 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | `description` | `string` | - | Penjelasan singkat di bawah judul |
 | `cta_label` | `string` | - | Label tombol CTA (mis. `"Buka Form Pick-Up"`) |
 | `action` | `string` | - | Kode aksi frontend (mis. `"OPEN_PICKUP_FORM"`) |
-| `prefill` | `ActionCardPrefill \| null` | `null` | Data awal form yang diekstrak dari percakapan |
+| `prefill` | `ActionCardPrefill \| null` | `null` | Data awal form yang diekstrak dari percakapan (field yang tidak disebut tetap `null`, termasuk saat mode *offline fallback*) |
 | `prefill.customer_name` | `string \| null` | `null` | Nama pelanggan jika disebut |
 | `prefill.pickup_address` | `string \| null` | `null` | Alamat penjemputan jika disebut |
 | `prefill.clothing_type` | `string \| null` | `null` | Enum 3D DS: `"BIASA"` \| `"SATUAN"` \| `"BIASA_SATUAN"` |
@@ -512,4 +512,4 @@ export function handleChatMetaSelfHealing(aiResponse, db) {
 | `400 Bad Request` | `/chat`, `/rag/sync` | `/chat`: pesan terakhir bukan `"user"` atau spasi-saja. `/rag/sync`: tidak ada `catalog`/`documents`/`delete_document_ids`, dokumen berisi simbol tanpa kata valid, atau sisa dokumen `0` | Periksa input builder sebelum memanggil AI Service |
 | `401 Unauthorized` | `/rag/sync` | Header `X-Internal-Secret` kosong atau tidak cocok dengan `RAG_SYNC_SECRET` di AI Service | Samakan environment variable `RAG_SYNC_SECRET` di Express dan AI Service |
 | `422 Unprocessable Entity` | `/chat`, `/rag/sync` | `documents: []`, `catalog.groups: []`, duplikasi `id`, panjang field melebihi `max_length`, atau pesan chat `> 50` item / `> 4000` karakter | Cek detail field error pada array `detail[]` di response JSON |
-| `503 Service Unavailable` | `/rag/sync` | `APP_ENV` AI Service bukan `"development"`, namun `RAG_SYNC_SECRET` belum diset di environment server AI | Set `RAG_SYNC_SECRET` pada dashboard environment variables Render AI Service |
+| `503 Service Unavailable` | `/rag/sync`, `/predict-churn`, `/predict-demand` | `/rag/sync`: `APP_ENV` non-dev belum mengonfigurasi `RAG_SYNC_SECRET`. `/predict-churn` & `/predict-demand`: artefak model `.joblib` atau data historis tidak tersedia / gagal inferensi | Pada `/rag/sync`, set `RAG_SYNC_SECRET`. Pada `/predict-churn` & `/predict-demand`, Express menjalankan fallback lokal / baseline DB riil (tanpa angka fiktif) |

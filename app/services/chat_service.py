@@ -486,9 +486,7 @@ class ChatbotService:
             if has_order_cue:
                 entities = regex_order_extraction_fallback(latest_user_text)
                 prefill = ActionCardPrefill(
-                    customer_name=None
-                    if "Verifikasi" in (entities.customer_name or "")
-                    else entities.customer_name,
+                    customer_name=entities.customer_name,
                     pickup_address=entities.pickup_address,
                     clothing_type=entities.clothing_type,
                     laundry_type=entities.laundry_type,

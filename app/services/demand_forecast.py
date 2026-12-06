@@ -19,7 +19,6 @@ import pandas as pd
 import sklearn
 
 from app.core.config import settings
-from app.services.fallbacks.offline_fallback import static_demand_fallback
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MAX_HORIZON = 7
@@ -27,6 +26,10 @@ MAX_HORIZON = 7
 
 class InvalidHistoryError(ValueError):
     """Dilemparkan ketika riwayat historis atau parameter as_of tidak valid."""
+
+
+class DemandModelUnavailableError(RuntimeError):
+    """Dilemparkan ketika artefak model demand forecasting atau data historis tidak tersedia."""
 
 
 def _resolve_path(path_value: str | Path) -> Path:
@@ -123,15 +126,15 @@ class DemandForecastService:
                     )
                 else:
                     print(
-                        "[DemandForecastService Warning] Format bundle model tidak sesuai; mode fallback aktif."
+                        "[DemandForecastService Warning] Format bundle model tidak sesuai; endpoint akan mengembalikan HTTP 503."
                     )
             except Exception as err:
                 print(
-                    f"[DemandForecastService Error] Gagal memuat model ({err}); mode fallback aktif."
+                    f"[DemandForecastService Error] Gagal memuat model ({err}); endpoint akan mengembalikan HTTP 503."
                 )
         else:
             print(
-                f"[DemandForecastService Warning] File model tidak ditemukan di {_display_path(self.model_path)}; mode fallback aktif."
+                f"[DemandForecastService Warning] File model tidak ditemukan di {_display_path(self.model_path)}; endpoint akan mengembalikan HTTP 503."
             )
 
         if self.history_path.exists():
@@ -201,32 +204,6 @@ class DemandForecastService:
 
         return out.to_dict(orient="records")
 
-    def _build_fallback_horizon(
-        self, last_date: pd.Timestamp, n_days: int
-    ) -> List[Dict[str, Any]]:
-        future_dates = pd.date_range(
-            last_date + pd.Timedelta(days=1), periods=n_days, freq="D"
-        )
-        items: List[Dict[str, Any]] = []
-        for dt in future_dates:
-            kg, orders, revenue = static_demand_fallback(dt.weekday())
-            items.append(
-                {
-                    "Tanggal": dt.strftime("%Y-%m-%d"),
-                    "Hari": dt.day_name(),
-                    "Total_Berat_kg": kg,
-                    "Total_Berat_kg_low": round(max(0.0, kg - 20.0), 1),
-                    "Total_Berat_kg_high": round(kg + 12.0, 1),
-                    "Total_Transaksi": orders,
-                    "Total_Transaksi_low": round(max(0.0, orders - 4.0), 1),
-                    "Total_Transaksi_high": round(orders + 4.0, 1),
-                    "Total_Omzet_Rp": revenue,
-                    "Total_Omzet_Rp_low": round(max(0.0, revenue - 230000.0), 1),
-                    "Total_Omzet_Rp_high": round(revenue + 290000.0, 1),
-                }
-            )
-        return items
-
     def forecast(
         self,
         n_days: int = 7,
@@ -280,13 +257,14 @@ class DemandForecastService:
                 else pd.to_datetime(active_df["Tanggal"]).max().normalize()
             )
         else:
-            last_date = (
-                as_of_dt if as_of_dt is not None else pd.Timestamp.today().normalize()
+            raise DemandModelUnavailableError(
+                "Data historis default tidak tersedia dan payload history tidak disertakan."
             )
-            return "fallback", True, self._build_fallback_horizon(last_date, n_days)
 
         if self.bundle is None:
-            return "fallback", True, self._build_fallback_horizon(last_date, n_days)
+            raise DemandModelUnavailableError(
+                "Model prediksi permintaan harian belum tersedia di server AI."
+            )
 
         prepared = self._prepare_history(active_df, as_of_dt=as_of_dt)
         if len(prepared) < 14:
@@ -296,10 +274,10 @@ class DemandForecastService:
             items = self._predict_horizon(prepared, n_days=n_days)
             return source, False, items
         except Exception as err:
-            print(
-                f"[DemandForecastService Error] Gagal inferensi ({err}); mengaktifkan fallback."
-            )
-            return "fallback", True, self._build_fallback_horizon(last_date, n_days)
+            print(f"[DemandForecastService Error] Gagal inferensi ({err}).")
+            raise DemandModelUnavailableError(
+                "Gagal menjalankan inferensi model prediksi permintaan harian."
+            ) from err
 
 
 demand_forecast_service = DemandForecastService()

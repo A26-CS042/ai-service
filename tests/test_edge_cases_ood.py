@@ -47,10 +47,12 @@ def test_parse_chat_10_official_ood_end_to_end(offline_client: TestClient, quest
     assert data["processing_time_ms"] < 2000.0
 
 
+from typing import Optional
+
 @pytest.mark.parametrize(
     "text,expected_clothing_type,expected_weight",
     [
-        ("Halo min mau cuci reguler jemput di Jl. Mawar No. 5", "BIASA", 3.0),
+        ("Halo min mau cuci reguler jemput di Jl. Mawar No. 5", "BIASA", None),
         ("Mau laundry express 4 kg", "BIASA", 4.0),
         ("Atas nama Rina mau cuci bed cover dan selimut", "SATUAN", 0.0),
         ("Nama saya Budi mau cuci baju 3 kg sama sprei satuan", "BIASA_SATUAN", 3.0),
@@ -60,7 +62,7 @@ def test_parse_chat_incomplete_and_ambiguous_orders_flagged(
     offline_client: TestClient,
     text: str,
     expected_clothing_type: str,
-    expected_weight: float,
+    expected_weight: Optional[float],
 ) -> None:
     """Memastikan pesanan tidak lengkap, satuan, maupun campuran ditandai needs_manual_review=True."""
     response = offline_client.post("/api/v1/parse-chat", json={"text": text})

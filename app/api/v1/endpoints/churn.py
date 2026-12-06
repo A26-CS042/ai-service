@@ -1,6 +1,6 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from app.schemas.churn import ChurnRequest, ChurnResponse
-from app.services.churn_model import churn_model_service
+from app.services.churn_model import ChurnModelUnavailableError, churn_model_service
 
 router = APIRouter()
 
@@ -9,6 +9,11 @@ router = APIRouter()
     "/predict-churn",
     response_model=ChurnResponse,
     status_code=status.HTTP_200_OK,
+    responses={
+        503: {
+            "description": "Model prediksi churn belum tersedia atau gagal menjalankan inferensi."
+        }
+    },
     summary="Prediksi Risiko Churn Pelanggan (Kolaborasi DS & AI)",
     description=(
         "Menyajikan hasil prediksi model klasifikasi Machine Learning (target F1-Score >= 0.75) "
@@ -16,9 +21,15 @@ router = APIRouter()
     ),
 )
 async def predict_churn(payload: ChurnRequest) -> ChurnResponse:
-    is_churn, proba, risk_level, recommended_action, is_fallback = (
-        churn_model_service.predict(payload)
-    )
+    try:
+        is_churn, proba, risk_level, recommended_action, is_fallback = (
+            churn_model_service.predict(payload)
+        )
+    except ChurnModelUnavailableError as err:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(err),
+        ) from err
 
     return ChurnResponse(
         status="success",

@@ -1,7 +1,11 @@
 import pandas as pd
 import pytest
 
-from app.services.demand_forecast import DemandForecastService, InvalidHistoryError
+from app.services.demand_forecast import (
+    DemandForecastService,
+    DemandModelUnavailableError,
+    InvalidHistoryError,
+)
 
 
 def _sample_history(days: int = 21) -> pd.DataFrame:
@@ -44,15 +48,16 @@ def test_forecast_rejects_invalid_history_date():
         service.forecast(n_days=3, history_df=bad_df)
 
 
-def test_forecast_missing_model_uses_fallback(tmp_path):
+def test_forecast_missing_model_raises_unavailable_error(tmp_path):
     missing_model = tmp_path / "missing.joblib"
     service = DemandForecastService(model_path=missing_model)
-    source, is_fallback, items = service.forecast(n_days=4)
-    assert source == "fallback"
-    assert is_fallback is True
-    assert len(items) == 4
-    assert items[0]["Total_Berat_kg"] > 0
-    assert items[0]["Total_Transaksi"] > 0
+    with pytest.raises(DemandModelUnavailableError):
+        service.forecast(n_days=4)
+
+    missing_history = tmp_path / "missing_history.csv"
+    service_no_hist = DemandForecastService(history_path=missing_history)
+    with pytest.raises(DemandModelUnavailableError):
+        service_no_hist.forecast(n_days=3)
 
 
 def test_forecast_with_as_of_parameter():

@@ -2,6 +2,8 @@ import time
 from urllib.parse import unquote
 import pytest
 from fastapi.testclient import TestClient
+from app.api.v1.endpoints import churn as churn_endpoint
+from app.api.v1.endpoints import demand as demand_endpoint
 from app.api.v1.endpoints import draft_message as draft_endpoint
 from app.api.v1.endpoints import parse_chat as parse_chat_endpoint
 from app.main import app
@@ -12,6 +14,8 @@ from app.schemas.chat import (
     AdditionalServiceEnum,
 )
 from app.schemas.draft import GeneratedDraftMessage
+from app.services.churn_model import ChurnModelService
+from app.services.demand_forecast import DemandForecastService
 from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
 from app.services.llm_service import EMOJI_PATTERN, LLMService
 
@@ -136,6 +140,48 @@ def test_fallback_extraction_3d_service_model(
     assert entities.estimated_weight_kg == exp_weight
     assert entities.needs_manual_review is exp_review
     assert entities.service_name is not None
+
+
+def test_fallback_extraction_leaves_missing_fields_null():
+    """Fallback regex tidak boleh mengarang nama, berat, atau alamat jika tidak disebut di teks."""
+    entities = regex_order_extraction_fallback("Mau cuci reguler dong")
+    assert entities.customer_name is None
+    assert entities.estimated_weight_kg is None
+    assert entities.pickup_address is None
+    assert entities.needs_manual_review is True
+
+
+def test_predict_churn_returns_503_when_model_unavailable(monkeypatch, tmp_path):
+    """Endpoint /predict-churn mengembalikan HTTP 503 bila bobot model tidak tersedia."""
+    monkeypatch.setattr(
+        churn_endpoint,
+        "churn_model_service",
+        ChurnModelService(model_path=tmp_path / "missing_churn.joblib"),
+    )
+    payload = {
+        "frequency": 3,
+        "total_belanja_rp": 180000.0,
+        "rata_belanja_rp": 60000.0,
+        "total_berat_kg": 15.0,
+        "rata_berat_kg": 5.0,
+        "recency_hari": 45,
+        "tenure_hari": 40,
+    }
+    response = client.post("/api/v1/predict-churn", json=payload)
+    assert response.status_code == 503
+    assert "detail" in response.json()
+
+
+def test_predict_demand_returns_503_when_model_unavailable(monkeypatch, tmp_path):
+    """Endpoint /predict-demand mengembalikan HTTP 503 bila artefak model tidak tersedia."""
+    monkeypatch.setattr(
+        demand_endpoint,
+        "demand_forecast_service",
+        DemandForecastService(model_path=tmp_path / "missing_demand.joblib"),
+    )
+    response = client.post("/api/v1/predict-demand", json={"n_days": 3})
+    assert response.status_code == 503
+    assert "detail" in response.json()
 
 
 def test_parse_chat_invalid_length():

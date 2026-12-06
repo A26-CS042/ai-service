@@ -150,16 +150,16 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
         estimated_weight = 0.0
         needs_review = True
     elif clothing_type == ClothingTypeEnum.BIASA_SATUAN:
-        estimated_weight = weight or 3.0
+        estimated_weight = weight
         needs_review = True
     else:
-        estimated_weight = weight or 3.0
+        estimated_weight = weight
         needs_review = weight is None or customer_name is None
 
     service_name = _build_service_name(clothing_type, laundry_type, additional_service)
 
     return ExtractedEntities(
-        customer_name=customer_name or "Pelanggan WhatsApp (Verifikasi Staf)",
+        customer_name=customer_name,
         clothing_type=clothing_type,
         laundry_type=laundry_type,
         additional_service=additional_service,
@@ -169,51 +169,6 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
         notes="Dihasilkan oleh fallback parser darurat.",
         needs_manual_review=needs_review,
     )
-
-
-def static_churn_fallback(
-    recency_days: int, frequency_orders: int, monetary_total: float
-) -> Tuple[bool, float, str, str]:
-    """
-    Logika fallback darurat prediksi risiko churn berbasis aturan RFM sederhana
-    ketika bobot model Machine Learning dari tim DS belum tersedia.
-    """
-    if recency_days >= 45:
-        prob = 0.82
-    elif recency_days >= 30:
-        prob = 0.62
-    elif recency_days >= 14:
-        prob = 0.32
-    else:
-        prob = 0.12
-
-    if frequency_orders >= 5:
-        prob -= 0.10
-    if monetary_total >= 250000:
-        prob -= 0.05
-    if frequency_orders == 1 and recency_days >= 21:
-        prob += 0.08
-
-    prob = round(max(0.05, min(0.95, prob)), 4)
-    is_churn = prob >= 0.5
-
-    if prob >= 0.7:
-        risk_level = "HIGH"
-        recommended_action = (
-            "Kirim pesan promo atau voucher diskon khusus via WhatsApp untuk menarik transaksi ulang."
-        )
-    elif prob >= 0.4:
-        risk_level = "MEDIUM"
-        recommended_action = (
-            "Kirim pengingat layanan berkala dan tawarkan opsi antar-jemput gratis."
-        )
-    else:
-        risk_level = "LOW"
-        recommended_action = (
-            "Pertahankan kualitas layanan dan ketepatan waktu pengerjaan cucian."
-        )
-
-    return is_churn, prob, risk_level, recommended_action
 
 
 def format_rupiah(amount: int) -> str:
@@ -247,20 +202,3 @@ def static_draft_message_fallback(
         f"- Estimasi Selesai: {estimated_completion}\n\n"
         f"Jika ada pertanyaan atau perubahan jadwal antar-jemput, silakan balas pesan ini ya Kak. Terima kasih!"
     )
-
-
-def static_demand_fallback(weekday: int) -> Tuple[float, float, float]:
-    """
-    Baseline darurat prediksi permintaan harian berdasarkan pola hari (Senin=0..Minggu=6)
-    ketika artefak model Demand Forecasting tidak tersedia.
-    """
-    weekday_baseline = {
-        0: (82.0, 15.0, 820000.0),
-        1: (68.0, 13.0, 680000.0),
-        2: (58.0, 11.0, 580000.0),
-        3: (64.0, 12.0, 640000.0),
-        4: (75.0, 14.0, 750000.0),
-        5: (88.0, 16.0, 880000.0),
-        6: (85.0, 15.0, 850000.0),
-    }
-    return weekday_baseline.get(weekday, (72.0, 13.5, 720000.0))

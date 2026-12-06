@@ -24,9 +24,12 @@ import numpy as np
 
 from app.core.config import settings
 from app.schemas.churn import ChurnRequest
-from app.services.fallbacks.offline_fallback import static_churn_fallback
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class ChurnModelUnavailableError(RuntimeError):
+    """Dilemparkan ketika bobot model churn tidak tersedia atau gagal menjalankan inferensi."""
 
 
 def _resolve_model_path(model_path: str | Path) -> Path:
@@ -89,7 +92,7 @@ class ChurnModelService:
         else:
             print(
                 f"[ChurnModel] Model belum tersedia di {shown_path}. "
-                "Inferensi akan menggunakan fallback heuristik."
+                "Endpoint /api/v1/predict-churn akan mengembalikan HTTP 503 hingga artefak tersedia."
             )
             self.pipeline = None
 
@@ -131,30 +134,31 @@ class ChurnModelService:
               - churn_probability: float (0.0 - 1.0)
               - risk_level: str (LOW / MEDIUM / HIGH)
               - recommended_action: str — rekomendasi tindakan retensi
-              - is_fallback: bool — True jika menggunakan heuristik
+              - is_fallback: bool — selalu False untuk hasil inferensi model aktif
         """
+        if self.pipeline is None:
+            raise ChurnModelUnavailableError(
+                "Model prediksi churn belum tersedia di server AI."
+            )
+
         X = self._request_to_array(request)
 
-        if self.pipeline is not None:
-            try:
-                if hasattr(self.pipeline, "predict_proba"):
-                    raw_prob = float(self.pipeline.predict_proba(X)[0][1])
-                else:
-                    pred = int(self.pipeline.predict(X)[0])
-                    raw_prob = 1.0 if pred == 1 else 0.0
+        try:
+            if hasattr(self.pipeline, "predict_proba"):
+                raw_prob = float(self.pipeline.predict_proba(X)[0][1])
+            else:
+                pred = int(self.pipeline.predict(X)[0])
+                raw_prob = 1.0 if pred == 1 else 0.0
 
-                churn_prob = round(max(0.0, min(1.0, raw_prob)), 4)
-                is_churn = churn_prob >= 0.5
-                risk_level, recommended_action = self._build_retention_guidance(churn_prob)
-                return is_churn, churn_prob, risk_level, recommended_action, False
-            except Exception as err:
-                print(f"[ChurnModel Error] Gagal inferensi: {err}. Mengaktifkan fallback.")
-
-        # Fallback heuristik terpusat jika model belum tersedia atau gagal
-        is_churn, churn_prob, risk_level, recommended_action = static_churn_fallback(
-            request.recency_hari, request.frequency, request.total_belanja_rp
-        )
-        return is_churn, churn_prob, risk_level, recommended_action, True
+            churn_prob = round(max(0.0, min(1.0, raw_prob)), 4)
+            is_churn = churn_prob >= 0.5
+            risk_level, recommended_action = self._build_retention_guidance(churn_prob)
+            return is_churn, churn_prob, risk_level, recommended_action, False
+        except Exception as err:
+            print(f"[ChurnModel Error] Gagal inferensi: {err}")
+            raise ChurnModelUnavailableError(
+                "Gagal menjalankan inferensi model prediksi churn."
+            ) from err
 
     @staticmethod
     def _risk_level(churn_prob: float) -> str:

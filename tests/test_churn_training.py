@@ -6,7 +6,7 @@ Memverifikasi acceptance criteria CS042-42:
   - Model terbaik mencapai F1-Score >= 0.75 pada held-out churn_test.csv.
   - File churn_model.joblib tersedia dan konsisten saat di-load ulang.
   - ChurnModelService menghasilkan inferensi yang valid dari ChurnRequest.
-  - Fallback heuristik bekerja saat model belum tersedia.
+  - ChurnModelService melempar ChurnModelUnavailableError bila bobot model belum tersedia.
 
 Issue: CS042-42 (sub-issue CS042-14)
 """
@@ -24,13 +24,12 @@ import pytest
 warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
 
 from app.schemas.churn import ChurnRequest
-from app.services.churn_model import ChurnModelService
+from app.services.churn_model import ChurnModelService, ChurnModelUnavailableError
 from app.services.churn_preprocessor import (
     CHURN_FEATURE_COLUMNS,
     build_churn_preprocessing_pipeline,
     load_churn_csv,
 )
-from app.services.fallbacks.offline_fallback import static_churn_fallback
 
 DATA_TRAIN_CSV = "data/raw/churn_train.csv"
 DATA_TEST_CSV = "data/raw/churn_test.csv"
@@ -224,8 +223,8 @@ class TestChurnModelService:
         assert risk == "HIGH"
         assert is_fallback is False
 
-    def test_fallback_when_model_missing(self):
-        """Heuristik fallback aktif dan identik dengan static_churn_fallback saat model tidak tersedia."""
+    def test_missing_model_raises_unavailable_error(self):
+        """Saat bobot model tidak tersedia, ChurnModelService gagal jujur dengan ChurnModelUnavailableError."""
         svc = ChurnModelService(model_path="nonexistent_model.joblib")
         assert svc.is_loaded is False
 
@@ -239,33 +238,5 @@ class TestChurnModelService:
             recency_hari=60,
             tenure_hari=0,
         )
-        is_churn, prob, risk, action, is_fallback = svc.predict(request)
-        expected = static_churn_fallback(
-            request.recency_hari, request.frequency, request.total_belanja_rp
-        )
-
-        assert is_fallback is True
-        assert (is_churn, prob, risk, action) == expected
-
-    def test_fallback_low_risk_customer(self):
-        """Pelanggan loyal → fallback harus mendeteksi sebagai rendah risiko dan selaras static_churn_fallback."""
-        svc = ChurnModelService(model_path="nonexistent_model.joblib")
-        request = ChurnRequest(
-            frequency=10,
-            total_belanja_rp=500000.0,
-            rata_belanja_rp=50000.0,
-            total_berat_kg=50.0,
-            rata_berat_kg=5.0,
-            rata_jeda_hari=7.0,
-            recency_hari=5,
-            tenure_hari=90,
-        )
-        is_churn, prob, risk, action, is_fallback = svc.predict(request)
-        expected = static_churn_fallback(
-            request.recency_hari, request.frequency, request.total_belanja_rp
-        )
-
-        assert is_fallback is True
-        assert is_churn is False
-        assert risk == "LOW"
-        assert (is_churn, prob, risk, action) == expected
+        with pytest.raises(ChurnModelUnavailableError):
+            svc.predict(request)

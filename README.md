@@ -229,7 +229,7 @@ Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Ran
   * **Layanan Laundry (`laundry_type`):** `REGULER` (Rp7.000/kg), `EXPRESS` (Rp10.000/kg), `KILAT` (Rp12.000/kg), `KHUSUS` (non-cuci / setrika saja)
   * **Layanan Tambahan (`additional_service`):** `TIDAK_ADA`, `SETRIKA` (Rp6.000/kg), `SETRIKA_EXPRESS` (Rp8.000/kg), `SETRIKA_KILAT` (Rp10.000/kg), `TREATMENT` (+Rp10.000/nota), `LAINNYA` (cuci kering Rp5.000/kg, cuci lipat, plastik, charge)
 * Dilengkapi flag `needs_manual_review: true` jika alamat penjemputan, berat cucian, atau rincian transaksi `SATUAN`/`BIASA_SATUAN` memerlukan verifikasi kasir.
-* Dilengkapi mekanisme **Fallback Parser Lokal (Regex)** otomatis jika panggilan API model generatif mengalami timeout atau batas kuota habis.
+* Dilengkapi mekanisme **Fallback Parser Lokal (Regex)** otomatis jika panggilan API model generatif mengalami timeout atau batas kuota habis; field yang tidak ditemukan secara eksplisit pada teks tetap dibiarkan `null` (tanpa data sintetis) dan ditandai `needs_manual_review: true` + `is_fallback: true`.
 
 ### B. Sistem Retrieval-Augmented Generation (RAG) untuk Tarif & FAQ (Cycle 2 - CS042-55)
 * Menghubungkan basis pengetahuan dokumen resmi JB Laundry dengan Vector Database lokal (ChromaDB / FAISS).
@@ -245,7 +245,7 @@ Ketiga model dilatih dengan `class_weight='balanced'` (Logistic Regression & Ran
 Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi arsitektur *Backend Gateway* (hanya diakses oleh Backend Express, bukan langsung dari browser).
 
 ### 1. `POST /api/v1/parse-chat`
-* **Fungsi:** Mengklasifikasikan intensi dan mengekstrak entitas pesanan.
+* **Fungsi:** Mengklasifikasikan intensi dan mengekstrak entitas pesanan. Jika layanan LLM gagal/timeout, parser regex fallback aktif dengan `is_fallback: true` dan `needs_manual_review: true`; field yang tidak disebut di teks (`customer_name`, `estimated_weight_kg`, `pickup_address`) tetap `null` tanpa nilai default sintetis.
 * **Payload Request:**
   ```json
   {
@@ -275,7 +275,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```
 
 ### 2. `POST /api/v1/predict-churn`
-* **Fungsi:** Memprediksi probabilitas dan tingkat risiko churn pelanggan berdasarkan 11 fitur perilaku transaksi DS.
+* **Fungsi:** Memprediksi probabilitas dan tingkat risiko churn pelanggan berdasarkan 11 fitur perilaku transaksi DS. Mengembalikan `HTTP 503 Service Unavailable` secara jujur bila artefak model `.joblib` tidak tersedia atau gagal dijalankan (tanpa angka tebakan hardcoded).
 * **Payload Request:**
   ```json
   {
@@ -305,7 +305,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```
 
 ### 3. `POST /api/v1/predict-demand`
-* **Fungsi:** Menyajikan hasil prediksi model Demand Forecasting harian Data Science (`app/models/weights/demand_forecast_model.joblib`, Ridge Regression H7 multi-target) untuk beban cucian (`Total_Berat_kg`), jumlah transaksi (`Total_Transaksi`), dan omzet (`Total_Omzet_Rp`) hingga 7 hari ke depan beserta interval kuantil 10% dan 90%.
+* **Fungsi:** Menyajikan hasil prediksi model Demand Forecasting harian Data Science (`app/models/weights/demand_forecast_model.joblib`, Ridge Regression H7 multi-target) untuk beban cucian (`Total_Berat_kg`), jumlah transaksi (`Total_Transaksi`), dan omzet (`Total_Omzet_Rp`) hingga 7 hari ke depan beserta interval kuantil 10% dan 90%. Mengembalikan `HTTP 503 Service Unavailable` secara jujur bila artefak model atau data historis tidak tersedia (tanpa angka baseline hardcoded).
 * **Payload Request:**
   ```json
   {
@@ -348,7 +348,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```
 
 ### 4. `POST /api/v1/draft-message`
-* **Fungsi:** Menyusun draf pesan konfirmasi pesanan WhatsApp yang ramah, sopan, bebas emoji, dan siap dikirim via tautan `wa.me` menggunakan **Instructor** LLM dengan *fallback* template statis.
+* **Fungsi:** Menyusun draf pesan konfirmasi pesanan WhatsApp yang ramah, sopan, bebas emoji, dan siap dikirim via tautan `wa.me` menggunakan **Instructor** LLM dengan *graceful degradation* template faktual statis (menggunakan data pesanan aktual tanpa mengarang fakta).
 * **Payload Request:**
   ```json
   {
@@ -373,7 +373,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```
 
 ### 5. `POST /api/v1/chat`
-* **Fungsi:** Endpoint chatbot website multi-turn berbasis 3-Zone Uncertainty-Driven Cascade (**UDRIL**) + **Hybrid FAISS RAG** (`Voyage AI` + `TF-IDF`) yang mengembalikan balasan teks bebas emoji, *Server-Driven UI* `blocks[]` (`price_table`, `action_card`, `complaint_card`), `quick_replies[]`, serta `server_action` (`LOOKUP_ORDER` / `CREATE_COMPLAINT`) untuk dieksekusi Express.
+* **Fungsi:** Endpoint chatbot website multi-turn berbasis 3-Zone Uncertainty-Driven Cascade (**UDRIL**) + **Hybrid FAISS RAG** (`Voyage AI` + `TF-IDF`) yang mengembalikan balasan teks bebas emoji, *Server-Driven UI* `blocks[]` (`price_table`, `action_card`, `complaint_card`), `quick_replies[]`, serta `server_action` (`LOOKUP_ORDER` / `CREATE_COMPLAINT`) untuk dieksekusi Express. Saat jalur *offline fallback* aktif, sistem hanya memakai konten RAG resmi dan ekstraksi regex jujur (`null` untuk field `prefill` yang tidak terdeteksi).
 * **Dokumentasi Lengkap FS:** Lihat [docs/INTEGRATION_CHATBOT_RAG_FS.md](docs/INTEGRATION_CHATBOT_RAG_FS.md).
 
 ### 6. `POST /api/v1/rag/sync` & `GET /api/v1/rag/status`

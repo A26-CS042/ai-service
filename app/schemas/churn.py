@@ -92,5 +92,5 @@ class ChurnResponse(BaseModel):
     )
     is_fallback: bool = Field(
         default=False,
-        description="Menandakan apakah prediksi menggunakan aturan heuristik fallback",
+        description="Menandakan status fallback (bernilai False untuk inferensi model aktif; endpoint mengembalikan HTTP 503 bila model tidak tersedia)",
     )

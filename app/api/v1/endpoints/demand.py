@@ -3,7 +3,11 @@ import pandas as pd
 from fastapi import APIRouter, Body, HTTPException, status
 
 from app.schemas.demand import DemandForecastRequest, DemandForecastResponse
-from app.services.demand_forecast import InvalidHistoryError, demand_forecast_service
+from app.services.demand_forecast import (
+    DemandModelUnavailableError,
+    InvalidHistoryError,
+    demand_forecast_service,
+)
 
 router = APIRouter()
 
@@ -12,6 +16,10 @@ router = APIRouter()
     "/predict-demand",
     response_model=DemandForecastResponse,
     status_code=status.HTTP_200_OK,
+    responses={
+        422: {"description": "Payload riwayat atau parameter as_of tidak valid."},
+        503: {"description": "Model demand forecasting atau data historis tidak tersedia."},
+    },
     summary="Prediksi Permintaan Harian 1-7 Hari ke Depan (Data Science)",
     description=(
         "Menyajikan hasil prediksi model Machine Learning Demand Forecasting "
@@ -40,6 +48,11 @@ async def predict_demand(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(err),
         )
+    except DemandModelUnavailableError as err:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(err),
+        ) from err
 
     duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
     return DemandForecastResponse(
