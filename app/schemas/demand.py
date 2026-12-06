@@ -66,7 +66,7 @@ class DemandForecastResponse(BaseModel):
     horizon_days: int = Field(..., ge=1, le=7, description="Jumlah hari yang diprediksi")
     data_source: str = Field(
         ...,
-        description="Sumber data historis: default_csv, database_payload, atau fallback",
+        description="Sumber data historis: default_csv atau database_payload",
     )
     forecasts: List[DailyForecastItem] = Field(
         ..., description="Daftar prediksi harian beserta interval kuantil 10%-90%"
