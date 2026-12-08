@@ -112,7 +112,7 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | `type` | `string` | `"complaint_card"` | Diskriminator tipe block |
 | `title` | `string` | `"Laporan Keluhan Diterima"` | Judul kartu keluhan |
 | `description` | `string` | `"Keluhan Kakak sudah tercatat..."` | Pesan konfirmasi kepada pelanggan |
-| `order_id` | `string \| null` | `null` | Nomor nota terkait keluhan jika disebut (mis. `"JB-112"`) |
+| `order_id` | `string \| null` | `null` | Kode nota terkait keluhan jika disebut (mis. `"JBL-20261208-003"`) |
 | `status_label` | `string` | `"Diteruskan ke Pemilik Usaha"` | Badge status penanganan |
 | `cta_whatsapp` | `boolean` | `true` | Jika `true`, tampilkan tombol shortcut `wa.me` untuk chat admin/pemilik |
 
@@ -138,12 +138,12 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | Field | Tipe | Wajib saat `server_action != null` | Keterangan |
 |---|---|---|---|
 | `type` | `string` | Ya | `"LOOKUP_ORDER"` \| `"CREATE_COMPLAINT"` |
-| `order_id` | `string \| null` | Tidak | Nomor nota (mis. `"JB-205"`, `"ORD-202611-001"`) |
-| `customer_name` | `string \| null` | Tidak | Nama pelanggan (dipakai pada `LOOKUP_ORDER` jika user mencari berdasarkan nama) |
+| `order_id` | `string \| null` | Tidak | Kode nota utuh (mis. `"JBL-20261208-003"`) atau UUID order dari tautan nota publik |
+| `customer_name` | `string \| null` | Tidak | Selalu `null` untuk `LOOKUP_ORDER` (deprecated; pencarian berbasis nama dinonaktifkan demi mitigasi IDOR/PII pada `CS042-120`) |
 | `complaint_summary` | `string \| null` | Tidak | Ringkasan keluhan pelanggan bebas emoji (diisi saat `type === "CREATE_COMPLAINT"`) |
 
 **Tindakan di Express Gateway:**
-- Jika `server_action.type === "LOOKUP_ORDER"` -> query tabel pesanan PostgreSQL by `order_id` / `customer_name`, lalu sisipkan hasilnya ke response Express ke frontend.
+- Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`ORDER_CODE` `JBL-YYYYMMDD-NNN` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`), abaikan `customer_name`, lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
 - Jika `server_action.type === "CREATE_COMPLAINT"` -> simpan keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL (`order_id`, `complaint_summary`).
 
 ### D. Contoh Request & Response (`POST /api/v1/chat`)

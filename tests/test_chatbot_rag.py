@@ -1,5 +1,7 @@
 """Unit & integration tests untuk RAG FAISS, UDRIL uncertainty routing, dan endpoint /api/v1/chat."""
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
@@ -206,10 +208,10 @@ def test_chat_endpoint_server_actions_lookup_and_complaint(monkeypatch, rag_svc:
     monkeypatch.setattr(chat_endpoint, "chatbot_service", service)
 
     mock_client.create.return_value = LLMChatbotDecision(
-        reply_text="Sebentar Kak, saya cek status nota JB-205 atas nama Budi Santoso ya.",
+        reply_text="Sebentar Kak, saya cek status nota JBL-20261208-003 ya.",
         resolved_intents=["TANYA_STATUS"],
         trigger_order_lookup=True,
-        order_lookup_id="JB-205",
+        order_lookup_id="#jbl-20261208-003",
         order_lookup_name="Budi Santoso",
     )
     resp_lookup = client.post(
@@ -217,31 +219,49 @@ def test_chat_endpoint_server_actions_lookup_and_complaint(monkeypatch, rag_svc:
         json={
             "messages": [
                 {"role": "user", "content": "Lacak Cucian"},
-                {"role": "assistant", "content": "Boleh info nomor nota atau nama Kakak?"},
-                {"role": "user", "content": "Budi Santoso, nota JB-205"},
+                {"role": "assistant", "content": "Boleh info kode nota JBL-YYYYMMDD-NNN Kakak?"},
+                {"role": "user", "content": "Nota #jbl-20261208-003"},
             ]
         },
     )
     assert resp_lookup.status_code == 200
     assert resp_lookup.json()["server_action"] == {
         "type": "LOOKUP_ORDER",
-        "order_id": "JB-205",
-        "customer_name": "Budi Santoso",
+        "order_id": "JBL-20261208-003",
+        "customer_name": None,
         "complaint_summary": None,
     }
+
+    # Nama saja tidak boleh memicu LOOKUP_ORDER ke backend Express
+    mock_client.create.return_value = LLMChatbotDecision(
+        reply_text="Boleh sebutkan kode nota utuh Kakak (contoh: JBL-20261208-001)?",
+        resolved_intents=["TANYA_STATUS"],
+        trigger_order_lookup=True,
+        order_lookup_id=None,
+        order_lookup_name="Budi Santoso",
+    )
+    resp_name_only = client.post(
+        "/api/v1/chat",
+        json={"messages": [{"role": "user", "content": "Cek cucian atas nama Budi Santoso"}]},
+    )
+    assert resp_name_only.status_code == 200
+    assert resp_name_only.json()["server_action"] is None
 
     mock_client.create.return_value = LLMChatbotDecision(
         reply_text="Mohon maaf Kak, keluhan baju luntur sudah saya catat dan teruskan ke pemilik.",
         resolved_intents=["KELUHAN"],
         trigger_complaint_escalation=True,
         complaint_summary="Baju kemarin luntur",
-        complaint_order_id="JB-112",
+        complaint_order_id="#jbl-20261208-003",
     )
     resp_complaint = client.post(
         "/api/v1/chat",
         json={
             "messages": [
-                {"role": "user", "content": "Bukan mau pesan, cuma mau komplain baju kemarin luntur nota JB-112"}
+                {
+                    "role": "user",
+                    "content": "Bukan mau pesan, cuma mau komplain baju kemarin luntur nota #jbl-20261208-003",
+                }
             ]
         },
     )
@@ -253,7 +273,7 @@ def test_chat_endpoint_server_actions_lookup_and_complaint(monkeypatch, rag_svc:
     assert "Keluhan Kakak" in complaint_block["description"]
     assert "summary" not in complaint_block
     assert c_data["server_action"]["type"] == "CREATE_COMPLAINT"
-    assert c_data["server_action"]["order_id"] == "JB-112"
+    assert c_data["server_action"]["order_id"] == "JBL-20261208-003"
     assert c_data["server_action"]["complaint_summary"] == "Baju kemarin luntur"
 
 
@@ -265,13 +285,14 @@ def test_chat_endpoint_sanitizes_placeholder_and_fabricated_quick_replies(monkey
     )
     monkeypatch.setattr(chat_endpoint, "chatbot_service", service)
 
-    # Campuran placeholder + nomor nota fiktif + chip valid
+    # Campuran placeholder + kode nota fiktif (baru & lama) + chip valid
     mock_client.create.return_value = LLMChatbotDecision(
-        reply_text="Boleh sebutkan nomor nota atau nama Kakak?",
+        reply_text="Boleh sebutkan kode nota Kakak?",
         resolved_intents=["TANYA_STATUS"],
         quick_replies=[
-            "Nomor nota saya JB-...",
-            "Nama saya ...",
+            "Kode nota saya JBL-...",
+            "Nama saya [isi nama]",
+            "Cek nota JBL-20261208-999",
             "Nomor nota saya JB-205",
             "Mau tanya tarif dulu",
         ],
@@ -283,9 +304,22 @@ def test_chat_endpoint_sanitizes_placeholder_and_fabricated_quick_replies(monkey
     assert resp.status_code == 200
     assert resp.json()["message"]["quick_replies"] == ["Mau tanya tarif dulu"]
 
+    # Kode nota yang memang disebut user (meski format spasi/lowercase) tetap diizinkan
+    mock_client.create.return_value = LLMChatbotDecision(
+        reply_text="Baik Kak, sedang saya cek ya.",
+        resolved_intents=["TANYA_STATUS"],
+        quick_replies=["Cek ulang JBL-20261208-003", "Cek JBL-20261208-999"],
+    )
+    resp_allowed = client.post(
+        "/api/v1/chat",
+        json={"messages": [{"role": "user", "content": "Cek nota #jbl 20261208 003 dong"}]},
+    )
+    assert resp_allowed.status_code == 200
+    assert resp_allowed.json()["message"]["quick_replies"] == ["Cek ulang JBL-20261208-003"]
+
     # Jika seluruh chip adalah placeholder, jatuh ke opsi keluar aman TANYA_STATUS
     mock_client.create.return_value = LLMChatbotDecision(
-        reply_text="Boleh sebutkan nomor nota atau nama Kakak?",
+        reply_text="Boleh sebutkan kode nota Kakak?",
         resolved_intents=["TANYA_STATUS"],
         quick_replies=["Nomor nota saya JB-...", "Nama saya [isi nama]"],
     )
@@ -442,6 +476,68 @@ def test_offline_fallback_ood_zone3_and_order_quick_replies(monkeypatch, rag_svc
     assert "Saya mau pesan pick-up" not in order_data["message"]["quick_replies"]
 
 
+def test_offline_fallback_order_lookup_and_complaint_contract(monkeypatch, rag_svc: RAGService):
+    service = ChatbotService(
+        rag_svc=rag_svc,
+        llm_svc=LLMService(api_key="", client=None),
+    )
+    monkeypatch.setattr(chat_endpoint, "chatbot_service", service)
+
+    # Kode nota dengan prefix #, lowercase, atau spasi ganda tetap diekstrak ke format kanonik
+    for user_text in (
+        "Cek status cucian nota #jbl-20261208-003",
+        "Cek status cucian nota JBL  20261208  003",
+    ):
+        resp = client.post("/api/v1/chat", json={"messages": [{"role": "user", "content": user_text}]})
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["server_action"] == {
+            "type": "LOOKUP_ORDER",
+            "order_id": "JBL-20261208-003",
+            "customer_name": None,
+            "complaint_summary": None,
+        }
+
+    # UUID dari tautan nota publik juga didukung dan dinormalisasi ke lowercase
+    resp_uuid = client.post(
+        "/api/v1/chat",
+        json={
+            "messages": [
+                {"role": "user", "content": "Cek status 6F1C2D4E-1A2B-4C3D-8E9F-0A1B2C3D4E5F"}
+            ]
+        },
+    )
+    assert resp_uuid.status_code == 200
+    assert resp_uuid.json()["server_action"] == {
+        "type": "LOOKUP_ORDER",
+        "order_id": "6f1c2d4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+        "customer_name": None,
+        "complaint_summary": None,
+    }
+
+    # Kode format lama atau nama saja tidak boleh memicu LOOKUP_ORDER dan tidak meminta nama
+    for user_text in ("Cek status nota JB-205", "Cek status cucian atas nama Budi"):
+        resp_missing = client.post(
+            "/api/v1/chat",
+            json={"messages": [{"role": "user", "content": user_text}]},
+        )
+        assert resp_missing.status_code == 200
+        missing_data = resp_missing.json()
+        assert missing_data["server_action"] is None
+        assert "JBL-" in missing_data["message"]["text"]
+        assert "nama" not in missing_data["message"]["text"].lower()
+
+    # KELUHAN offline mengekstrak kode nota JBL-YYYYMMDD-NNN
+    resp_complaint = client.post(
+        "/api/v1/chat",
+        json={"messages": [{"role": "user", "content": "Baju saya luntur nota #jbl-20261208-003"}]},
+    )
+    assert resp_complaint.status_code == 200
+    complaint_data = resp_complaint.json()
+    assert complaint_data["server_action"]["type"] == "CREATE_COMPLAINT"
+    assert complaint_data["server_action"]["order_id"] == "JBL-20261208-003"
+
+
 def test_chat_endpoint_rejects_empty_last_message():
     resp = client.post(
         "/api/v1/chat",
@@ -463,3 +559,15 @@ def test_chat_endpoint_enforces_schema_max_lengths():
         json={"messages": too_many_messages},
     )
     assert resp_too_many.status_code == 422
+
+
+def test_kb_lacak_status_enforces_order_code_only_contract():
+    kb_path = Path("app/data/knowledge_base.json")
+    data = json.loads(kb_path.read_text(encoding="utf-8"))
+    doc = next((item for item in data["documents"] if item.get("id") == "kb_lacak_status"), None)
+    assert doc is not None
+    content = doc["content"]
+    assert "JBL-YYYYMMDD-NNN" in content
+    assert "JB-xxx" not in content
+    assert "ORD-xxx" not in content
+    assert "atau nama pelanggan" not in content.lower()
