@@ -82,6 +82,39 @@ _STATUS_CUES = (
     "kapan jadi",
     "siap diambil",
 )
+_STATUS_CUE_PATTERN = re.compile(
+    r"\b(?:" + "|".join(re.escape(cue) for cue in _STATUS_CUES) + r")\b",
+    re.IGNORECASE,
+)
+_LAUNDRY_STATUS_OBJECTS = (
+    "cucian",
+    "laundry",
+    "londri",
+    "nota",
+    "baju",
+    "pakaian",
+    "pesanan",
+    "order",
+    "orderan",
+)
+_LAUNDRY_STATUS_OBJECT_PATTERN = re.compile(
+    r"\b(?:" + "|".join(re.escape(obj) for obj in _LAUNDRY_STATUS_OBJECTS) + r")\b",
+    re.IGNORECASE,
+)
+_EXTERNAL_OOD_CUE_PATTERN = re.compile(
+    r"\b(?:jne|jnt|j&t|sicepat|anteraja|pos indonesia|shopee(?!\s*pay\b)|"
+    r"tokopedia|lazada|blibli|tiktok shop|resi|ekspedisi|"
+    r"pengiriman paket|paket belanja|paket data)\b",
+    re.IGNORECASE,
+)
+_NOTA_LOOKUP_CUE_PATTERN = re.compile(
+    r"\b(?:cek\s+nota|lupa\s+(?:nomor|no\.?|kode)\s+nota|(?:nomor|no\.?|kode)\s+nota|nota\s+saya)\b",
+    re.IGNORECASE,
+)
+_FORGOT_NOTA_CUE_PATTERN = re.compile(
+    r"\blupa\s+(?:nomor|no\.?|kode)\s+nota\b",
+    re.IGNORECASE,
+)
 
 OOD_REFUSAL_TEXT = (
     "Maaf Kak, saya adalah asisten virtual khusus layanan JB Laundry (Duren Sawit). "
@@ -114,21 +147,19 @@ def _extract_order_reference(text: str) -> Optional[str]:
     return None
 
 
-def _normalize_order_reference(raw: Optional[str]) -> Optional[str]:
-    """Menormalkan referensi pesanan dari output LLM menjadi bentuk kanonik bila valid."""
-    if not raw or not raw.strip():
-        return None
-    trimmed = raw.strip()
-    return _extract_order_reference(trimmed) or trimmed
+def _extract_all_order_references(text: str) -> set[str]:
+    """Mengekstrak seluruh kode nota kanonik JBL-YYYYMMDD-NNN dan UUID lowercase dari teks."""
+    refs = {
+        f"JBL-{match.group(1)}-{match.group(2)}"
+        for match in _ORDER_CODE_PATTERN.finditer(text)
+    }
+    refs.update(match.lower() for match in _ORDER_UUID_PATTERN.findall(text))
+    return refs
 
 
 def _find_order_tokens(text: str) -> set[str]:
     """Mengumpulkan referensi nota/ID (baru maupun format lama) untuk deteksi fabrikasi quick reply."""
-    tokens = {
-        f"JBL-{match.group(1)}-{match.group(2)}"
-        for match in _ORDER_CODE_PATTERN.finditer(text)
-    }
-    tokens.update(match.lower() for match in _ORDER_UUID_PATTERN.findall(text))
+    tokens = _extract_all_order_references(text)
     remaining = _ORDER_CODE_PATTERN.sub(" ", text)
     tokens.update(
         re.sub(r"\s+", "-", match.upper())
@@ -271,9 +302,12 @@ class ChatbotService:
         user_messages: List[ChatMessageInput],
         resolved_intents: List[str],
         has_pickup_card: bool = False,
+        has_order_lookup: bool = False,
     ) -> List[str]:
         """Menyaring quick_replies agar aktif sudut pandang konsumen, bebas duplikasi CTA, dan 100% siap kirim."""
         if not raw_replies:
+            if has_order_lookup:
+                return ["Berapa daftar harganya?", "Bisa hubungi admin langsung?"]
             return []
 
         user_text_blob = " ".join(
@@ -317,6 +351,8 @@ class ChatbotService:
 
         if sanitized:
             return sanitized
+        if has_order_lookup:
+            return ["Berapa daftar harganya?", "Bisa hubungi admin langsung?"]
         if "TANYA_STATUS" in resolved_intents:
             return ["Saya lupa nomor nota", "Bisa hubungi admin langsung?", "Berapa daftar harganya?"]
         if has_pickup_card:
@@ -375,10 +411,21 @@ class ChatbotService:
                 )
             )
 
+        grounded_order_refs = _extract_all_order_references(
+            " ".join(m.content for m in user_messages if m.role == "user")
+        )
+
         if decision.trigger_complaint_escalation:
             raw_summary = decision.complaint_summary or clean_text
             summary = (strip_emojis(raw_summary) or clean_text).strip()
-            complaint_order_id = _normalize_order_reference(decision.complaint_order_id)
+            raw_complaint_ref = (
+                _extract_order_reference(decision.complaint_order_id)
+                if decision.complaint_order_id
+                else None
+            )
+            complaint_order_id = (
+                raw_complaint_ref if raw_complaint_ref in grounded_order_refs else None
+            )
             blocks.append(
                 ComplaintCardBlock(
                     order_id=complaint_order_id,
@@ -390,10 +437,13 @@ class ChatbotService:
                 complaint_summary=summary,
             )
 
-        lookup_order_id = (
+        raw_lookup_ref = (
             _extract_order_reference(decision.order_lookup_id)
             if decision.order_lookup_id
             else None
+        )
+        lookup_order_id = (
+            raw_lookup_ref if raw_lookup_ref in grounded_order_refs else None
         )
         if decision.trigger_order_lookup and lookup_order_id:
             if server_action is None:
@@ -404,6 +454,7 @@ class ChatbotService:
 
         has_price_table = any(b.type == "price_table" for b in blocks)
         has_pickup_card = any(b.type == "action_card" for b in blocks)
+        has_order_lookup = server_action is not None and server_action.type == "LOOKUP_ORDER"
         if (
             decision.show_price_table_service_ids
             and not has_price_table
@@ -420,6 +471,7 @@ class ChatbotService:
             user_messages,
             resolved,
             has_pickup_card=has_pickup_card,
+            has_order_lookup=has_order_lookup,
         )
 
         return clean_text, resolved, blocks, server_action, source_label, quick_replies
@@ -437,11 +489,23 @@ class ChatbotService:
     @staticmethod
     def _build_offline_status_response(
         order_id: Optional[str],
+        forgot_nota: bool = False,
     ) -> Tuple[str, List[str], List[UIBlock], Optional[ServerAction], str, List[str]]:
         if order_id:
             server_action = ServerAction(type="LOOKUP_ORDER", order_id=order_id)
             reply = f"Baik Kak, kami sedang mengecek status cucian untuk referensi pesanan {order_id}."
             quick_replies = ["Berapa daftar harganya?", "Bisa hubungi admin langsung?"]
+        elif forgot_nota:
+            server_action = None
+            reply = (
+                "Tidak apa-apa, Kak. Silakan cek kembali pesan WhatsApp dari JB Laundry untuk menemukan "
+                "kode nota (format JBL-YYYYMMDD-NNN) atau tautan nota digitalnya. Jika masih belum ketemu, "
+                "Kakak bisa hubungi admin/kasir langsung agar dibantu pengecekan secara manual."
+            )
+            quick_replies = [
+                "Bisa hubungi admin langsung?",
+                "Berapa daftar harganya?",
+            ]
         else:
             server_action = None
             reply = (
@@ -469,19 +533,46 @@ class ChatbotService:
         retrieved_chunks: List[RetrievedChunk],
     ) -> Tuple[str, List[str], List[UIBlock], Optional[ServerAction], str, List[str]]:
         top = uncertainty.top_intent
-        lower_text = latest_user_text.lower()
-        extracted_ref = _extract_order_reference(latest_user_text)
-        has_status_cue = any(cue in lower_text for cue in _STATUS_CUES)
+        stripped_text = latest_user_text.strip()
+        lower_text = stripped_text.lower()
+        extracted_ref = _extract_order_reference(stripped_text)
+        is_bare_uuid = bool(_ORDER_UUID_PATTERN.fullmatch(stripped_text))
+        has_status_cue = bool(_STATUS_CUE_PATTERN.search(stripped_text))
+        has_laundry_status_object = bool(_LAUNDRY_STATUS_OBJECT_PATTERN.search(stripped_text))
+        has_external_ood_cue = bool(_EXTERNAL_OOD_CUE_PATTERN.search(stripped_text))
+        has_nota_lookup_cue = not has_external_ood_cue and (
+            bool(_LEGACY_ORDER_ID_PATTERN.search(stripped_text))
+            or bool(_NOTA_LOOKUP_CUE_PATTERN.search(stripped_text))
+        )
+        is_forgot_nota = not has_external_ood_cue and bool(
+            _FORGOT_NOTA_CUE_PATTERN.search(stripped_text)
+        )
         has_order_lookup_context = bool(
             extracted_ref
             and (
                 extracted_ref.startswith("JBL-")
-                or has_status_cue
-                or any(cue in lower_text for cue in ("nota", "cucian", "cek", "pesanan"))
+                or is_bare_uuid
+                or (
+                    not has_external_ood_cue
+                    and (
+                        has_status_cue
+                        or any(cue in lower_text for cue in ("nota", "cucian", "cek", "pesanan"))
+                    )
+                )
             )
         )
         blocks: List[UIBlock] = []
         server_action: Optional[ServerAction] = None
+
+        if has_external_ood_cue and not has_order_lookup_context:
+            return (
+                OOD_REFUSAL_TEXT,
+                ["OUT_OF_DOMAIN"],
+                [],
+                None,
+                "Guardrail · di luar topik layanan",
+                list(DEFAULT_QUICK_REPLIES),
+            )
 
         operational_chunk = next(
             (c for c in retrieved_chunks if c.category == "operasional" and c.score >= 0.18),
@@ -494,8 +585,14 @@ class ChatbotService:
 
         if uncertainty.zone == RoutingZone.UNCERTAIN_ESCALATE:
             if top == IntentEnum.OUT_OF_DOMAIN:
-                if has_order_lookup_context or has_status_cue:
-                    return self._build_offline_status_response(extracted_ref)
+                if (
+                    has_order_lookup_context
+                    or has_nota_lookup_cue
+                    or (has_status_cue and has_laundry_status_object)
+                ):
+                    return self._build_offline_status_response(
+                        extracted_ref, forgot_nota=is_forgot_nota
+                    )
                 if self._is_greeting_or_closing(latest_user_text):
                     return (
                         "Halo Kak! Selamat datang di Asisten JB Laundry. Saya bisa bantu cek daftar harga, pesan pick-up, lacak cucian, atau lapor keluhan.",
@@ -523,7 +620,11 @@ class ChatbotService:
                     list(DEFAULT_QUICK_REPLIES),
                 )
 
-            if top != IntentEnum.TANYA_TARIF and operational_chunk is not None:
+            if (
+                top != IntentEnum.TANYA_TARIF
+                and not has_order_lookup_context
+                and operational_chunk is not None
+            ):
                 return (
                     operational_chunk.content,
                     ["INFO_FAQ"],
@@ -548,8 +649,12 @@ class ChatbotService:
             )
 
         if top == IntentEnum.KELUHAN:
-            has_complaint_cue = uncertainty.confidence >= 0.55 or any(
-                cue in lower_text for cue in _COMPLAINT_CUES
+            has_explicit_complaint_cue = any(cue in lower_text for cue in _COMPLAINT_CUES)
+            has_complaint_cue = has_explicit_complaint_cue or (
+                uncertainty.confidence >= 0.55
+                and not has_order_lookup_context
+                and not has_nota_lookup_cue
+                and not has_status_cue
             )
             if has_complaint_cue:
                 order_id = extracted_ref
@@ -609,8 +714,15 @@ class ChatbotService:
                     ],
                 )
 
-        if top == IntentEnum.TANYA_STATUS or has_status_cue or has_order_lookup_context:
-            return self._build_offline_status_response(extracted_ref)
+        if (
+            top == IntentEnum.TANYA_STATUS
+            or has_order_lookup_context
+            or has_nota_lookup_cue
+            or (has_status_cue and has_laundry_status_object)
+        ):
+            return self._build_offline_status_response(
+                extracted_ref, forgot_nota=is_forgot_nota
+            )
 
         if operational_chunk is not None:
             return (

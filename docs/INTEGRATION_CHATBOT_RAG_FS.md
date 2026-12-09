@@ -144,6 +144,7 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 **Tindakan di Express Gateway:**
 - Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`ORDER_CODE` `JBL-YYYYMMDD-NNN` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`), lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
 - Jika `server_action.type === "CREATE_COMPLAINT"` -> simpan keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL (`order_id`, `complaint_summary`).
+- **Jaminan Integritas `ai-service`:** setiap `server_action.order_id` (baik `LOOKUP_ORDER` maupun `CREATE_COMPLAINT`) dinormalisasi ke format kanonik (`JBL-YYYYMMDD-NNN` atau UUID lowercase) dan divalidasi harus berasal dari giliran pesan `user` (*user-turn grounding*, anti-halusinasi contoh prompt); nilai yang tidak valid atau tidak pernah disebut pelanggan akan diabaikan (`null`).
 
 ### D. Contoh Request & Response (`POST /api/v1/chat`)
 
