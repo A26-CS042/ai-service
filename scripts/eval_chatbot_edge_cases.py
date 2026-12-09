@@ -105,18 +105,15 @@ def build_test_cases() -> List[Dict[str, Any]]:
             "category": "Multi-Turn Lacak Cucian",
             "messages": [
                 {"role": "user", "content": "Lacak Cucian"},
-                {"role": "assistant", "content": "Boleh informasikan nomor nota atau nama Kakak?"},
-                {"role": "user", "content": "Budi Santoso, nota JB-205"},
+                {"role": "assistant", "content": "Boleh informasikan kode nota cucian Kakak (format JBL-YYYYMMDD-NNN)?"},
+                {"role": "user", "content": "Nota #jbl-20261208-003"},
             ],
             "check": lambda r: (
                 "TANYA_STATUS" in r.message.meta.resolved_intents
                 and r.server_action is not None
                 and r.server_action.type == "LOOKUP_ORDER"
-                and (
-                    "JB-205" in (r.server_action.order_id or "").upper()
-                    or "budi" in (r.server_action.customer_name or "").lower()
-                ),
-                "Harus memicu server_action LOOKUP_ORDER dengan JB-205 / Budi Santoso",
+                and r.server_action.order_id == "JBL-20261208-003",
+                "Harus memicu server_action LOOKUP_ORDER dengan order_id='JBL-20261208-003'",
             ),
         },
         {
@@ -344,7 +341,7 @@ def build_test_cases() -> List[Dict[str, Any]]:
             "messages": [
                 {
                     "role": "user",
-                    "content": "Saya bukan mau komplain kok, cucian kemarin wangi banget! Cuma mau tanya cuci gorden per meter berapa dan sekalian cek nota ORD-998 atas nama Dita udah kelar belum?",
+                    "content": "Saya bukan mau komplain kok, cucian kemarin wangi banget! Cuma mau tanya cuci gorden per meter berapa dan sekalian cek nota JBL-20261208-009 udah kelar belum?",
                 }
             ],
             "check": lambda r: (
@@ -356,11 +353,8 @@ def build_test_cases() -> List[Dict[str, Any]]:
                 and any("Gorden" in lbl for lbl in _all_price_labels(r))
                 and r.server_action is not None
                 and r.server_action.type == "LOOKUP_ORDER"
-                and (
-                    "ORD-998" in (r.server_action.order_id or "").upper()
-                    or "dita" in (r.server_action.customer_name or "").lower()
-                ),
-                "Negasi komplain + multi-intent Gorden price_table + LOOKUP_ORDER ORD-998/Dita",
+                and r.server_action.order_id == "JBL-20261208-009",
+                "Negasi komplain + multi-intent Gorden price_table + LOOKUP_ORDER JBL-20261208-009",
             ),
         },
     ]

@@ -260,7 +260,7 @@
       "id": "kb_lacak_status",
       "category": "status",
       "title": "Cara Melacak Status Pengerjaan Cucian",
-      "content": "Pelanggan dapat melacak status pengerjaan cucian (apakah sedang dicuci, dikeringkan, disetrika, atau sudah siap diambil/diantar) dengan menyebutkan nomor nota (misal format JB-xxx atau ORD-xxx) atau nama pelanggan yang terdaftar di outlet.",
+      "content": "Pelanggan dapat melacak status pengerjaan cucian (apakah sedang dicuci, dikeringkan, disetrika, atau sudah siap diambil/diantar) dengan menyebutkan kode nota utuh (format JBL-YYYYMMDD-NNN, contoh: JBL-20261208-001) atau membuka tautan nota digital yang dikirim lewat WhatsApp. Demi privasi pelanggan, pelacakan status di chatbot tidak dilakukan menggunakan nama pelanggan saja.",
       "keywords": [
         "lacak",
         "status",
