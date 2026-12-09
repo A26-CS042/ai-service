@@ -90,7 +90,6 @@ UIBlock = Annotated[
 class ServerAction(BaseModel):
     type: Literal["LOOKUP_ORDER", "CREATE_COMPLAINT"]
     order_id: Optional[str] = None
-    customer_name: Optional[str] = None
     complaint_summary: Optional[str] = None
 
 
@@ -172,10 +171,6 @@ class LLMChatbotDecision(BaseModel):
     order_lookup_id: Optional[str] = Field(
         default=None,
         description="Kode nota utuh (contoh: JBL-20261208-001) atau UUID nota jika disebut pengguna.",
-    )
-    order_lookup_name: Optional[str] = Field(
-        default=None,
-        description="Deprecated: pelacakan status publik tidak menggunakan nama pelanggan; selalu isi null.",
     )
     trigger_complaint_escalation: bool = Field(
         default=False,

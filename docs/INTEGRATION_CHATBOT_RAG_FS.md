@@ -138,12 +138,11 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | Field | Tipe | Wajib saat `server_action != null` | Keterangan |
 |---|---|---|---|
 | `type` | `string` | Ya | `"LOOKUP_ORDER"` \| `"CREATE_COMPLAINT"` |
-| `order_id` | `string \| null` | Tidak | Kode nota utuh (mis. `"JBL-20261208-003"`) atau UUID order dari tautan nota publik |
-| `customer_name` | `string \| null` | Tidak | Selalu `null` untuk `LOOKUP_ORDER` (deprecated; pencarian berbasis nama dinonaktifkan demi mitigasi IDOR/PII pada `CS042-120`) |
+| `order_id` | `string \| null` | Kondisional | Wajib saat `type === "LOOKUP_ORDER"` (kode nota utuh `"JBL-YYYYMMDD-NNN"` atau UUID dari tautan nota publik); opsional saat `type === "CREATE_COMPLAINT"` |
 | `complaint_summary` | `string \| null` | Tidak | Ringkasan keluhan pelanggan bebas emoji (diisi saat `type === "CREATE_COMPLAINT"`) |
 
 **Tindakan di Express Gateway:**
-- Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`ORDER_CODE` `JBL-YYYYMMDD-NNN` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`), abaikan `customer_name`, lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
+- Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`ORDER_CODE` `JBL-YYYYMMDD-NNN` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`), lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
 - Jika `server_action.type === "CREATE_COMPLAINT"` -> simpan keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL (`order_id`, `complaint_summary`).
 
 ### D. Contoh Request & Response (`POST /api/v1/chat`)
