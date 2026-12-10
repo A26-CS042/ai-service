@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, Tuple
 from app.schemas.chat import IntentEnum
+from app.services.churn_model import _patch_sklearn_compat
 from app.services.preprocessor import preprocessor
 from app.services.fallbacks.offline_fallback import rule_based_intent_fallback
 
@@ -53,12 +54,18 @@ class IntentClassifierService:
             try:
                 import joblib
                 self.model = joblib.load(self.model_path)
+                _patch_sklearn_compat(self.model)
                 print(f"[IntentClassifier] Model berhasil dimuat dari: {self.model_path}")
             except Exception as e:
                 print(f"[IntentClassifier Error] Gagal memuat bobot model: {e}")
                 self.model = None
         else:
             self.model = None
+
+    @property
+    def is_loaded(self) -> bool:
+        """Apakah model klasifikasi intent terlatih sudah dimuat."""
+        return self.model is not None
 
     def predict(self, raw_text: str) -> Tuple[IntentEnum, float, bool]:
         """

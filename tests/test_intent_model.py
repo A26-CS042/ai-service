@@ -1,7 +1,10 @@
 """Unit tests untuk model klasifikasi intent terlatih dan guardrail OOD (CS042-15)."""
 
 import os
+import warnings
+import joblib
 import pytest
+from sklearn.exceptions import InconsistentVersionWarning
 from app.schemas.chat import IntentEnum
 from app.services.intent_classifier import IntentClassifierService
 
@@ -54,3 +57,17 @@ def test_official_readme_ood_questions(trained_intent_service, question):
     assert is_fallback is False
     assert intent == IntentEnum.OUT_OF_DOMAIN
     assert 0.0 <= confidence <= 1.0
+
+
+def test_intent_model_loads_without_sklearn_version_warnings():
+    """Memastikan intent_model.joblib termuat pada runtime tanpa InconsistentVersionWarning."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", InconsistentVersionWarning)
+        _ = joblib.load(MODEL_PATH)
+    version_warnings = [w for w in caught if issubclass(w.category, InconsistentVersionWarning)]
+    assert version_warnings == []
+
+
+def test_intent_service_is_loaded_property(trained_intent_service):
+    """Memastikan properti is_loaded bernilai True ketika bobot intent berhasil dimuat."""
+    assert trained_intent_service.is_loaded is True

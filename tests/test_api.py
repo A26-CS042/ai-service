@@ -23,12 +23,15 @@ client = TestClient(app)
 
 
 def test_health_check():
-    """Memverifikasi endpoint health check mengembalikan status 200 OK."""
+    """Memverifikasi endpoint health check mengembalikan status 200 OK dan readiness model."""
     response = client.get("/health")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
     assert "version" in data
+    assert data["models"]["intent_loaded"] is True
+    assert data["models"]["churn_loaded"] is True
+    assert isinstance(data["models"]["demand_loaded"], bool)
 
 
 def test_parse_chat_order(monkeypatch):
