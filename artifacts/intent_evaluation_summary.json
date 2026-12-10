@@ -11,8 +11,8 @@
   "best_ml_model": "TF-IDF + LogReg (Tuned)",
   "best_ml_val_f1_macro": 0.9083,
   "versions": {
-    "python": "3.13.16",
-    "scikit_learn": "1.6.1",
+    "python": "3.12.3",
+    "scikit_learn": "1.9.1",
     "joblib": "1.6.0"
   },
   "validation_results": [

@@ -4,6 +4,9 @@ from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.services.churn_model import churn_model_service
+from app.services.demand_forecast import demand_forecast_service
+from app.services.intent_classifier import intent_service
 from app.services.rag_service import rag_service
 
 
@@ -62,6 +65,11 @@ async def health_check():
             "main_quest_models": "Intent Classification (ML/DL) + Generative LLM Extraction",
             "backend_gateway": "Strictly connected via Express Gateway",
             "zero_emoji_policy": True,
+        },
+        "models": {
+            "intent_loaded": intent_service.is_loaded,
+            "churn_loaded": churn_model_service.is_loaded,
+            "demand_loaded": demand_forecast_service.bundle is not None,
         },
     }
 
