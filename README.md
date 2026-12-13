@@ -351,7 +351,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```json
   {
     "customer_name": "Budi",
-    "order_id": "ORD-202611-001",
+    "order_id": "JBL-20261122-001",
     "service_name": "Cuci Komplit Reguler",
     "total_price": 35000,
     "estimated_completion": "22 Nov 2026, 14:30 WIB",
@@ -363,7 +363,7 @@ Seluruh rute REST API menggunakan awalan standar `/api/v1` dan mematuhi konvensi
   ```json
   {
     "status": "success",
-    "draft_text": "Halo Kak Budi! Terima kasih sudah mempercayakan cuciannya di JB Laundry (No. Nota: ORD-202611-001).\n\n...",
+    "draft_text": "Halo Kak Budi! Terima kasih sudah mempercayakan cuciannya di JB Laundry (No. Nota: JBL-20261122-001).\n\n...",
     "wa_link": "https://wa.me/6281234567890?text=...",
     "is_fallback": false,
     "processing_time_ms": 620.45
@@ -484,13 +484,13 @@ Seluruh **10 pertanyaan di luar konteks** (*unseen* dari dataset latih) telah di
 
 ## 10. Tautan Unduh Model Terlatih (Google Drive)
 
-Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih wajib diunggah ke Google Drive dengan akses unduh yang dibuka untuk tim penilai:
+Sesuai ketentuan **Capstone Playbook Halaman 33**, berkas bobot model Machine Learning yang telah dilatih telah diunggah ke Google Drive dengan akses unduh dibuka untuk tim penilai:
 
-* **Status:** Model klasifikasi intent (`app/models/weights/intent_model.joblib`, `88.4 KB`) dan model klasifikasi churn (`app/models/weights/churn_model.joblib`, `2.3 KB`) sudah terlatih, tervalidasi pada *held-out test set* (`churn_test.csv`, F1 Churn `0.8235`, Recall `0.7778`), terintegrasi ke FastAPI, serta dapat diverifikasi secara mandiri melalui `python scripts/predict_churn.py --evaluate-test`. Keduanya siap diunggah ke Google Drive pada `CS042-58`.
-* **Tautan Berkas Model:** `[Akan Dilampirkan pada Cycle 4 - Tiket CS042-58]`
-* **Akses Unduh Wajib:** Dibuka untuk akun asesor `capstone@student.devacademy.id`.
-* **Daftar Berkas yang Akan Diunggah:**
-  * `intent_model.joblib`: Model klasifikasi intensi 5 kelas hasil pelatihan di Cycle 2 (`TF-IDF + Logistic Regression Tuned`, siap diunggah di `CS042-58`).
-  * `churn_model.joblib`: Pipeline klasifikasi risiko churn pelanggan kolaborasi DS & AI (`ChurnFeaturePreprocessor + StandardScaler + Logistic Regression Tuned`, F1 Churn `0.8235`, Recall `0.7778`; verifikasi mandiri via `scripts/predict_churn.py`, siap diunggah ke Google Drive di `CS042-58`).
-  * `demand_forecast_model.joblib`: Model regresi Demand Forecasting harian dari tim DS (`Ridge(alpha=5)`, `scikit-learn 1.9.1`, `CS042-65` / `CS042-66` / `CS042-68` / `CS042-78`).
-  * `sentiment_model.joblib`: Model klasifikasi sentimen ulasan biner (Side Quest).
+* **Status:** Keempat berkas bobot model terlatih (`intent_model.joblib`, `churn_model.joblib`, `churn_preprocessor.joblib`, dan `demand_forecast_model.joblib`) telah tervalidasi di FastAPI dan diunggah ke Google Drive dengan akses `reader` untuk akun asesor `capstone@student.devacademy.id`.
+* **Tautan Berkas Model:** [Folder Google Drive Bobot Model A26-CS042](https://drive.google.com/drive/folders/1BSNUySDBWcM1BOaeoI5jhpW7mOwHipid)
+* **Akses Unduh Wajib:** Dibuka (`reader`) untuk akun asesor `capstone@student.devacademy.id`.
+* **Daftar Berkas Terunggah:**
+  * `intent_model.joblib` (`88.4 KB`): Model klasifikasi intensi 5 kelas (`TF-IDF + Logistic Regression Tuned`, re-export `scikit-learn 1.9.1`).
+  * `churn_model.joblib` (`2.3 KB`): Model klasifikasi risiko churn pelanggan (`Logistic Regression Tuned`, F1 Churn `0.8235`, Recall `0.7778`; verifikasi mandiri via `scripts/predict_churn.py`).
+  * `churn_preprocessor.joblib` (`1.6 KB`): Artefak preprocessor 11 fitur RFM untuk pipeline klasifikasi churn (`ChurnFeaturePreprocessor + StandardScaler`).
+  * `demand_forecast_model.joblib` (`5.1 KB`): Model regresi Demand Forecasting harian dari tim DS (`Ridge(alpha=5)`, `scikit-learn 1.9.1`).
