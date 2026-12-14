@@ -108,11 +108,13 @@ _EXTERNAL_OOD_CUE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _NOTA_LOOKUP_CUE_PATTERN = re.compile(
-    r"\b(?:cek\s+nota|lupa\s+(?:nomor|no\.?|kode)\s+nota|(?:nomor|no\.?|kode)\s+nota|nota\s+saya)\b",
+    r"\b(?:cek\s+(?:nota|kode\s+lacak)(?:nya)?|"
+    r"lupa\s+(?:(?:nomor|no\.?|kode)\s+)?(?:nota|kode\s+lacak|lacak)(?:nya)?|"
+    r"(?:nomor|no\.?|kode)\s+nota(?:nya)?|kode\s+lacak(?:nya)?(?:\s+saya)?|nota\s+saya)\b",
     re.IGNORECASE,
 )
 _FORGOT_NOTA_CUE_PATTERN = re.compile(
-    r"\blupa\s+(?:nomor|no\.?|kode)\s+nota\b",
+    r"\blupa\s+(?:(?:nomor|no\.?|kode)\s+)?(?:nota|kode\s+lacak|lacak)(?:nya)?\b",
     re.IGNORECASE,
 )
 
@@ -122,25 +124,27 @@ OOD_REFUSAL_TEXT = (
     "pelacakan status cucian, dan penanganan keluhan laundry."
 )
 
-_ORDER_CODE_PATTERN = re.compile(
-    r"(?<![A-Za-z0-9#-])#?\s*JBL(?:\s*-\s*|\s+)(\d{8})(?:\s*-\s*|\s+)(\d{3,6})(?![A-Za-z0-9-])",
+TRACKING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+_TRACKING_CODE_PATTERN = re.compile(
+    rf"(?<![A-Za-z0-9_#-])#?JBL-?([{TRACKING_CODE_ALPHABET}]{{5}})(?![A-Za-z0-9_%-])",
     re.IGNORECASE,
 )
+_ORDER_ID_PATTERN = _TRACKING_CODE_PATTERN
 _ORDER_UUID_PATTERN = re.compile(
     r"(?<![A-Za-z0-9-])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![A-Za-z0-9-])",
     re.IGNORECASE,
 )
 _LEGACY_ORDER_ID_PATTERN = re.compile(
-    r"\b(?:JBL?|ORD)[-\s]?\d{2,8}(?:[-\s]\d{1,6})?\b",
+    r"\b(?:(?:JBL?|ORD)(?:\s*-\s*|\s+)?\d{2,8}(?:(?:\s*-\s*|\s+)\d{1,6})?|JBL-?[A-Z0-9]{5,8})\b",
     re.IGNORECASE,
 )
 
 
 def _extract_order_reference(text: str) -> Optional[str]:
-    """Mengekstrak kode nota utuh JBL-YYYYMMDD-NNN atau UUID nota dari teks pelanggan."""
-    code_match = _ORDER_CODE_PATTERN.search(text)
+    """Mengekstrak Kode Lacak 8 karakter JBLXXXXX atau UUID nota dari teks pelanggan."""
+    code_match = _TRACKING_CODE_PATTERN.search(text)
     if code_match:
-        return f"JBL-{code_match.group(1)}-{code_match.group(2)}"
+        return f"JBL{code_match.group(1).upper()}"
     uuid_match = _ORDER_UUID_PATTERN.search(text)
     if uuid_match:
         return uuid_match.group(0).lower()
@@ -148,19 +152,19 @@ def _extract_order_reference(text: str) -> Optional[str]:
 
 
 def _extract_all_order_references(text: str) -> set[str]:
-    """Mengekstrak seluruh kode nota kanonik JBL-YYYYMMDD-NNN dan UUID lowercase dari teks."""
+    """Mengekstrak seluruh Kode Lacak kanonik JBLXXXXX dan UUID lowercase dari teks."""
     refs = {
-        f"JBL-{match.group(1)}-{match.group(2)}"
-        for match in _ORDER_CODE_PATTERN.finditer(text)
+        f"JBL{match.group(1).upper()}"
+        for match in _TRACKING_CODE_PATTERN.finditer(text)
     }
     refs.update(match.lower() for match in _ORDER_UUID_PATTERN.findall(text))
     return refs
 
 
 def _find_order_tokens(text: str) -> set[str]:
-    """Mengumpulkan referensi nota/ID (baru maupun format lama) untuk deteksi fabrikasi quick reply."""
+    """Mengumpulkan referensi kode lacak/nota (kanonik, sekuensial, maupun invalid) untuk deteksi fabrikasi quick reply."""
     tokens = _extract_all_order_references(text)
-    remaining = _ORDER_CODE_PATTERN.sub(" ", text)
+    remaining = _TRACKING_CODE_PATTERN.sub(" ", text)
     tokens.update(
         re.sub(r"\s+", "-", match.upper())
         for match in _LEGACY_ORDER_ID_PATTERN.findall(remaining)
@@ -247,9 +251,9 @@ class ChatbotService:
             "serta warisi preferensi order dari turn sebelumnya ke pickup_prefill tanpa mengarang data yang belum disebut.\n"
             "   - Hormati negasi ('bukan mau X, cuma mau Y' -> jangan aktifkan X).\n"
             "   - Multi-intent: jika pesan memuat lebih dari satu maksud, isi semua intent aktif dan aktifkan semua UI block terkait bersamaan.\n"
-            "   - TANYA_STATUS: pelacakan status hanya menggunakan kode nota utuh (format JBL-YYYYMMDD-NNN) atau UUID tautan nota — BUKAN nama pelanggan. "
-            "Set trigger_order_lookup=true hanya jika kode nota atau UUID sudah disebutkan; jika pengguna hanya menyebut nama atau belum menyertakan kode nota, "
-            "set trigger_order_lookup=false dan minta pengguna menyebutkan kode nota (contoh: JBL-20261208-001) atau membuka tautan nota digital dari WhatsApp.\n"
+            "   - TANYA_STATUS: pelacakan status hanya menggunakan Kode Lacak 8 karakter (JBLXXXXX, contoh: JBL7K9M2) atau UUID tautan nota — BUKAN nama pelanggan dan BUKAN kode nota sekuensial (JBL-YYYYMMDD-NNN). "
+            "Set trigger_order_lookup=true hanya jika Kode Lacak 8 karakter (JBLXXXXX) atau UUID sudah disebutkan; jika pengguna hanya menyebut nama, kode nota sekuensial (JBL-YYYYMMDD-NNN), atau belum menyertakan kode lacak, "
+            "set trigger_order_lookup=false dan minta pengguna menyebutkan Kode Lacak 8 karakter (contoh: JBL7K9M2) atau membuka tautan nota digital dari WhatsApp.\n"
             "5. ANTI-DUPLIKASI reply_text VS blocks[]:\n"
             "   - Jika TIDAK ada UI block yang aktif (misal INFO_FAQ jam buka, lokasi, metode bayar QRIS/BCA, item non-katalog, atau SAPAAN), jawab LENGKAP dan akurat di reply_text sesuai KB.\n"
             "   - Jika ada UI block aktif, reply_text hanya sebagai pengantar singkat/empati tanpa mengulang isi kartu:\n"
@@ -259,11 +263,11 @@ class ChatbotService:
             "(saat menolak permintaan ubah tarif, cukup tulis: 'Mohon maaf, tarif JB Laundry bersifat resmi dan tidak dapat diubah. Berikut tarif resminya:').\n"
             "   - action_card aktif (show_pickup_form=true): tulis HANYA 1 kalimat ajakan ringkas (contoh: 'Siap, Kak. Lokasi penjemputan sudah saya siapkan—silakan lengkapi form pick-up di bawah ya.'). "
             "DILARANG mengulang deskripsi checklist ('jumlah baju/tas/totebag tercatat rapi') dan DILARANG menyuruh pengguna mengetik ulang berat/layanan di chat.\n"
-            "   - complaint_card aktif (trigger_complaint_escalation=true): tulis HANYA empati singkat + minta nomor nota jika belum ada (contoh: 'Mohon maaf atas kendalanya, Kak. Jika ada nomor nota, boleh kirimkan di sini supaya penanganannya lebih cepat.'). "
+            "   - complaint_card aktif (trigger_complaint_escalation=true): tulis HANYA empati singkat + minta Kode Lacak 8 karakter atau nomor nota jika belum ada (contoh: 'Mohon maaf atas kendalanya, Kak. Jika ada Kode Lacak 8 karakter (contoh: JBL7K9M2) atau nomor nota, boleh kirimkan di sini supaya penanganannya lebih cepat.'). "
             "DILARANG menulis kalimat 'keluhan dicatat/diteruskan ke pemilik' di reply_text karena kartu complaint_card sudah menampilkan status tersebut.\n"
             "   - Multi-block: maksimal 2 kalimat ringkas tanpa mengulang isi kartu mana pun.\n"
             "6. QUICK REPLIES: Tulis aktif dari sudut pandang konsumen (3-5 kata, alami saat langsung terkirim sebagai pesan user, bukan label menu pasif). "
-            "Dilarang placeholder/elipsis ('...', '[...]', '<...>', akhiran '-') maupun nomor nota fiktif yang tidak disebut pengguna. "
+            "Dilarang placeholder/elipsis ('...', '[...]', '<...>', akhiran '-') maupun kode lacak/nota fiktif yang tidak disebut pengguna. "
             "Jangan duplikasi tombol Form Pick-Up saat show_pickup_form=true. Saat menunggu input bebas, kembalikan opsi keluar yang utuh atau [].\n\n"
             "=== KATALOG LAYANAN RESMI & SERVICE IDs ===\n"
             f"{catalog_summary}\n\n"
@@ -354,7 +358,7 @@ class ChatbotService:
         if has_order_lookup:
             return ["Berapa daftar harganya?", "Bisa hubungi admin langsung?"]
         if "TANYA_STATUS" in resolved_intents:
-            return ["Saya lupa nomor nota", "Bisa hubungi admin langsung?", "Berapa daftar harganya?"]
+            return ["Saya lupa kode lacak", "Bisa hubungi admin langsung?", "Berapa daftar harganya?"]
         if has_pickup_card:
             return ["Bisa bayar pakai QRIS?", "Buka sampai jam berapa?"]
         return list(DEFAULT_QUICK_REPLIES)
@@ -499,7 +503,7 @@ class ChatbotService:
             server_action = None
             reply = (
                 "Tidak apa-apa, Kak. Silakan cek kembali pesan WhatsApp dari JB Laundry untuk menemukan "
-                "kode nota (format JBL-YYYYMMDD-NNN) atau tautan nota digitalnya. Jika masih belum ketemu, "
+                "Kode Lacak 8 karakter (format JBLXXXXX, contoh: JBL7K9M2) atau tautan nota digitalnya. Jika masih belum ketemu, "
                 "Kakak bisa hubungi admin/kasir langsung agar dibantu pengecekan secara manual."
             )
             quick_replies = [
@@ -509,11 +513,11 @@ class ChatbotService:
         else:
             server_action = None
             reply = (
-                "Untuk mengecek status cucian, boleh informasikan kode nota utuh Kakak "
-                "(contoh: JBL-20261208-001) atau buka tautan nota digital yang dikirim via WhatsApp?"
+                "Untuk mengecek status cucian, boleh informasikan Kode Lacak 8 karakter Kakak "
+                "(contoh: JBL7K9M2) atau buka tautan nota digital yang dikirim via WhatsApp?"
             )
             quick_replies = [
-                "Saya lupa nomor nota",
+                "Saya lupa kode lacak",
                 "Bisa hubungi admin langsung?",
                 "Berapa daftar harganya?",
             ]
@@ -550,7 +554,7 @@ class ChatbotService:
         has_order_lookup_context = bool(
             extracted_ref
             and (
-                extracted_ref.startswith("JBL-")
+                extracted_ref.startswith("JBL")
                 or is_bare_uuid
                 or (
                     not has_external_ood_cue
@@ -623,6 +627,7 @@ class ChatbotService:
             if (
                 top != IntentEnum.TANYA_TARIF
                 and not has_order_lookup_context
+                and not has_nota_lookup_cue
                 and operational_chunk is not None
             ):
                 return (
@@ -678,8 +683,12 @@ class ChatbotService:
                 )
 
         if top == IntentEnum.PEMESANAN:
-            has_order_cue = uncertainty.confidence >= 0.55 or any(
-                cue in lower_text for cue in _ORDER_CUES
+            has_explicit_order_cue = any(cue in lower_text for cue in _ORDER_CUES)
+            has_order_cue = has_explicit_order_cue or (
+                uncertainty.confidence >= 0.55
+                and not has_order_lookup_context
+                and not has_nota_lookup_cue
+                and not has_status_cue
             )
             if has_order_cue:
                 entities = regex_order_extraction_fallback(latest_user_text)
