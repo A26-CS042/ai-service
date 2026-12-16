@@ -260,9 +260,11 @@
       "id": "kb_lacak_status",
       "category": "status",
       "title": "Cara Melacak Status Pengerjaan Cucian",
-      "content": "Pelanggan dapat melacak status pengerjaan cucian (apakah sedang dicuci, dikeringkan, disetrika, atau sudah siap diambil/diantar) dengan menyebutkan kode nota utuh (format JBL-YYYYMMDD-NNN, contoh: JBL-20261208-001) atau membuka tautan nota digital yang dikirim lewat WhatsApp. Demi privasi pelanggan, pelacakan status di chatbot tidak dilakukan menggunakan nama pelanggan saja.",
+      "content": "Pelanggan dapat melacak status pengerjaan cucian (apakah sedang dicuci, dikeringkan, disetrika, atau sudah siap diambil/diantar) dengan menyebutkan Kode Lacak 8 karakter (format JBLXXXXX, contoh: JBL7K9M2) atau membuka tautan nota digital yang dikirim lewat WhatsApp. Demi privasi dan keamanan pelanggan, pelacakan status di chatbot publik tidak dilakukan menggunakan kode nota sekuensial (JBL-YYYYMMDD-NNN) maupun nama pelanggan saja.",
       "keywords": [
         "lacak",
+        "lacak status",
+        "kode lacak",
         "status",
         "cek cucian",
         "sudah selesai",
@@ -277,7 +279,7 @@
       "id": "kb_keluhan_garansi",
       "category": "keluhan",
       "title": "Layanan Pelaporan Keluhan & Penanganan Komplain",
-      "content": "Jika pelanggan mengalami kendala seperti pakaian luntur, noda belum bersih, cucian tertukar, baju rusak/robek, masih lembab/bau, atau keterlambatan pengantaran, keluhan akan langsung dicatat dan diteruskan ke pemilik usaha (Bapak Mujahidin) untuk segera ditindaklanjuti. Sertakan nomor nota jika ada.",
+      "content": "Jika pelanggan mengalami kendala seperti pakaian luntur, noda belum bersih, cucian tertukar, baju rusak/robek, masih lembab/bau, atau keterlambatan pengantaran, keluhan akan langsung dicatat dan diteruskan ke pemilik usaha (Bapak Mujahidin) untuk segera ditindaklanjuti. Sertakan kode lacak atau nomor nota jika ada.",
       "keywords": [
         "keluhan",
         "komplain",

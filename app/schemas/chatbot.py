@@ -164,13 +164,17 @@ class LLMChatbotDecision(BaseModel):
     trigger_order_lookup: bool = Field(
         default=False,
         description=(
-            "True hanya jika user menanyakan status cucian dan sudah menyebutkan kode nota utuh "
-            "(format JBL-YYYYMMDD-NNN) atau UUID nota. Jangan aktifkan jika hanya nama pelanggan yang disebut."
+            "True hanya jika user menanyakan status cucian dan sudah menyebutkan Kode Lacak 8 karakter "
+            "(JBLXXXXX, contoh: JBL7K9M2) atau UUID nota. Jangan aktifkan jika pelanggan hanya menyebut "
+            "nama atau kode nota sekuensial (JBL-YYYYMMDD-NNN)."
         ),
     )
     order_lookup_id: Optional[str] = Field(
         default=None,
-        description="Kode nota utuh (contoh: JBL-20261208-001) atau UUID nota jika disebut pengguna.",
+        description=(
+            "Kode Lacak 8 karakter (contoh: JBL7K9M2) atau UUID nota jika disebut pengguna. "
+            "Jangan isi dengan kode nota sekuensial (JBL-YYYYMMDD-NNN) atau nama pelanggan."
+        ),
     )
     trigger_complaint_escalation: bool = Field(
         default=False,
@@ -182,7 +186,7 @@ class LLMChatbotDecision(BaseModel):
     )
     complaint_order_id: Optional[str] = Field(
         default=None,
-        description="Kode nota terkait keluhan jika disebutkan (contoh: JBL-20261208-001).",
+        description="Kode Lacak 8 karakter (contoh: JBL7K9M2) atau UUID nota terkait keluhan jika disebutkan.",
     )
     quick_replies: List[str] = Field(
         default_factory=list,

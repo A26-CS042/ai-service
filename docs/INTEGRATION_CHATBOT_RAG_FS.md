@@ -112,7 +112,7 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | `type` | `string` | `"complaint_card"` | Diskriminator tipe block |
 | `title` | `string` | `"Laporan Keluhan Diterima"` | Judul kartu keluhan |
 | `description` | `string` | `"Keluhan Kakak sudah tercatat..."` | Pesan konfirmasi kepada pelanggan |
-| `order_id` | `string \| null` | `null` | Kode nota terkait keluhan jika disebut (mis. `"JBL-20261208-003"`) |
+| `order_id` | `string \| null` | `null` | Kode Lacak 8 karakter atau UUID nota terkait keluhan jika disebut (mis. `"JBL7K9M2"`) |
 | `status_label` | `string` | `"Diteruskan ke Pemilik Usaha"` | Badge status penanganan |
 | `cta_whatsapp` | `boolean` | `true` | Jika `true`, tampilkan tombol shortcut `wa.me` untuk chat admin/pemilik |
 
@@ -138,13 +138,13 @@ Menjalankan pipeline **3-Zone Uncertainty-Driven Cascade (UDRIL)** + **Adaptive 
 | Field | Tipe | Wajib saat `server_action != null` | Keterangan |
 |---|---|---|---|
 | `type` | `string` | Ya | `"LOOKUP_ORDER"` \| `"CREATE_COMPLAINT"` |
-| `order_id` | `string \| null` | Kondisional | Wajib saat `type === "LOOKUP_ORDER"` (kode nota utuh `"JBL-YYYYMMDD-NNN"` atau UUID dari tautan nota publik); opsional saat `type === "CREATE_COMPLAINT"` |
+| `order_id` | `string \| null` | Kondisional | Wajib saat `type === "LOOKUP_ORDER"` (Kode Lacak 8 karakter `"JBLXXXXX"`, contoh `"JBL7K9M2"`, atau UUID dari tautan nota publik); opsional saat `type === "CREATE_COMPLAINT"` |
 | `complaint_summary` | `string \| null` | Tidak | Ringkasan keluhan pelanggan bebas emoji (diisi saat `type === "CREATE_COMPLAINT"`) |
 
 **Tindakan di Express Gateway:**
-- Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`ORDER_CODE` `JBL-YYYYMMDD-NNN` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`), lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
+- Jika `server_action.type === "LOOKUP_ORDER"` -> cari pesanan exact berdasarkan `order_id` (`TRACKING_CODE` `JBLXXXXX` dengan alfabet 32 karakter bebas ambigu tanpa `0/O/1/I` mengembalikan status non-PII; `ORDER_ID` UUID mengembalikan ringkasan nota + `receipt_url`; kode nota sekuensial `order_code` `JBL-YYYYMMDD-NNN` tidak digunakan untuk pelacakan publik), lalu sisipkan hasilnya sebagai `server_action_result` ke response Express ke frontend.
 - Jika `server_action.type === "CREATE_COMPLAINT"` -> simpan keluhan baru ke tabel keluhan/notifikasi pemilik di PostgreSQL (`order_id`, `complaint_summary`).
-- **Jaminan Integritas `ai-service`:** setiap `server_action.order_id` (baik `LOOKUP_ORDER` maupun `CREATE_COMPLAINT`) dinormalisasi ke format kanonik (`JBL-YYYYMMDD-NNN` atau UUID lowercase) dan divalidasi harus berasal dari giliran pesan `user` (*user-turn grounding*, anti-halusinasi contoh prompt); nilai yang tidak valid atau tidak pernah disebut pelanggan akan diabaikan (`null`).
+- **Jaminan Integritas `ai-service`:** setiap `server_action.order_id` (baik `LOOKUP_ORDER` maupun `CREATE_COMPLAINT`) dinormalisasi ke format kanonik (`JBLXXXXX` uppercase atau UUID lowercase) dan divalidasi harus berasal dari giliran pesan `user` (*user-turn grounding*, anti-halusinasi contoh prompt); nilai yang tidak valid atau tidak pernah disebut pelanggan akan diabaikan (`null`).
 
 ### D. Contoh Request & Response (`POST /api/v1/chat`)
 
