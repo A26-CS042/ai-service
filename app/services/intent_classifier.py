@@ -164,9 +164,7 @@ class IntentClassifierService:
         in_domain_signal = _has_laundry_domain_signal(normalized_text)
 
         # 1. Guard eksplisit untuk topik non-layanan di luar operasional laundry (mis. lowongan kerja)
-        if not in_domain_signal and any(
-            phrase in normalized_text for phrase in _NON_SERVICE_OOD_PHRASES
-        ):
+        if any(phrase in normalized_text for phrase in _NON_SERVICE_OOD_PHRASES):
             return IntentEnum.OUT_OF_DOMAIN, round(max(ood_prob, 0.85), 4)
 
         # 2. Post-processing pola chat nyata pelanggan saat model ragu / mengarah ke OOD
@@ -190,23 +188,28 @@ class IntentClassifierService:
                 return IntentEnum.TANYA_TARIF, round(conf, 4)
 
             # 2b. Komplain halus hasil cuci/setrika yang tidak memakai kata 'komplain' -> KELUHAN
-            has_wash_iron_past = any(
-                kw in normalized_text for kw in ("disetrika", "dicuci", "cucian")
+            has_past_context = any(
+                kw in normalized_text
+                for kw in (
+                    "disetrika",
+                    "dicuci",
+                    "cucian",
+                    "kemarin",
+                    "sudah minta",
+                    "sudah cuci",
+                    "sudah dicuci",
+                    "tapi kok",
+                    "tetap",
+                    "malah",
+                )
             )
             has_defect_word = bool(
                 tokens & {"hilang", "luntur", "robek", "rusak", "bau", "belang", "kusut"}
             )
-            is_treatment_or_order = any(
-                kw in normalized_text
-                for kw in (
-                    "treatment",
-                    "cuci pisah",
-                    "dicuci terpisah",
-                    "mau laundry",
-                    "mau cuci",
-                )
+            is_treatment_request = any(
+                kw in normalized_text for kw in ("treatment", "mau laundry", "mau cuci")
             )
-            if has_wash_iron_past and has_defect_word and not is_treatment_or_order:
+            if has_past_context and has_defect_word and not is_treatment_request:
                 conf = max(prob_map.get(IntentEnum.KELUHAN.value, 0.0), top_prob)
                 return IntentEnum.KELUHAN, round(conf, 4)
 

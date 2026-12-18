@@ -413,7 +413,6 @@ SLANG_DICT: dict[str, str] = {
     "soale": "karena",
     "ditasnya": "di tasnya",
     "yah": "ya",
-    "tak": "tidak",
     "kaya": "seperti",
     "mah": "",
 }

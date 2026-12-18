@@ -534,12 +534,14 @@ def evaluate_offline() -> dict[str, Any]:
             killed_by_threshold = (
                 raw_top_intent == expected_intent and predicted_intent == "OUT_OF_DOMAIN"
             )
+            normalized_tokens = set(normalized_text.split())
             unmapped_slang_tokens = sorted(
                 {
                     tok
                     for tok in case["slang_observed"]
                     if tok.lower() not in SLANG_DICT
                     and preprocessor.preprocess(tok) == tok.lower()
+                    and tok.lower() in normalized_tokens
                 }
             )
             entity_audit = _audit_entities(

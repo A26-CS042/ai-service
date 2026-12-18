@@ -206,6 +206,13 @@ class TestSlangNormalization:
         assert "2kg" in cleaned
         assert "5 kg" in cleaned
 
+    def test_tak_javanese_pronoun_preserved_outside_tak_titipin(self, preprocessor):
+        """CS042-105: Kata Jawa 'tak' (saya) tidak dibalik menjadi 'tidak'."""
+        cleaned = preprocessor.preprocess("Pak cuciannya tak taruh depan pintu ya")
+        assert "tak" in cleaned.split()
+        assert "tidak" not in cleaned.split()
+        assert preprocessor.preprocess("tak titipin") == "saya titip"
+
 
 # 3. Ekstraksi pola satuan berat
 

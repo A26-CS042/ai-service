@@ -1,6 +1,6 @@
 {
   "issue": "CS042-105",
-  "generated_at": "2026-12-18T04:21:28.182596+00:00",
+  "generated_at": "2026-12-18T10:02:58.481376+00:00",
   "source_screenshots_count": 11,
   "total_cases": 19,
   "anonymization_policy": "Zero PII (pseudonymized names and residential locations)",
@@ -76,8 +76,8 @@
           "rate": 1.0
         }
       },
-      "max_latency_ms": 3.57,
-      "mean_latency_ms": 1.35
+      "max_latency_ms": 6.39,
+      "mean_latency_ms": 1.24
     },
     "results": [
       {
@@ -128,8 +128,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 3.57,
-        "wall_latency_ms": 9.25
+        "processing_time_ms": 6.39,
+        "wall_latency_ms": 17.02
       },
       {
         "case_id": "UAT-02A",
@@ -190,8 +190,8 @@
           "customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 1.68,
-        "wall_latency_ms": 4.71
+        "processing_time_ms": 2.2,
+        "wall_latency_ms": 5.06
       },
       {
         "case_id": "UAT-02B",
@@ -241,8 +241,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.77,
-        "wall_latency_ms": 3.29
+        "processing_time_ms": 0.9,
+        "wall_latency_ms": 3.37
       },
       {
         "case_id": "UAT-03A",
@@ -293,8 +293,8 @@
           "customer_name_ok": false,
           "notes_captured": true
         },
-        "processing_time_ms": 1.07,
-        "wall_latency_ms": 3.4
+        "processing_time_ms": 1.01,
+        "wall_latency_ms": 3.54
       },
       {
         "case_id": "UAT-03B",
@@ -331,7 +331,7 @@
           "service_name": "Biasa - Reguler",
           "estimated_weight_kg": null,
           "pickup_address": null,
-          "notes": "Tas merah dan hijau; Tas hitam; Tas kuning",
+          "notes": "Tas merah dan hijau: Dina; Tas hitam: Rudi; Tas kuning: Sari",
           "needs_manual_review": true
         },
         "entity_audit": {
@@ -344,8 +344,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.04,
-        "wall_latency_ms": 3.84
+        "processing_time_ms": 1.11,
+        "wall_latency_ms": 4.19
       },
       {
         "case_id": "UAT-04",
@@ -396,8 +396,8 @@
           "customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 2.91,
-        "wall_latency_ms": 6.04
+        "processing_time_ms": 1.33,
+        "wall_latency_ms": 3.63
       },
       {
         "case_id": "UAT-05A",
@@ -448,8 +448,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.27,
-        "wall_latency_ms": 4.05
+        "processing_time_ms": 1.24,
+        "wall_latency_ms": 3.95
       },
       {
         "case_id": "UAT-05B",
@@ -505,8 +505,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.95,
-        "wall_latency_ms": 3.74
+        "processing_time_ms": 0.89,
+        "wall_latency_ms": 3.67
       },
       {
         "case_id": "UAT-06",
@@ -552,7 +552,7 @@
           "service_name": "Biasa - Reguler",
           "estimated_weight_kg": null,
           "pickup_address": null,
-          "notes": "tas kecil coklat itu; Cuci terpisah",
+          "notes": "tas kecil coklat; Cuci terpisah",
           "needs_manual_review": true
         },
         "entity_audit": {
@@ -565,8 +565,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.41,
-        "wall_latency_ms": 4.31
+        "processing_time_ms": 1.1,
+        "wall_latency_ms": 3.64
       },
       {
         "case_id": "UAT-07",
@@ -618,8 +618,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.27,
-        "wall_latency_ms": 4.21
+        "processing_time_ms": 0.89,
+        "wall_latency_ms": 3.55
       },
       {
         "case_id": "UAT-08A",
@@ -658,7 +658,7 @@
           "service_name": "Biasa - Reguler",
           "estimated_weight_kg": null,
           "pickup_address": null,
-          "notes": "2 tas itu ya",
+          "notes": "2 tas",
           "needs_manual_review": true
         },
         "entity_audit": {
@@ -671,8 +671,8 @@
           "customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.65,
-        "wall_latency_ms": 4.59
+        "processing_time_ms": 0.88,
+        "wall_latency_ms": 3.21
       },
       {
         "case_id": "UAT-08B",
@@ -722,8 +722,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 1.11,
-        "wall_latency_ms": 4.55
+        "processing_time_ms": 0.68,
+        "wall_latency_ms": 3.19
       },
       {
         "case_id": "UAT-09A",
@@ -771,8 +771,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.96,
-        "wall_latency_ms": 3.79
+        "processing_time_ms": 0.72,
+        "wall_latency_ms": 2.93
       },
       {
         "case_id": "UAT-09B",
@@ -824,8 +824,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 1.09,
-        "wall_latency_ms": 3.83
+        "processing_time_ms": 0.72,
+        "wall_latency_ms": 2.89
       },
       {
         "case_id": "UAT-09C",
@@ -875,8 +875,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.82,
-        "wall_latency_ms": 3.33
+        "processing_time_ms": 0.66,
+        "wall_latency_ms": 3.06
       },
       {
         "case_id": "UAT-10A1",
@@ -926,8 +926,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.89,
-        "wall_latency_ms": 3.53
+        "processing_time_ms": 0.68,
+        "wall_latency_ms": 2.98
       },
       {
         "case_id": "UAT-10A2",
@@ -977,8 +977,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.95,
-        "wall_latency_ms": 3.56
+        "processing_time_ms": 0.72,
+        "wall_latency_ms": 3.21
       },
       {
         "case_id": "UAT-10B",
@@ -1030,8 +1030,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 1.35,
-        "wall_latency_ms": 3.86
+        "processing_time_ms": 0.77,
+        "wall_latency_ms": 3.67
       },
       {
         "case_id": "UAT-11",
@@ -1088,8 +1088,8 @@
           "customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.81,
-        "wall_latency_ms": 2.91
+        "processing_time_ms": 0.66,
+        "wall_latency_ms": 3.03
       }
     ]
   },

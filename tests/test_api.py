@@ -10,14 +10,19 @@ from app.main import app
 from app.schemas.chat import (
     ClothingTypeEnum,
     ExtractedEntities,
+    IntentEnum,
     LaundryTypeEnum,
     AdditionalServiceEnum,
 )
 from app.schemas.draft import GeneratedDraftMessage
 from app.services.churn_model import ChurnModelService
 from app.services.demand_forecast import DemandForecastService
-from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
+from app.services.fallbacks.offline_fallback import (
+    regex_order_extraction_fallback,
+    rule_based_intent_fallback,
+)
 from app.services.llm_service import EMOJI_PATTERN, LLMService
+from app.services.preprocessor import preprocessor
 
 client = TestClient(app)
 
@@ -186,6 +191,68 @@ def test_fallback_extraction_repeat_customer_patterns():
     assert mixed_order.laundry_type == LaundryTypeEnum.REGULER
     assert mixed_order.estimated_weight_kg is None
     assert mixed_order.needs_manual_review is True
+
+
+def test_fallback_extraction_pr27_regressions():
+    """CS042-105: Regression tests untuk seluruh temuan review PR #27 pada fallback."""
+    besok_order = regex_order_extraction_fallback("kak Besok jemput laundry 3kg ya")
+    assert besok_order.customer_name is None
+    assert besok_order.needs_manual_review is True
+
+    senin_order = regex_order_extraction_fallback("ka Senin ambil cucian saya 4kg ya")
+    assert senin_order.customer_name is None
+    assert senin_order.needs_manual_review is True
+
+    implicit_name_order = regex_order_extraction_fallback("kak Rina mau laundry 3kg ya")
+    assert implicit_name_order.customer_name == "Rina"
+    assert implicit_name_order.needs_manual_review is True
+
+    negated_notes_order = regex_order_extraction_fallback(
+        "Tolong baju kemeja jangan digantung ya pak, dan gak usah kirim foto bon"
+    )
+    assert negated_notes_order.notes is not None
+    assert "Jangan digantung" in negated_notes_order.notes
+    assert "Tanpa foto bon" in negated_notes_order.notes
+    assert "Gantung baju/kemeja" not in negated_notes_order.notes
+    assert "Kirim foto bon" not in negated_notes_order.notes
+
+    iron_only_order = regex_order_extraction_fallback(
+        "Halo kak, saya Budi mau laundry setrika saja express 3kg ya"
+    )
+    assert iron_only_order.laundry_type == LaundryTypeEnum.KHUSUS
+    assert iron_only_order.additional_service == AdditionalServiceEnum.SETRIKA_EXPRESS
+
+    pure_satuan_order = regex_order_extraction_fallback(
+        "Pak mau laundry reguler sprei dan sarung bantal ya"
+    )
+    assert pure_satuan_order.clothing_type == ClothingTypeEnum.SATUAN
+    assert pure_satuan_order.estimated_weight_kg == 0.0
+
+    separate_wash_order = regex_order_extraction_fallback("Pak mau cuci terpisah ya")
+    assert separate_wash_order.notes is not None
+    assert "Cuci terpisah" in separate_wash_order.notes
+
+    multi_bag_order = regex_order_extraction_fallback(
+        "Tas merah : Dina. Tas hitam : Rudi. Tas kuning : Sari. Tas hijau : Budi."
+    )
+    assert multi_bag_order.notes is not None
+    for owner in ("Dina", "Rudi", "Sari", "Budi"):
+        assert owner in multi_bag_order.notes
+
+    all_satuan_notes = regex_order_extraction_fallback("Mau laundry sepatu, jas, dan gorden")
+    assert all_satuan_notes.notes is not None
+    for item_name in ("sepatu", "jas", "gorden"):
+        assert item_name in all_satuan_notes.notes
+
+    ref_order = regex_order_extraction_fallback("Alamatnya sama dengan Sari")
+    assert ref_order.notes is not None
+    assert "Alamatnya sama dengan Sari" in ref_order.notes
+
+    normalized_bon = preprocessor.preprocess(
+        "Pak mau laundry 3kg express, bon nya foto kirim ke saya ya"
+    )
+    assert rule_based_intent_fallback(normalized_bon)[0] == IntentEnum.PEMESANAN
+    assert rule_based_intent_fallback("cek nota saya")[0] == IntentEnum.TANYA_STATUS
 
 
 def test_predict_churn_returns_503_when_model_unavailable(monkeypatch, tmp_path):

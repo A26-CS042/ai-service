@@ -77,6 +77,10 @@ def test_intent_service_is_loaded_property(trained_intent_service):
     "text,expected_intent",
     [
         ("Ada lowongan kerja admin di sini nggak kak?", IntentEnum.OUT_OF_DOMAIN),
+        ("Ada lowongan kerja setrika atau admin di sini nggak kak?", IntentEnum.OUT_OF_DOMAIN),
+        ("Kak lagi buka loker karyawan laundry nggak ya?", IntentEnum.OUT_OF_DOMAIN),
+        ("Kemarin baju putih saya sudah minta cuci pisah tapi kok tetap luntur dan rusak ya pak?", IntentEnum.KELUHAN),
+        ("Cucian kemarin yang dicuci terpisah malah robek dan hilang kancingnya pak", IntentEnum.KELUHAN),
         ("Punten pak baru transfer. Oiya pak sekalian mau info di cucian nanti ada baju putih di plastik mau dicuci terpisah ya pak", IntentEnum.PEMESANAN),
         ("Pak izin ad loundry tas kecil coklat itu pnya sy dan tlg pak ad krudung 3 dlm plastik putih tlg cuci pisah ya pak jgn campur baju2. Trmksh pak", IntentEnum.PEMESANAN),
         ("Pagi pak, Saya ada taro 2 tas itu ya pak untuk di londry. Makasih", IntentEnum.PEMESANAN),
