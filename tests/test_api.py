@@ -216,6 +216,32 @@ def test_fallback_extraction_pr27_regressions():
     assert "Gantung baju/kemeja" not in negated_notes_order.notes
     assert "Kirim foto bon" not in negated_notes_order.notes
 
+    jangan_lupa_hang = regex_order_extraction_fallback(
+        "Tolong jangan lupa digantung ya pak kemejanya"
+    )
+    assert jangan_lupa_hang.notes is not None
+    assert "Gantung baju/kemeja" in jangan_lupa_hang.notes
+    assert "Jangan digantung" not in jangan_lupa_hang.notes
+
+    jangan_lupa_split = regex_order_extraction_fallback(
+        "Pak jangan lupa cuci pisah baju putihnya"
+    )
+    assert jangan_lupa_split.notes is not None
+    assert "Cuci terpisah" in jangan_lupa_split.notes
+    assert "Jangan dicuci terpisah" not in jangan_lupa_split.notes
+
+    jangan_lupa_bon = regex_order_extraction_fallback(
+        "Tolong jangan lupa kirim foto bon ya pak"
+    )
+    assert jangan_lupa_bon.notes is not None
+    assert "Kirim foto bon" in jangan_lupa_bon.notes
+    assert "Tanpa foto bon" not in jangan_lupa_bon.notes
+
+    jgn_lupa_split = regex_order_extraction_fallback("jgn lupa cuci pisah ya")
+    assert jgn_lupa_split.notes is not None
+    assert "Cuci terpisah" in jgn_lupa_split.notes
+    assert "Jangan dicuci terpisah" not in jgn_lupa_split.notes
+
     iron_only_order = regex_order_extraction_fallback(
         "Halo kak, saya Budi mau laundry setrika saja express 3kg ya"
     )

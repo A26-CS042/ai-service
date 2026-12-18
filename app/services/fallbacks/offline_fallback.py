@@ -94,7 +94,7 @@ _SATUAN_ITEM_KEYWORDS = (
 )
 
 _NEGATION_PREFIX = (
-    r"(?:jangan|jgn|tidak\s+usah|gak\s+usah|ga\s+usah|gausah|"
+    r"(?:(?:jangan|jgn)(?!\s+lupa\b)|tidak\s+usah|gak\s+usah|ga\s+usah|gausah|"
     r"tidak\s+perlu|gak\s+perlu|ga\s+perlu|tanpa)"
 )
 
