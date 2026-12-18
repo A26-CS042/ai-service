@@ -296,6 +296,7 @@ class TextPreprocessor:
 
         self._url_re = re.compile(r"https?://\S+|www\.\S+")
         self._multi_space_re = re.compile(r"\s+")
+        self._reduplication_re = re.compile(r"\b([a-z]{3,})2(?:nya)?\b")
 
     # Individual steps
 
@@ -326,6 +327,10 @@ class TextPreprocessor:
     def normalize_whitespace(self, text: str) -> str:
         """Normalisasi whitespace (multiple -> single) dan strip."""
         return self._multi_space_re.sub(" ", text).strip()
+
+    def normalize_reduplication(self, text: str) -> str:
+        """Normalisasi reduplikasi informal berangka 2 (mis. baju2 -> baju, lipetan2nya -> lipetan)."""
+        return self._reduplication_re.sub(r"\1", text)
 
     def normalize_slang(self, text: str) -> str:
         """Normalisasi slang/singkatan WhatsApp.
@@ -366,6 +371,7 @@ class TextPreprocessor:
         text = self.case_fold(text)
         text = self.clean_chars(text)
         text = self.normalize_whitespace(text)
+        text = self.normalize_reduplication(text)
         text = self.normalize_slang(text)
         text = self.normalize_whitespace(text)
         return text

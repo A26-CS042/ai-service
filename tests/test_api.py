@@ -10,14 +10,19 @@ from app.main import app
 from app.schemas.chat import (
     ClothingTypeEnum,
     ExtractedEntities,
+    IntentEnum,
     LaundryTypeEnum,
     AdditionalServiceEnum,
 )
 from app.schemas.draft import GeneratedDraftMessage
 from app.services.churn_model import ChurnModelService
 from app.services.demand_forecast import DemandForecastService
-from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
+from app.services.fallbacks.offline_fallback import (
+    regex_order_extraction_fallback,
+    rule_based_intent_fallback,
+)
 from app.services.llm_service import EMOJI_PATTERN, LLMService
+from app.services.preprocessor import preprocessor
 
 client = TestClient(app)
 
@@ -152,6 +157,128 @@ def test_fallback_extraction_leaves_missing_fields_null():
     assert entities.estimated_weight_kg is None
     assert entities.pickup_address is None
     assert entities.needs_manual_review is True
+
+
+def test_fallback_extraction_repeat_customer_patterns():
+    """CS042-105: Fallback regex menangkap lokasi titip, ekspress, BIASA_SATUAN, dan catatan tas."""
+    pos_order = regex_order_extraction_fallback(
+        "Pagi pak boss, maaf laundry saya titip di pos ya, makasih"
+    )
+    assert pos_order.pickup_address == "pos"
+    assert pos_order.estimated_weight_kg is None
+    assert pos_order.needs_manual_review is True
+
+    door_order = regex_order_extraction_fallback(
+        "pak ka Rina mw laundry lagi, kantongnya ad di dpan pintu rumah.. minta yg ekspress pak trus bon nya foto kirim ke aku ya pak"
+    )
+    assert door_order.customer_name == "Rina"
+    assert door_order.laundry_type == LaundryTypeEnum.EXPRESS
+    assert door_order.pickup_address and "depan pintu rumah" in door_order.pickup_address.lower()
+    assert door_order.notes and "bon" in door_order.notes.lower()
+    assert door_order.estimated_weight_kg is None
+
+    bag_order = regex_order_extraction_fallback(
+        "Halo mas, saya mau laundry ya mas, ini tak titipin di pos satpam Komplek Melati 2 ya mas. Budi - Komplek Melati 2. yang tas ikea biru ya mas"
+    )
+    assert bag_order.customer_name == "Budi"
+    assert bag_order.pickup_address == "pos satpam Komplek Melati 2"
+    assert bag_order.notes and "tas ikea biru" in bag_order.notes.lower()
+
+    mixed_order = regex_order_extraction_fallback(
+        "pak saya yg regular aja, sama ditasnya ada sprei + 2 sarung bantal + 1 sarung guling"
+    )
+    assert mixed_order.clothing_type == ClothingTypeEnum.BIASA_SATUAN
+    assert mixed_order.laundry_type == LaundryTypeEnum.REGULER
+    assert mixed_order.estimated_weight_kg is None
+    assert mixed_order.needs_manual_review is True
+
+
+def test_fallback_extraction_pr27_regressions():
+    """CS042-105: Regression tests untuk seluruh temuan review PR #27 pada fallback."""
+    besok_order = regex_order_extraction_fallback("kak Besok jemput laundry 3kg ya")
+    assert besok_order.customer_name is None
+    assert besok_order.needs_manual_review is True
+
+    senin_order = regex_order_extraction_fallback("ka Senin ambil cucian saya 4kg ya")
+    assert senin_order.customer_name is None
+    assert senin_order.needs_manual_review is True
+
+    implicit_name_order = regex_order_extraction_fallback("kak Rina mau laundry 3kg ya")
+    assert implicit_name_order.customer_name == "Rina"
+    assert implicit_name_order.needs_manual_review is True
+
+    negated_notes_order = regex_order_extraction_fallback(
+        "Tolong baju kemeja jangan digantung ya pak, dan gak usah kirim foto bon"
+    )
+    assert negated_notes_order.notes is not None
+    assert "Jangan digantung" in negated_notes_order.notes
+    assert "Tanpa foto bon" in negated_notes_order.notes
+    assert "Gantung baju/kemeja" not in negated_notes_order.notes
+    assert "Kirim foto bon" not in negated_notes_order.notes
+
+    jangan_lupa_hang = regex_order_extraction_fallback(
+        "Tolong jangan lupa digantung ya pak kemejanya"
+    )
+    assert jangan_lupa_hang.notes is not None
+    assert "Gantung baju/kemeja" in jangan_lupa_hang.notes
+    assert "Jangan digantung" not in jangan_lupa_hang.notes
+
+    jangan_lupa_split = regex_order_extraction_fallback(
+        "Pak jangan lupa cuci pisah baju putihnya"
+    )
+    assert jangan_lupa_split.notes is not None
+    assert "Cuci terpisah" in jangan_lupa_split.notes
+    assert "Jangan dicuci terpisah" not in jangan_lupa_split.notes
+
+    jangan_lupa_bon = regex_order_extraction_fallback(
+        "Tolong jangan lupa kirim foto bon ya pak"
+    )
+    assert jangan_lupa_bon.notes is not None
+    assert "Kirim foto bon" in jangan_lupa_bon.notes
+    assert "Tanpa foto bon" not in jangan_lupa_bon.notes
+
+    jgn_lupa_split = regex_order_extraction_fallback("jgn lupa cuci pisah ya")
+    assert jgn_lupa_split.notes is not None
+    assert "Cuci terpisah" in jgn_lupa_split.notes
+    assert "Jangan dicuci terpisah" not in jgn_lupa_split.notes
+
+    iron_only_order = regex_order_extraction_fallback(
+        "Halo kak, saya Budi mau laundry setrika saja express 3kg ya"
+    )
+    assert iron_only_order.laundry_type == LaundryTypeEnum.KHUSUS
+    assert iron_only_order.additional_service == AdditionalServiceEnum.SETRIKA_EXPRESS
+
+    pure_satuan_order = regex_order_extraction_fallback(
+        "Pak mau laundry reguler sprei dan sarung bantal ya"
+    )
+    assert pure_satuan_order.clothing_type == ClothingTypeEnum.SATUAN
+    assert pure_satuan_order.estimated_weight_kg == 0.0
+
+    separate_wash_order = regex_order_extraction_fallback("Pak mau cuci terpisah ya")
+    assert separate_wash_order.notes is not None
+    assert "Cuci terpisah" in separate_wash_order.notes
+
+    multi_bag_order = regex_order_extraction_fallback(
+        "Tas merah : Dina. Tas hitam : Rudi. Tas kuning : Sari. Tas hijau : Budi."
+    )
+    assert multi_bag_order.notes is not None
+    for owner in ("Dina", "Rudi", "Sari", "Budi"):
+        assert owner in multi_bag_order.notes
+
+    all_satuan_notes = regex_order_extraction_fallback("Mau laundry sepatu, jas, dan gorden")
+    assert all_satuan_notes.notes is not None
+    for item_name in ("sepatu", "jas", "gorden"):
+        assert item_name in all_satuan_notes.notes
+
+    ref_order = regex_order_extraction_fallback("Alamatnya sama dengan Sari")
+    assert ref_order.notes is not None
+    assert "Alamatnya sama dengan Sari" in ref_order.notes
+
+    normalized_bon = preprocessor.preprocess(
+        "Pak mau laundry 3kg express, bon nya foto kirim ke saya ya"
+    )
+    assert rule_based_intent_fallback(normalized_bon)[0] == IntentEnum.PEMESANAN
+    assert rule_based_intent_fallback("cek nota saya")[0] == IntentEnum.TANYA_STATUS
 
 
 def test_predict_churn_returns_503_when_model_unavailable(monkeypatch, tmp_path):

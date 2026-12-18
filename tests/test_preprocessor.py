@@ -170,6 +170,49 @@ class TestSlangNormalization:
     def test_siap_preserved(self, preprocessor):
         assert preprocessor.preprocess("cucian sudah siap") == "cucian sudah siap"
 
+    @pytest.mark.parametrize(
+        "slang,expected",
+        [
+            ("ekspress", "express"),
+            ("mw", "mau"),
+            ("nnti", "nanti"),
+            ("sklian", "sekalian"),
+            ("dpan", "depan"),
+            ("pnya", "punya"),
+            ("krudung", "kerudung"),
+            ("trmksh", "terima kasih"),
+            ("kmrn", "kemarin"),
+            ("gausah", "tidak usah"),
+            ("gpp", "tidak apa apa"),
+            ("taro", "taruh"),
+            ("punten", "permisi"),
+            ("isa", "bisa"),
+            ("nda", "tidak"),
+            ("soale", "karena"),
+            ("tak titipin", "saya titip"),
+        ],
+    )
+    def test_uat_real_chat_slang(self, preprocessor, slang, expected):
+        """CS042-105: Normalisasi slang & typo nyata hasil uji chat UAT JB Laundry."""
+        assert preprocessor.preprocess(slang) == expected
+
+    def test_numeric_reduplication_normalization_preserves_weights(self, preprocessor):
+        """CS042-105: Reduplikasi angka 2 dinormalisasi aman tanpa merusak satuan berat."""
+        raw = "baju2 putih2 sama lipetan2nya 2kg dan 5 kg"
+        cleaned = preprocessor.preprocess(raw)
+        assert "baju" in cleaned
+        assert "putih" in cleaned
+        assert "lipetan" in cleaned
+        assert "2kg" in cleaned
+        assert "5 kg" in cleaned
+
+    def test_tak_javanese_pronoun_preserved_outside_tak_titipin(self, preprocessor):
+        """CS042-105: Kata Jawa 'tak' (saya) tidak dibalik menjadi 'tidak'."""
+        cleaned = preprocessor.preprocess("Pak cuciannya tak taruh depan pintu ya")
+        assert "tak" in cleaned.split()
+        assert "tidak" not in cleaned.split()
+        assert preprocessor.preprocess("tak titipin") == "saya titip"
+
 
 # 3. Ekstraksi pola satuan berat
 

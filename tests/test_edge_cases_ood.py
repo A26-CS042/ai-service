@@ -16,6 +16,7 @@ from app.services.llm_service import LLMService
 from scripts.run_edge_case_audit import (
     CHURN_BOUNDARY_CASES,
     CHURN_INVALID_CASES,
+    EXTRA_OOD_QUESTIONS,
     NEW_SLANG_CASES,
     README_OOD_QUESTIONS,
     TYPO_HEAVY_CASES,
@@ -33,9 +34,9 @@ def offline_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(app)
 
 
-@pytest.mark.parametrize("question", README_OOD_QUESTIONS)
+@pytest.mark.parametrize("question", README_OOD_QUESTIONS + EXTRA_OOD_QUESTIONS)
 def test_parse_chat_10_official_ood_end_to_end(offline_client: TestClient, question: str) -> None:
-    """Memastikan seluruh 10 pertanyaan resmi OOD README ditolak sopan lewat POST /api/v1/parse-chat."""
+    """Memastikan seluruh 10 OOD resmi README + 5 OOD ekstra ditolak sebagai OUT_OF_DOMAIN."""
     response = offline_client.post("/api/v1/parse-chat", json={"text": question})
     assert response.status_code == 200
     data = response.json()
@@ -156,8 +157,12 @@ def test_edge_case_audit_runner_generates_valid_report(tmp_path: Path) -> None:
     summary = loaded["summary"]
     assert summary["ood_10_official_passed"] == 10
     assert summary["ood_10_official_total"] == 10
+    assert summary["total_passed"] == 53
+    assert summary["total_failed"] == 0
+    assert loaded["gaps_for_cs042_105"] == []
     assert summary["max_latency_ms"] < 2000.0
     assert 0.0 < summary["by_category"]["churn_edge_cases"]["max_latency_ms"] < 2000.0
+    assert summary["by_category"]["ood_extra"]["failed"] == 0
     assert summary["by_category"]["typo_berat"]["failed"] == 0
     assert summary["by_category"]["slang_baru"]["failed"] == 0
     assert summary["by_category"]["churn_edge_cases"]["failed"] == 0
