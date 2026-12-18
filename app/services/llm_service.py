@@ -41,7 +41,8 @@ ORDER_EXTRACTION_SYSTEM_PROMPT = (
     "Aturan ekstraksi & guardrail:\n"
     "- Jika data tidak disebutkan eksplisit, isi null (jangan menebak nama atau berat kiloan).\n"
     "- Untuk SATUAN murni, isi estimated_weight_kg dengan 0.0.\n"
-    "- Set needs_manual_review=true jika pesan ambigu, nama/berat/layanan belum lengkap, atau mencakup item SATUAN/BIASA_SATUAN."
+    "- Set needs_manual_review=true jika pesan ambigu, nama/berat/layanan belum lengkap, atau mencakup item SATUAN/BIASA_SATUAN.\n"
+    "- Untuk chat pelanggan langganan yang menitipkan cucian di lokasi singkat (mis. 'di pos', 'pos satpam Komplek X', 'depan pintu rumah'), masukkan lokasi tersebut ke pickup_address, isi clothing_type='BIASA' jika cucian umum/tidak menyebut barang satuan, dan catat ciri kantong/tas serta instruksi khusus (cuci pisah, gantung, foto bon) di field notes."
 )
 
 ORDER_EXTRACTION_FEW_SHOT_MESSAGES = [
@@ -124,6 +125,48 @@ ORDER_EXTRACTION_FEW_SHOT_MESSAGES = [
                 "estimated_weight_kg": None,
                 "pickup_address": None,
                 "notes": "Permintaan jemput tanpa rincian nama, layanan, berat, dan alamat",
+                "needs_manual_review": True,
+            },
+            ensure_ascii=False,
+        ),
+    },
+    {
+        "role": "user",
+        "content": "Pagi pak, maaf laundry saya titip di pos satpam Komplek Melati ya, yang tas biru. Terima kasih",
+    },
+    {
+        "role": "assistant",
+        "content": json.dumps(
+            {
+                "customer_name": None,
+                "clothing_type": "BIASA",
+                "laundry_type": None,
+                "additional_service": None,
+                "service_name": None,
+                "estimated_weight_kg": None,
+                "pickup_address": "Pos satpam Komplek Melati",
+                "notes": "Cucian dititipkan di pos satpam dalam tas biru",
+                "needs_manual_review": True,
+            },
+            ensure_ascii=False,
+        ),
+    },
+    {
+        "role": "user",
+        "content": "Pak ka Rina mw laundry lagi, kantongnya ad di dpan pintu rumah, minta yg ekspress ya pak. Baju putih dan kemeja tolong digantung, bon foto kirim ke sini.",
+    },
+    {
+        "role": "assistant",
+        "content": json.dumps(
+            {
+                "customer_name": "Rina",
+                "clothing_type": "BIASA",
+                "laundry_type": "EXPRESS",
+                "additional_service": "TIDAK_ADA",
+                "service_name": "Biasa - Express",
+                "estimated_weight_kg": None,
+                "pickup_address": "Depan pintu rumah",
+                "notes": "Baju putih dan kemeja digantung; kirim foto bon",
                 "needs_manual_review": True,
             },
             ensure_ascii=False,

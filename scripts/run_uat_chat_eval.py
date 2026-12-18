@@ -535,7 +535,12 @@ def evaluate_offline() -> dict[str, Any]:
                 raw_top_intent == expected_intent and predicted_intent == "OUT_OF_DOMAIN"
             )
             unmapped_slang_tokens = sorted(
-                {tok for tok in case["slang_observed"] if tok.lower() not in SLANG_DICT}
+                {
+                    tok
+                    for tok in case["slang_observed"]
+                    if tok.lower() not in SLANG_DICT
+                    and preprocessor.preprocess(tok) == tok.lower()
+                }
             )
             entity_audit = _audit_entities(
                 expected_entities=case["expected_entities"],
@@ -818,9 +823,40 @@ def build_gaps_summary(
     }
 
 
+def _build_before_vs_after(
+    baseline_report_path: str | Path,
+    current_offline: dict[str, Any],
+    current_gaps: dict[str, Any],
+) -> dict[str, Any]:
+    """Bandingkan metrik UAT sebelum (CS042-100) vs sesudah perbaikan (CS042-105)."""
+    baseline_data = json.loads(Path(baseline_report_path).read_text(encoding="utf-8"))
+    base_off = baseline_data["offline_baseline"]["summary"]
+    base_gaps = baseline_data["gaps_for_cs042_105"]
+    cur_off = current_offline["summary"]
+
+    return {
+        "baseline_issue": baseline_data.get("issue", "CS042-100"),
+        "baseline_generated_at": baseline_data.get("generated_at"),
+        "baseline_intent_correct": base_off["intent_correct"],
+        "current_intent_correct": cur_off["intent_correct"],
+        "baseline_intent_accuracy": base_off["intent_accuracy"],
+        "current_intent_accuracy": cur_off["intent_accuracy"],
+        "delta_intent_accuracy": round(
+            cur_off["intent_accuracy"] - base_off["intent_accuracy"], 4
+        ),
+        "baseline_threshold_false_ood": base_off["threshold_false_ood_count"],
+        "current_threshold_false_ood": cur_off["threshold_false_ood_count"],
+        "baseline_unmapped_slang_count": len(base_gaps["unmapped_slang_and_typos"]),
+        "current_unmapped_slang_count": len(current_gaps["unmapped_slang_and_typos"]),
+        "baseline_offline_entity_summary": base_off["entity_summary"],
+        "current_offline_entity_summary": cur_off["entity_summary"],
+    }
+
+
 def run_uat_evaluation(
     output_path: str | Path | None = DEFAULT_OUTPUT_PATH,
     live_url: str | None = None,
+    baseline_report_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Jalankan evaluasi UAT lengkap (offline + live cloud opsional) dan simpan laporan JSON."""
     offline_eval = evaluate_offline()
@@ -828,7 +864,7 @@ def run_uat_evaluation(
     gaps = build_gaps_summary(offline_eval, live_eval)
 
     report: dict[str, Any] = {
-        "issue": "CS042-100",
+        "issue": "CS042-105" if baseline_report_path else "CS042-100",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_screenshots_count": len({c["source_chat"] for c in UAT_REAL_CHAT_CASES}),
         "total_cases": len(UAT_REAL_CHAT_CASES),
@@ -837,6 +873,12 @@ def run_uat_evaluation(
         "live_cloud_baseline": live_eval,
         "gaps_for_cs042_105": gaps,
     }
+    if baseline_report_path is not None:
+        report["before_vs_after"] = _build_before_vs_after(
+            baseline_report_path=baseline_report_path,
+            current_offline=offline_eval,
+            current_gaps=gaps,
+        )
 
     if output_path is not None:
         target = Path(output_path)
@@ -864,6 +906,15 @@ def _print_summary(report: dict[str, Any]) -> None:
         f"Offline Latency         : mean={off['mean_latency_ms']} ms, max={off['max_latency_ms']} ms"
     )
     print(f"Unmapped Slang/Typos    : {len(gaps['unmapped_slang_and_typos'])} token(s) -> {gaps['unmapped_slang_and_typos']}")
+
+    bva = report.get("before_vs_after")
+    if bva:
+        print(
+            f"Before vs After         : {bva['baseline_intent_correct']}/19 ({bva['baseline_intent_accuracy']*100:.1f}%) -> "
+            f"{bva['current_intent_correct']}/19 ({bva['current_intent_accuracy']*100:.1f}%) | "
+            f"False OOD: {bva['baseline_threshold_false_ood']} -> {bva['current_threshold_false_ood']} | "
+            f"Unmapped Slang: {bva['baseline_unmapped_slang_count']} -> {bva['current_unmapped_slang_count']}"
+        )
 
     live = report.get("live_cloud_baseline")
     if live:
@@ -895,11 +946,18 @@ def main() -> None:
         default="",
         help="Base URL endpoint Render untuk pengujian LLM live (opsional).",
     )
+    parser.add_argument(
+        "--baseline-report",
+        type=str,
+        default="",
+        help="Path laporan baseline CS042-100 untuk menyusun ringkasan before_vs_after.",
+    )
     args = parser.parse_args()
 
     report = run_uat_evaluation(
         output_path=args.output,
         live_url=args.live_url.strip() or None,
+        baseline_report_path=args.baseline_report.strip() or None,
     )
     _print_summary(report)
 

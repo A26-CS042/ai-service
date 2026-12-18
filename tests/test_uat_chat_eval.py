@@ -63,20 +63,25 @@ def test_run_uat_evaluation_offline_report(tmp_path: Path) -> None:
     offline = loaded["offline_baseline"]
     assert offline["summary"]["total_cases"] == 19
     assert offline["summary"]["http_200_count"] == 19
+    assert offline["summary"]["intent_correct"] == 19
+    assert offline["summary"]["intent_accuracy"] == 1.0
+    assert offline["summary"]["threshold_false_ood_count"] == 0
     assert len(offline["results"]) == 19
 
     for row in offline["results"]:
         assert row["http_status"] == 200
+        assert row["intent_correct"] is True
         assert row["processing_time_ms"] < 2000.0
         assert row["entities"]["needs_manual_review"] is True
 
     gaps = loaded["gaps_for_cs042_105"]
-    assert isinstance(gaps["unmapped_slang_and_typos"], list)
-    assert isinstance(gaps["threshold_false_ood_cases"], list)
+    assert gaps["unmapped_slang_and_typos"] == []
+    assert gaps["threshold_false_ood_cases"] == []
+    assert gaps["intent_misclassifications"] == []
 
 
 def test_committed_uat_artifact_report_schema() -> None:
-    """Pastikan artefak laporan UAT di artifacts/uat_chat_eval_report.json ada dan sesuai schema."""
+    """Pastikan artefak laporan baseline UAT di artifacts/uat_chat_eval_report.json tetap utuh."""
     assert DEFAULT_OUTPUT_PATH.exists(), f"Artefak UAT belum dibuat: {DEFAULT_OUTPUT_PATH}"
     loaded = json.loads(DEFAULT_OUTPUT_PATH.read_text(encoding="utf-8"))
     assert REQUIRED_TOP_KEYS.issubset(loaded.keys())
@@ -84,6 +89,7 @@ def test_committed_uat_artifact_report_schema() -> None:
     assert loaded["total_cases"] == 19
     assert loaded["source_screenshots_count"] == 11
     assert loaded["offline_baseline"]["summary"]["total_cases"] == 19
+    assert loaded["offline_baseline"]["summary"]["intent_correct"] == 9
 
 
 def test_audit_entities_pickup_address_requires_specific_tokens() -> None:
@@ -286,3 +292,19 @@ def test_audit_entities_separates_satuan_zero_weight_from_null_weight() -> None:
     )
     assert biasa_invented_weight["honest_null_weight_ok"] is False
     assert biasa_invented_weight["satuan_zero_weight_ok"] is None
+
+
+def test_committed_post_fix_uat_artifact_report_valid() -> None:
+    """Pastikan laporan UAT pasca-perbaikan CS042-105 ada dan menunjukkan lonjakan akurasi."""
+    post_fix_path = DEFAULT_OUTPUT_PATH.with_name("uat_chat_eval_post_fix_report.json")
+    assert post_fix_path.exists(), f"Artefak post-fix UAT belum dibuat: {post_fix_path}"
+    loaded = json.loads(post_fix_path.read_text(encoding="utf-8"))
+    assert loaded["issue"] == "CS042-105"
+    assert loaded["offline_baseline"]["summary"]["intent_correct"] == 19
+    assert loaded["offline_baseline"]["summary"]["intent_accuracy"] == 1.0
+    assert loaded["gaps_for_cs042_105"]["unmapped_slang_and_typos"] == []
+    assert loaded["gaps_for_cs042_105"]["threshold_false_ood_cases"] == []
+    bva = loaded["before_vs_after"]
+    assert bva["baseline_intent_correct"] == 9
+    assert bva["current_intent_correct"] == 19
+    assert bva["delta_intent_accuracy"] > 0.5

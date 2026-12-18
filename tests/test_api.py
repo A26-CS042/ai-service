@@ -154,6 +154,40 @@ def test_fallback_extraction_leaves_missing_fields_null():
     assert entities.needs_manual_review is True
 
 
+def test_fallback_extraction_repeat_customer_patterns():
+    """CS042-105: Fallback regex menangkap lokasi titip, ekspress, BIASA_SATUAN, dan catatan tas."""
+    pos_order = regex_order_extraction_fallback(
+        "Pagi pak boss, maaf laundry saya titip di pos ya, makasih"
+    )
+    assert pos_order.pickup_address == "pos"
+    assert pos_order.estimated_weight_kg is None
+    assert pos_order.needs_manual_review is True
+
+    door_order = regex_order_extraction_fallback(
+        "pak ka Rina mw laundry lagi, kantongnya ad di dpan pintu rumah.. minta yg ekspress pak trus bon nya foto kirim ke aku ya pak"
+    )
+    assert door_order.customer_name == "Rina"
+    assert door_order.laundry_type == LaundryTypeEnum.EXPRESS
+    assert door_order.pickup_address and "depan pintu rumah" in door_order.pickup_address.lower()
+    assert door_order.notes and "bon" in door_order.notes.lower()
+    assert door_order.estimated_weight_kg is None
+
+    bag_order = regex_order_extraction_fallback(
+        "Halo mas, saya mau laundry ya mas, ini tak titipin di pos satpam Komplek Melati 2 ya mas. Budi - Komplek Melati 2. yang tas ikea biru ya mas"
+    )
+    assert bag_order.customer_name == "Budi"
+    assert bag_order.pickup_address == "pos satpam Komplek Melati 2"
+    assert bag_order.notes and "tas ikea biru" in bag_order.notes.lower()
+
+    mixed_order = regex_order_extraction_fallback(
+        "pak saya yg regular aja, sama ditasnya ada sprei + 2 sarung bantal + 1 sarung guling"
+    )
+    assert mixed_order.clothing_type == ClothingTypeEnum.BIASA_SATUAN
+    assert mixed_order.laundry_type == LaundryTypeEnum.REGULER
+    assert mixed_order.estimated_weight_kg is None
+    assert mixed_order.needs_manual_review is True
+
+
 def test_predict_churn_returns_503_when_model_unavailable(monkeypatch, tmp_path):
     """Endpoint /predict-churn mengembalikan HTTP 503 bila bobot model tidak tersedia."""
     monkeypatch.setattr(

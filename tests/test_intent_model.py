@@ -71,3 +71,24 @@ def test_intent_model_loads_without_sklearn_version_warnings():
 def test_intent_service_is_loaded_property(trained_intent_service):
     """Memastikan properti is_loaded bernilai True ketika bobot intent berhasil dimuat."""
     assert trained_intent_service.is_loaded is True
+
+
+@pytest.mark.parametrize(
+    "text,expected_intent",
+    [
+        ("Ada lowongan kerja admin di sini nggak kak?", IntentEnum.OUT_OF_DOMAIN),
+        ("Punten pak baru transfer. Oiya pak sekalian mau info di cucian nanti ada baju putih di plastik mau dicuci terpisah ya pak", IntentEnum.PEMESANAN),
+        ("Pak izin ad loundry tas kecil coklat itu pnya sy dan tlg pak ad krudung 3 dlm plastik putih tlg cuci pisah ya pak jgn campur baju2. Trmksh pak", IntentEnum.PEMESANAN),
+        ("Pagi pak, Saya ada taro 2 tas itu ya pak untuk di londry. Makasih", IntentEnum.PEMESANAN),
+        ("Ini kmrn ada cucian rok yang ada lipetan2nya gitu. Terus kmrn disetrikanya sampai lipetannya ilang. Nanti mah yg tipe kaya begini disetrikanya sesuai lipetannya ya pak. Atau kalau susah mah gausah disetrika pak", IntentEnum.KELUHAN),
+        ('Pagi Pak, mau tanya tagihan punya Andi sama Wati jadi berapa yah masing"?', IntentEnum.TANYA_TARIF),
+        ("Malam Pak, tagihan nya dibayar tf kemana yah? Makasi Pak", IntentEnum.TANYA_TARIF),
+        ("Pak yg tas bedcover ada juga kan ya?", IntentEnum.TANYA_STATUS),
+    ],
+)
+def test_cs042_105_post_processing_and_ood_guard(trained_intent_service, text, expected_intent):
+    """Memastikan celah UAT (CS042-100) & OOD-EXT-01 (CS042-94) tertangani pasca CS042-105."""
+    intent, confidence, is_fallback = trained_intent_service.predict(text)
+    assert is_fallback is False
+    assert intent == expected_intent
+    assert 0.0 <= confidence <= 1.0

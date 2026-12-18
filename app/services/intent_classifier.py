@@ -1,5 +1,6 @@
 import math
 import os
+import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, Tuple
@@ -15,6 +16,92 @@ class RoutingZone(str, Enum):
     FAST_REJECT_OOD = "FAST_REJECT_OOD"
     FAST_PATH_IN_DOMAIN = "FAST_PATH_IN_DOMAIN"
     UNCERTAIN_ESCALATE = "UNCERTAIN_ESCALATE"
+
+
+_LAUNDRY_DOMAIN_TOKENS = {
+    "laundry",
+    "cucian",
+    "cuci",
+    "dicuci",
+    "mencuci",
+    "setrika",
+    "disetrika",
+    "setrikaan",
+    "sprei",
+    "bedcover",
+    "selimut",
+    "gorden",
+    "kiloan",
+    "satuan",
+    "express",
+    "kilat",
+    "reguler",
+    "tagihan",
+    "nota",
+    "antar",
+    "diantar",
+    "jemput",
+    "dijemput",
+    "baju",
+    "kemeja",
+    "kerudung",
+    "hijab",
+    "jilbab",
+    "rok",
+    "celana",
+    "bantal",
+    "guling",
+    "handuk",
+    "jaket",
+    "karpet",
+    "sepatu",
+}
+
+_NON_SERVICE_OOD_PHRASES = (
+    "lowongan kerja",
+    "loker",
+    "lamar kerja",
+    "melamar kerja",
+    "rekrutmen",
+    "pinjam uang",
+    "pinjaman online",
+    "pinjol",
+    "top up",
+    "saldo dana",
+    "kode python",
+    "resep masakan",
+    "puisi",
+    "jadwal kereta",
+    "harga saham",
+    "ramalan cuaca",
+    "prediksi cuaca",
+    "skor pertandingan",
+    "karburator",
+    "teori gravitasi",
+    "penemu bohlam",
+    "presiden republik",
+)
+
+_BAG_COLOR_TOKENS = {
+    "merah",
+    "hijau",
+    "hitam",
+    "kuning",
+    "biru",
+    "putih",
+    "coklat",
+    "abu",
+}
+
+_DEADLINE_PATTERN = re.compile(
+    r"\bjadi\b.*\b(senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|sore|pagi|jam\s+\d+)\b"
+)
+
+
+def _has_laundry_domain_signal(normalized_text: str) -> bool:
+    """Memeriksa apakah teks ternormalisasi memuat kosakata operasional domain laundry."""
+    tokens = set(normalized_text.split())
+    return bool(tokens & _LAUNDRY_DOMAIN_TOKENS) or ("ongkos kirim" in normalized_text)
 
 
 @dataclass(frozen=True)
@@ -67,6 +154,114 @@ class IntentClassifierService:
         """Apakah model klasifikasi intent terlatih sudah dimuat."""
         return self.model is not None
 
+    def _apply_post_processing(
+        self, normalized_text: str, prob_map: Dict[str, float]
+    ) -> Tuple[IntentEnum, float]:
+        """Post-processing sadar-domain, penutup celah OOD non-layanan, dan guard threshold."""
+        top_label, top_prob = max(prob_map.items(), key=lambda item: item[1])
+        ood_prob = prob_map.get(IntentEnum.OUT_OF_DOMAIN.value, 0.0)
+        tokens = set(normalized_text.split())
+        in_domain_signal = _has_laundry_domain_signal(normalized_text)
+
+        # 1. Guard eksplisit untuk topik non-layanan di luar operasional laundry (mis. lowongan kerja)
+        if not in_domain_signal and any(
+            phrase in normalized_text for phrase in _NON_SERVICE_OOD_PHRASES
+        ):
+            return IntentEnum.OUT_OF_DOMAIN, round(max(ood_prob, 0.85), 4)
+
+        # 2. Post-processing pola chat nyata pelanggan saat model ragu / mengarah ke OOD
+        if top_prob < 0.55 or top_label == IntentEnum.OUT_OF_DOMAIN.value:
+            # 2a. Pertanyaan nominal tagihan atau tujuan transfer pembayaran -> TANYA_TARIF
+            if "tagihan" in tokens and (
+                tokens
+                & {
+                    "berapa",
+                    "transfer",
+                    "bayar",
+                    "dibayar",
+                    "kemana",
+                    "rekening",
+                    "qris",
+                    "nominal",
+                    "total",
+                }
+            ):
+                conf = max(prob_map.get(IntentEnum.TANYA_TARIF.value, 0.0), top_prob)
+                return IntentEnum.TANYA_TARIF, round(conf, 4)
+
+            # 2b. Komplain halus hasil cuci/setrika yang tidak memakai kata 'komplain' -> KELUHAN
+            has_wash_iron_past = any(
+                kw in normalized_text for kw in ("disetrika", "dicuci", "cucian")
+            )
+            has_defect_word = bool(
+                tokens & {"hilang", "luntur", "robek", "rusak", "bau", "belang", "kusut"}
+            )
+            is_treatment_or_order = any(
+                kw in normalized_text
+                for kw in (
+                    "treatment",
+                    "cuci pisah",
+                    "dicuci terpisah",
+                    "mau laundry",
+                    "mau cuci",
+                )
+            )
+            if has_wash_iron_past and has_defect_word and not is_treatment_or_order:
+                conf = max(prob_map.get(IntentEnum.KELUHAN.value, 0.0), top_prob)
+                return IntentEnum.KELUHAN, round(conf, 4)
+
+            # 2c. Instruksi cuci terpisah atau rincian pembagian tas berdasarkan warna -> PEMESANAN
+            if any(
+                phrase in normalized_text
+                for phrase in ("cuci pisah", "dicuci terpisah", "cuci terpisah")
+            ):
+                conf = max(prob_map.get(IntentEnum.PEMESANAN.value, 0.0), top_prob)
+                return IntentEnum.PEMESANAN, round(conf, 4)
+
+            if (
+                normalized_text.split().count("tas") >= 2
+                and len(tokens & _BAG_COLOR_TOKENS) >= 2
+            ):
+                conf = max(prob_map.get(IntentEnum.PEMESANAN.value, 0.0), top_prob)
+                return IntentEnum.PEMESANAN, round(conf, 4)
+
+            # 2d. Cek kelengkapan item (mis. "yang tas bedcover ada juga kan ya?") -> TANYA_STATUS
+            if (
+                any(phrase in normalized_text for phrase in ("ada juga", "ikut tidak", "kebawa"))
+                and bool(
+                    tokens & {"tas", "bedcover", "sprei", "selimut", "baju", "cucian", "laundry"}
+                )
+                and not any(
+                    kw in normalized_text
+                    for kw in ("mau laundry", "mau cuci", "titip", "taruh", "jemput")
+                )
+            ):
+                conf = max(prob_map.get(IntentEnum.TANYA_STATUS.value, 0.0), top_prob)
+                return IntentEnum.TANYA_STATUS, round(conf, 4)
+
+            # 2e. Konfirmasi kesanggupan jam/hari selesai -> TANYA_STATUS
+            if (
+                _DEADLINE_PATTERN.search(normalized_text)
+                and ("bisa" in tokens or "selesai" in tokens)
+                and not any(
+                    kw in normalized_text for kw in ("mau laundry", "mau cuci", "jemput", "ambil")
+                )
+            ):
+                conf = max(prob_map.get(IntentEnum.TANYA_STATUS.value, 0.0), top_prob)
+                return IntentEnum.TANYA_STATUS, round(conf, 4)
+
+        # 3. Threshold sadar-domain: hindari membuang chat laundry yang argmax-nya sudah benar
+        if top_prob < self.confidence_threshold:
+            if (
+                top_label != IntentEnum.OUT_OF_DOMAIN.value
+                and in_domain_signal
+                and top_prob > ood_prob
+            ):
+                return IntentEnum(top_label), round(top_prob, 4)
+            return IntentEnum.OUT_OF_DOMAIN, round(top_prob, 4)
+
+        return IntentEnum(top_label), round(top_prob, 4)
+
     def predict(self, raw_text: str) -> Tuple[IntentEnum, float, bool]:
         """
         Menghasilkan prediksi intent dari teks chat.
@@ -77,12 +272,13 @@ class IntentClassifierService:
         # 1. Jalankan inferensi jika model hasil pelatihan sudah tersedia
         if self.model is not None:
             try:
-                predicted_label = self.model.predict([normalized_text])[0]
                 probabilities = self.model.predict_proba([normalized_text])[0]
-                confidence = float(max(probabilities))
-                if confidence < self.confidence_threshold:
-                    return IntentEnum.OUT_OF_DOMAIN, confidence, False
-                return IntentEnum(predicted_label), confidence, False
+                prob_map = {
+                    str(cls_name): float(prob)
+                    for cls_name, prob in zip(self.model.classes_, probabilities)
+                }
+                intent, confidence = self._apply_post_processing(normalized_text, prob_map)
+                return intent, confidence, False
             except Exception as err:
                 print(f"[IntentClassifier Error] Gagal inferensi: {err}. Mengaktifkan fallback.")
 

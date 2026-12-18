@@ -1,0 +1,1218 @@
+{
+  "issue": "CS042-105",
+  "generated_at": "2026-12-18T04:21:28.182596+00:00",
+  "source_screenshots_count": 11,
+  "total_cases": 19,
+  "anonymization_policy": "Zero PII (pseudonymized names and residential locations)",
+  "offline_baseline": {
+    "mode": "offline_deterministic",
+    "summary": {
+      "total_cases": 19,
+      "http_200_count": 19,
+      "intent_correct": 19,
+      "intent_accuracy": 1.0,
+      "raw_argmax_correct": 13,
+      "raw_argmax_accuracy": 0.6842,
+      "threshold_false_ood_count": 0,
+      "by_intent_class": {
+        "PEMESANAN": {
+          "total": 10,
+          "correct": 10,
+          "accuracy": 1.0
+        },
+        "TANYA_STATUS": {
+          "total": 5,
+          "correct": 5,
+          "accuracy": 1.0
+        },
+        "KELUHAN": {
+          "total": 1,
+          "correct": 1,
+          "accuracy": 1.0
+        },
+        "TANYA_TARIF": {
+          "total": 3,
+          "correct": 3,
+          "accuracy": 1.0
+        }
+      },
+      "entity_summary": {
+        "needs_manual_review_all": {
+          "passed": 19,
+          "total": 19
+        },
+        "orders_triggered_extraction": {
+          "passed": 10,
+          "total": 10
+        },
+        "honest_null_weight_on_extracted": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "pickup_address_captured_on_extracted": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "laundry_type_ok_on_extracted": {
+          "passed": 2,
+          "total": 2,
+          "rate": 1.0
+        },
+        "clothing_type_ok_on_extracted": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "customer_name_ok_on_extracted": {
+          "passed": 2,
+          "total": 3,
+          "rate": 0.6667
+        },
+        "notes_captured_on_extracted": {
+          "passed": 9,
+          "total": 9,
+          "rate": 1.0
+        }
+      },
+      "max_latency_ms": 3.57,
+      "mean_latency_ms": 1.35
+    },
+    "results": [
+      {
+        "case_id": "UAT-01",
+        "source_chat": "chat_01",
+        "text": "Pagi pak boss, maaf laundry saya titip di pos ya, makasih",
+        "normalized_text": "pagi bapak boss maaf laundry saya titip di pos ya terima kasih",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.4563,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.4563,
+        "ood_probability": 0.1523,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1868,
+          "OUT_OF_DOMAIN": 0.1523,
+          "PEMESANAN": 0.4563,
+          "TANYA_STATUS": 0.0873,
+          "TANYA_TARIF": 0.1173
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "makasih"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": "pos",
+          "notes": "Titip/jemput: pos",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": true,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 3.57,
+        "wall_latency_ms": 9.25
+      },
+      {
+        "case_id": "UAT-02A",
+        "source_chat": "chat_02",
+        "text": "pak ka Rina mw laundry lagi, nnti tolong sklian ambil ya pak, kantongnya ad di dpan pintu rumah.. minta yg ekspress pak trus bon nya foto kirim ke aku ya pak. dan itu udh di pisahin sma ka Rina baju warna gelap dan terang.. trus baju yang putih2 tolong di gantung semua termasuk kemeja ya pak",
+        "normalized_text": "bapak ka rina mau laundry lagi nanti tolong sekalian ambil ya bapak kantongnya ada di depan pintu rumah minta yang express bapak terus nota nya foto kirim ke aku ya bapak dan itu sudah di pisahin sama ka rina baju warna gelap dan terang terus baju yang putih tolong di gantung semua termasuk kemeja ya bapak",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.2827,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.2827,
+        "ood_probability": 0.0794,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.2637,
+          "OUT_OF_DOMAIN": 0.0794,
+          "PEMESANAN": 0.2827,
+          "TANYA_STATUS": 0.2702,
+          "TANYA_TARIF": 0.1041
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "mw",
+          "nnti",
+          "sklian",
+          "ad",
+          "dpan",
+          "yg",
+          "ekspress",
+          "trus",
+          "bon",
+          "udh",
+          "sma",
+          "putih2"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": "Rina",
+          "clothing_type": "BIASA",
+          "laundry_type": "EXPRESS",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Express",
+          "estimated_weight_kg": null,
+          "pickup_address": "depan pintu rumah",
+          "notes": "Titip/jemput: depan pintu rumah; Cuci terpisah; Gantung baju/kemeja; Kirim foto bon",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": true,
+          "laundry_type_ok": true,
+          "clothing_type_ok": true,
+          "customer_name_ok": true,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.68,
+        "wall_latency_ms": 4.71
+      },
+      {
+        "case_id": "UAT-02B",
+        "source_chat": "chat_02",
+        "text": "malam pak, udh di ambil pak?",
+        "normalized_text": "malam bapak sudah di ambil bapak",
+        "expected_intent": "TANYA_STATUS",
+        "http_status": 200,
+        "predicted_intent": "TANYA_STATUS",
+        "confidence": 0.634,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_STATUS",
+        "raw_top_confidence": 0.634,
+        "ood_probability": 0.0686,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1004,
+          "OUT_OF_DOMAIN": 0.0686,
+          "PEMESANAN": 0.1756,
+          "TANYA_STATUS": 0.634,
+          "TANYA_TARIF": 0.0215
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "udh"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan status pengerjaan cucian.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.77,
+        "wall_latency_ms": 3.29
+      },
+      {
+        "case_id": "UAT-03A",
+        "source_chat": "chat_03",
+        "text": "Pak dengan Jb laundry? Saya Dina, mau laundry sore ini bisa ga yah Pak? Sama tempat nya dengan Sari",
+        "normalized_text": "bapak dengan jb laundry saya dina mau laundry sore ini bisa tidak ya bapak sama tempat nya dengan sari",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.3729,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.3729,
+        "ood_probability": 0.1186,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1619,
+          "OUT_OF_DOMAIN": 0.1186,
+          "PEMESANAN": 0.3729,
+          "TANYA_STATUS": 0.1668,
+          "TANYA_TARIF": 0.1797
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "ga",
+          "yah"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Sama tempat nya dengan Sari",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": false,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.07,
+        "wall_latency_ms": 3.4
+      },
+      {
+        "case_id": "UAT-03B",
+        "source_chat": "chat_03",
+        "text": "Tas merah dan hijau : Dina. Tas hitam : Rudi. Tas kuning : Sari. Ini yah Pak detail nya, thank you",
+        "normalized_text": "tas merah dan hijau dina tas hitam rudi tas kuning sari ini ya bapak detail nya thank you",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.3904,
+        "intent_correct": true,
+        "raw_top_intent": "OUT_OF_DOMAIN",
+        "raw_top_confidence": 0.3904,
+        "ood_probability": 0.3904,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.2033,
+          "OUT_OF_DOMAIN": 0.3904,
+          "PEMESANAN": 0.1677,
+          "TANYA_STATUS": 0.1258,
+          "TANYA_TARIF": 0.1129
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "yah"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Tas merah dan hijau; Tas hitam; Tas kuning",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.04,
+        "wall_latency_ms": 3.84
+      },
+      {
+        "case_id": "UAT-04",
+        "source_chat": "chat_04",
+        "text": "Halo mas, saya mau laundry ya mas, ini tak titipin di pos satpam Komplek Melati 2 ya mas. Budi - Komplek Melati 2. yang tas ikea biru ya mas",
+        "normalized_text": "halo mas saya mau laundry ya mas ini saya titip di pos satpam komplek melati 2 ya mas budi komplek melati 2 yang tas ikea biru ya mas",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.5562,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.5562,
+        "ood_probability": 0.15,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1076,
+          "OUT_OF_DOMAIN": 0.15,
+          "PEMESANAN": 0.5562,
+          "TANYA_STATUS": 0.1093,
+          "TANYA_TARIF": 0.0769
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "tak",
+          "titipin"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": "Budi",
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": "pos satpam Komplek Melati 2",
+          "notes": "tas ikea biru; Titip/jemput: pos satpam Komplek Melati 2",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": true,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": true,
+          "notes_captured": true
+        },
+        "processing_time_ms": 2.91,
+        "wall_latency_ms": 6.04
+      },
+      {
+        "case_id": "UAT-05A",
+        "source_chat": "chat_05",
+        "text": "Punten pak baru transfer. Oiya pak sekalian mau info di cucian nanti ada baju putih di plastik mau dicuci terpisah ya pak",
+        "normalized_text": "permisi bapak baru transfer oh iya bapak sekalian mau info di cucian nanti ada baju putih di plastik mau dicuci terpisah ya bapak",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.3452,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.3452,
+        "ood_probability": 0.1229,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.2375,
+          "OUT_OF_DOMAIN": 0.1229,
+          "PEMESANAN": 0.3452,
+          "TANYA_STATUS": 0.2008,
+          "TANYA_TARIF": 0.0936
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "punten",
+          "oiya"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Cuci terpisah",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.27,
+        "wall_latency_ms": 4.05
+      },
+      {
+        "case_id": "UAT-05B",
+        "source_chat": "chat_05",
+        "text": "Ini kmrn ada cucian rok yang ada lipetan2nya gitu. Terus kmrn disetrikanya sampai lipetannya ilang. Nanti mah yg tipe kaya begini disetrikanya sesuai lipetannya ya pak. Atau kalau susah mah gausah disetrika pak",
+        "normalized_text": "ini kemarin ada cucian rok yang ada lipetan gitu terus kemarin disetrikanya sampai lipetannya hilang nanti yang tipe seperti begini disetrikanya sesuai lipetannya ya bapak atau kalau susah tidak usah disetrika bapak",
+        "expected_intent": "KELUHAN",
+        "http_status": 200,
+        "predicted_intent": "KELUHAN",
+        "confidence": 0.2316,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_STATUS",
+        "raw_top_confidence": 0.2316,
+        "ood_probability": 0.1677,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1731,
+          "OUT_OF_DOMAIN": 0.1677,
+          "PEMESANAN": 0.2121,
+          "TANYA_STATUS": 0.2316,
+          "TANYA_TARIF": 0.2155
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "kmrn",
+          "lipetan2nya",
+          "ilang",
+          "mah",
+          "yg",
+          "kaya",
+          "gausah"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Perhatian: Pesan terdeteksi sebagai keluhan/komplain pelanggan.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.95,
+        "wall_latency_ms": 3.74
+      },
+      {
+        "case_id": "UAT-06",
+        "source_chat": "chat_06",
+        "text": "Pak izin ad loundry tas kecil coklat itu pnya sy dan tlg pak ad krudung 3 dlm plastik putih tlg cuci pisah ya pak jgn campur baju2. Trmksh pak",
+        "normalized_text": "bapak izin ada laundry tas kecil coklat itu punya saya dan tolong bapak ada kerudung 3 dalam plastik putih tolong cuci pisah ya bapak jangan campur baju terima kasih bapak",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.2964,
+        "intent_correct": true,
+        "raw_top_intent": "KELUHAN",
+        "raw_top_confidence": 0.2964,
+        "ood_probability": 0.1743,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.2964,
+          "OUT_OF_DOMAIN": 0.1743,
+          "PEMESANAN": 0.2286,
+          "TANYA_STATUS": 0.1249,
+          "TANYA_TARIF": 0.1758
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "ad",
+          "loundry",
+          "pnya",
+          "sy",
+          "tlg",
+          "krudung",
+          "dlm",
+          "jgn",
+          "baju2",
+          "trmksh"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "tas kecil coklat itu; Cuci terpisah",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.41,
+        "wall_latency_ms": 4.31
+      },
+      {
+        "case_id": "UAT-07",
+        "source_chat": "chat_07",
+        "text": "pak saya yg regular aja, sama ditasnya ada sprei + 2 sarung bantal + 1 sarung guling",
+        "normalized_text": "bapak saya yang reguler aja sama di tasnya ada sprei 2 sarung bantal 1 sarung guling",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.3888,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.3888,
+        "ood_probability": 0.1412,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.198,
+          "OUT_OF_DOMAIN": 0.1412,
+          "PEMESANAN": 0.3888,
+          "TANYA_STATUS": 0.0926,
+          "TANYA_TARIF": 0.1794
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "yg",
+          "regular",
+          "ditasnya"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA_SATUAN",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa, Satuan - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Item satuan: sprei, sarung bantal, sarung guling",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": true,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.27,
+        "wall_latency_ms": 4.21
+      },
+      {
+        "case_id": "UAT-08A",
+        "source_chat": "chat_08",
+        "text": "Pagi pak, Saya ada taro 2 tas itu ya pak untuk di londry. Makasih",
+        "normalized_text": "pagi bapak saya ada taruh 2 tas itu ya bapak untuk di laundry terima kasih",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.377,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.377,
+        "ood_probability": 0.1754,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1817,
+          "OUT_OF_DOMAIN": 0.1754,
+          "PEMESANAN": 0.377,
+          "TANYA_STATUS": 0.1246,
+          "TANYA_TARIF": 0.1413
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "taro",
+          "londry",
+          "makasih"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "2 tas itu ya",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": true
+        },
+        "processing_time_ms": 1.65,
+        "wall_latency_ms": 4.59
+      },
+      {
+        "case_id": "UAT-08B",
+        "source_chat": "chat_08",
+        "text": "Pak yg tas bedcover ada juga kan ya?",
+        "normalized_text": "bapak yang tas bedcover ada juga kan ya",
+        "expected_intent": "TANYA_STATUS",
+        "http_status": 200,
+        "predicted_intent": "TANYA_STATUS",
+        "confidence": 0.3155,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.3155,
+        "ood_probability": 0.1605,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.0963,
+          "OUT_OF_DOMAIN": 0.1605,
+          "PEMESANAN": 0.3155,
+          "TANYA_STATUS": 0.2665,
+          "TANYA_TARIF": 0.1611
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "yg"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan status pengerjaan cucian.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 1.11,
+        "wall_latency_ms": 4.55
+      },
+      {
+        "case_id": "UAT-09A",
+        "source_chat": "chat_09",
+        "text": "Pak bisa laundry hari ini?",
+        "normalized_text": "bapak bisa laundry hari ini",
+        "expected_intent": "PEMESANAN",
+        "http_status": 200,
+        "predicted_intent": "PEMESANAN",
+        "confidence": 0.5033,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.5033,
+        "ood_probability": 0.197,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1179,
+          "OUT_OF_DOMAIN": 0.197,
+          "PEMESANAN": 0.5033,
+          "TANYA_STATUS": 0.122,
+          "TANYA_TARIF": 0.0599
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [],
+        "unmapped_slang_tokens": [],
+        "is_fallback": true,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": "BIASA",
+          "laundry_type": "REGULER",
+          "additional_service": "TIDAK_ADA",
+          "service_name": "Biasa - Reguler",
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Dihasilkan oleh fallback parser darurat.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": true,
+          "honest_null_weight_ok": true,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": true,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.96,
+        "wall_latency_ms": 3.79
+      },
+      {
+        "case_id": "UAT-09B",
+        "source_chat": "chat_09",
+        "text": "Jadi senin jam 6 pagi isa nda ya pak, soale saya mau ke luar kota",
+        "normalized_text": "jadi senin jam 6 pagi bisa tidak ya bapak karena saya mau ke luar kota",
+        "expected_intent": "TANYA_STATUS",
+        "http_status": 200,
+        "predicted_intent": "TANYA_STATUS",
+        "confidence": 0.431,
+        "intent_correct": true,
+        "raw_top_intent": "PEMESANAN",
+        "raw_top_confidence": 0.431,
+        "ood_probability": 0.0761,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.0905,
+          "OUT_OF_DOMAIN": 0.0761,
+          "PEMESANAN": 0.431,
+          "TANYA_STATUS": 0.3518,
+          "TANYA_TARIF": 0.0506
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "isa",
+          "nda",
+          "soale"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan status pengerjaan cucian.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 1.09,
+        "wall_latency_ms": 3.83
+      },
+      {
+        "case_id": "UAT-09C",
+        "source_chat": "chat_09",
+        "text": "Ekspress berapa pak",
+        "normalized_text": "express berapa bapak",
+        "expected_intent": "TANYA_TARIF",
+        "http_status": 200,
+        "predicted_intent": "TANYA_TARIF",
+        "confidence": 0.8747,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_TARIF",
+        "raw_top_confidence": 0.8747,
+        "ood_probability": 0.0541,
+        "udril_zone": "FAST_PATH_IN_DOMAIN",
+        "probabilities": {
+          "KELUHAN": 0.0158,
+          "OUT_OF_DOMAIN": 0.0541,
+          "PEMESANAN": 0.0357,
+          "TANYA_STATUS": 0.0197,
+          "TANYA_TARIF": 0.8747
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "ekspress"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan informasi tarif atau jenis layanan.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.82,
+        "wall_latency_ms": 3.33
+      },
+      {
+        "case_id": "UAT-10A1",
+        "source_chat": "chat_10",
+        "text": "Pagi Pak, mau tanya tagihan punya Andi sama Wati jadi berapa yah masing\"?",
+        "normalized_text": "pagi bapak mau tanya tagihan punya andi sama wati jadi berapa ya masing",
+        "expected_intent": "TANYA_TARIF",
+        "http_status": 200,
+        "predicted_intent": "TANYA_TARIF",
+        "confidence": 0.3056,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_TARIF",
+        "raw_top_confidence": 0.3056,
+        "ood_probability": 0.1524,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.1575,
+          "OUT_OF_DOMAIN": 0.1524,
+          "PEMESANAN": 0.1132,
+          "TANYA_STATUS": 0.2713,
+          "TANYA_TARIF": 0.3056
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "yah"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan informasi tarif atau jenis layanan.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.89,
+        "wall_latency_ms": 3.53
+      },
+      {
+        "case_id": "UAT-10A2",
+        "source_chat": "chat_10",
+        "text": "Sama mau tanya Pak, bisa diantar kapan yah? Terima kasih",
+        "normalized_text": "sama mau tanya bapak bisa diantar kapan ya terima kasih",
+        "expected_intent": "TANYA_STATUS",
+        "http_status": 200,
+        "predicted_intent": "TANYA_STATUS",
+        "confidence": 0.4237,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_STATUS",
+        "raw_top_confidence": 0.4237,
+        "ood_probability": 0.1146,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.0853,
+          "OUT_OF_DOMAIN": 0.1146,
+          "PEMESANAN": 0.2241,
+          "TANYA_STATUS": 0.4237,
+          "TANYA_TARIF": 0.1524
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "yah"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan status pengerjaan cucian.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.95,
+        "wall_latency_ms": 3.56
+      },
+      {
+        "case_id": "UAT-10B",
+        "source_chat": "chat_10",
+        "text": "Malam Pak, tagihan nya dibayar tf kemana yah? Makasi Pak",
+        "normalized_text": "malam bapak tagihan nya dibayar transfer kemana ya terima kasih bapak",
+        "expected_intent": "TANYA_TARIF",
+        "http_status": 200,
+        "predicted_intent": "TANYA_TARIF",
+        "confidence": 0.2849,
+        "intent_correct": true,
+        "raw_top_intent": "OUT_OF_DOMAIN",
+        "raw_top_confidence": 0.2849,
+        "ood_probability": 0.2849,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.2385,
+          "OUT_OF_DOMAIN": 0.2849,
+          "PEMESANAN": 0.1721,
+          "TANYA_STATUS": 0.1601,
+          "TANYA_TARIF": 0.1443
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "tf",
+          "yah",
+          "makasi"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan informasi tarif atau jenis layanan.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 1.35,
+        "wall_latency_ms": 3.86
+      },
+      {
+        "case_id": "UAT-11",
+        "source_chat": "chat_11",
+        "text": "Sore pak, pak maaf dari kemaren saya tidak enak badan jadi lupa. Bapak bisa antar loundry jam berapa ya, terus apakah boleh sekalian nitip tarok kan bulan ini udah bukan bapak. Kalo gak bisa gpp pak",
+        "normalized_text": "sore bapak bapak maaf dari kemarin saya tidak enak badan jadi lupa bapak bisa antar laundry jam berapa ya terus apakah boleh sekalian titip taruh kan bulan ini sudah bukan bapak kalau tidak bisa tidak apa apa bapak",
+        "expected_intent": "TANYA_STATUS",
+        "http_status": 200,
+        "predicted_intent": "TANYA_STATUS",
+        "confidence": 0.4684,
+        "intent_correct": true,
+        "raw_top_intent": "TANYA_STATUS",
+        "raw_top_confidence": 0.4684,
+        "ood_probability": 0.1208,
+        "udril_zone": "UNCERTAIN_ESCALATE",
+        "probabilities": {
+          "KELUHAN": 0.0474,
+          "OUT_OF_DOMAIN": 0.1208,
+          "PEMESANAN": 0.1613,
+          "TANYA_STATUS": 0.4684,
+          "TANYA_TARIF": 0.2022
+        },
+        "killed_by_threshold": false,
+        "slang_observed": [
+          "kemaren",
+          "loundry",
+          "nitip",
+          "tarok",
+          "udah",
+          "kalo",
+          "gak",
+          "gpp"
+        ],
+        "unmapped_slang_tokens": [],
+        "is_fallback": false,
+        "entities": {
+          "customer_name": null,
+          "clothing_type": null,
+          "laundry_type": null,
+          "additional_service": null,
+          "service_name": null,
+          "estimated_weight_kg": null,
+          "pickup_address": null,
+          "notes": "Pelanggan menanyakan status pengerjaan cucian.",
+          "needs_manual_review": true
+        },
+        "entity_audit": {
+          "needs_manual_review_ok": true,
+          "order_extracted": null,
+          "honest_null_weight_ok": null,
+          "pickup_address_captured": null,
+          "laundry_type_ok": null,
+          "clothing_type_ok": null,
+          "customer_name_ok": null,
+          "notes_captured": null
+        },
+        "processing_time_ms": 0.81,
+        "wall_latency_ms": 2.91
+      }
+    ]
+  },
+  "live_cloud_baseline": null,
+  "gaps_for_cs042_105": {
+    "threshold_false_ood_cases": [],
+    "unmapped_slang_and_typos": [],
+    "intent_misclassifications": [],
+    "entity_extraction_gaps": {
+      "offline_regex_fallback": [
+        {
+          "case_id": "UAT-03A",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "customer_name_ok"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "Sama tempat nya dengan Sari",
+            "needs_manual_review": true
+          }
+        }
+      ],
+      "live_cloud_llm": null
+    }
+  },
+  "before_vs_after": {
+    "baseline_issue": "CS042-100",
+    "baseline_generated_at": "2026-12-18T04:00:44.616719+00:00",
+    "baseline_intent_correct": 9,
+    "current_intent_correct": 19,
+    "baseline_intent_accuracy": 0.4737,
+    "current_intent_accuracy": 1.0,
+    "delta_intent_accuracy": 0.5263,
+    "baseline_threshold_false_ood": 4,
+    "current_threshold_false_ood": 0,
+    "baseline_unmapped_slang_count": 34,
+    "current_unmapped_slang_count": 0,
+    "baseline_offline_entity_summary": {
+      "needs_manual_review_all": {
+        "passed": 19,
+        "total": 19
+      },
+      "orders_triggered_extraction": {
+        "passed": 5,
+        "total": 10
+      },
+      "honest_null_weight_on_extracted": {
+        "passed": 4,
+        "total": 5,
+        "rate": 0.8
+      },
+      "pickup_address_captured_on_extracted": {
+        "passed": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "laundry_type_ok_on_extracted": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "clothing_type_ok_on_extracted": {
+        "passed": 4,
+        "total": 5,
+        "rate": 0.8
+      },
+      "customer_name_ok_on_extracted": {
+        "passed": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "notes_captured_on_extracted": {
+        "passed": 0,
+        "total": 4,
+        "rate": 0.0
+      }
+    },
+    "current_offline_entity_summary": {
+      "needs_manual_review_all": {
+        "passed": 19,
+        "total": 19
+      },
+      "orders_triggered_extraction": {
+        "passed": 10,
+        "total": 10
+      },
+      "honest_null_weight_on_extracted": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0
+      },
+      "pickup_address_captured_on_extracted": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "laundry_type_ok_on_extracted": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "clothing_type_ok_on_extracted": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0
+      },
+      "customer_name_ok_on_extracted": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "notes_captured_on_extracted": {
+        "passed": 9,
+        "total": 9,
+        "rate": 1.0
+      }
+    }
+  }
+}
