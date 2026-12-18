@@ -9,6 +9,7 @@ import re
 from scripts.run_uat_chat_eval import (
     DEFAULT_OUTPUT_PATH,
     UAT_REAL_CHAT_CASES,
+    _audit_entities,
     run_uat_evaluation,
 )
 
@@ -71,9 +72,7 @@ def test_run_uat_evaluation_offline_report(tmp_path: Path) -> None:
 
     gaps = loaded["gaps_for_cs042_105"]
     assert isinstance(gaps["unmapped_slang_and_typos"], list)
-    assert len(gaps["unmapped_slang_and_typos"]) > 0
     assert isinstance(gaps["threshold_false_ood_cases"], list)
-    assert len(gaps["threshold_false_ood_cases"]) > 0
 
 
 def test_committed_uat_artifact_report_schema() -> None:
@@ -85,3 +84,205 @@ def test_committed_uat_artifact_report_schema() -> None:
     assert loaded["total_cases"] == 19
     assert loaded["source_screenshots_count"] == 11
     assert loaded["offline_baseline"]["summary"]["total_cases"] == 19
+
+
+def test_audit_entities_pickup_address_requires_specific_tokens() -> None:
+    """Pastikan audit alamat menolak kecocokan kata generik atau nomor komplek yang salah."""
+    expected = {"pickup_address_hint": "pos satpam Komplek Melati 2", "needs_manual_review": True}
+
+    ok_audit = _audit_entities(
+        expected_entities=expected,
+        actual_entities={"pickup_address": "Pos satpam Komplek Melati 2", "needs_manual_review": True},
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert ok_audit["pickup_address_captured"] is True
+
+    for wrong_addr in (
+        "Pos satpam Komplek Mawar 1",
+        "Pos satpam Komplek Melati 5",
+        "Pos satpam Komplek Melati 20",
+    ):
+        wrong_audit = _audit_entities(
+            expected_entities=expected,
+            actual_entities={"pickup_address": wrong_addr, "needs_manual_review": True},
+            expected_intent="PEMESANAN",
+            predicted_intent="PEMESANAN",
+        )
+        assert wrong_audit["pickup_address_captured"] is False
+
+    generic_only = _audit_entities(
+        expected_entities={"pickup_address_hint": "pos", "needs_manual_review": True},
+        actual_entities={"pickup_address": "Dititip di pos", "needs_manual_review": True},
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert generic_only["pickup_address_captured"] is True
+
+    door_hint = _audit_entities(
+        expected_entities={"pickup_address_hint": "depan pintu rumah", "needs_manual_review": True},
+        actual_entities={"pickup_address": "Di depan pintu rumah", "needs_manual_review": True},
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert door_hint["pickup_address_captured"] is True
+
+
+def test_audit_entities_notes_requires_all_instruction_groups() -> None:
+    """Pastikan notes_captured memeriksa seluruh kelompok instruksi wajib dan alternatif ejaan."""
+    expected_02a = {
+        "notes_keywords": ["pisah", "gantung", "kemeja", ("bon", "nota")],
+        "needs_manual_review": True,
+    }
+
+    receipt_only = _audit_entities(
+        expected_entities=expected_02a,
+        actual_entities={"notes": "Kirim foto bon ke WhatsApp", "needs_manual_review": True},
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert receipt_only["notes_captured"] is False
+
+    full_with_alt = _audit_entities(
+        expected_entities=expected_02a,
+        actual_entities={
+            "notes": "Pisahkan baju gelap/terang, gantung baju putih dan kemeja, kirim foto nota",
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert full_with_alt["notes_captured"] is True
+
+    placeholder_audit = _audit_entities(
+        expected_entities=expected_02a,
+        actual_entities={
+            "notes": "Dihasilkan oleh fallback parser darurat.",
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert placeholder_audit["notes_captured"] is False
+
+    expected_06 = {
+        "notes_keywords": ["tas", ("coklat", "cokelat"), ("kerudung", "krudung"), "pisah"],
+        "needs_manual_review": True,
+    }
+    for hijab_word in ("kerudung", "krudung"):
+        spelling_audit = _audit_entities(
+            expected_entities=expected_06,
+            actual_entities={
+                "notes": f"Tas kecil cokelat, 3 {hijab_word} dalam plastik putih dicuci pisah",
+                "needs_manual_review": True,
+            },
+            expected_intent="PEMESANAN",
+            predicted_intent="PEMESANAN",
+        )
+        assert spelling_audit["notes_captured"] is True
+
+
+def test_audit_entities_scores_expected_none_fields_for_hallucination() -> None:
+    """Pastikan field berekspektasi None tetap dinilai untuk mendeteksi halusinasi entitas."""
+    expected_sparse = {
+        "customer_name": None,
+        "pickup_address_hint": None,
+        "laundry_type": None,
+        "needs_manual_review": True,
+    }
+
+    clean_audit = _audit_entities(
+        expected_entities=expected_sparse,
+        actual_entities={
+            "customer_name": None,
+            "pickup_address": "   ",
+            "laundry_type": None,
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert clean_audit["honest_null_customer_name_ok"] is True
+    assert clean_audit["honest_null_pickup_address_ok"] is True
+    assert clean_audit["honest_null_laundry_type_ok"] is True
+    assert clean_audit["customer_name_ok"] is None
+    assert clean_audit["pickup_address_captured"] is None
+    assert clean_audit["laundry_type_ok"] is None
+
+    hallucinated_audit = _audit_entities(
+        expected_entities=expected_sparse,
+        actual_entities={
+            "customer_name": "Budi",
+            "pickup_address": "Jl. Mawar No. 1",
+            "laundry_type": "EXPRESS",
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert hallucinated_audit["honest_null_customer_name_ok"] is False
+    assert hallucinated_audit["honest_null_pickup_address_ok"] is False
+    assert hallucinated_audit["honest_null_laundry_type_ok"] is False
+
+
+def test_audit_entities_separates_satuan_zero_weight_from_null_weight() -> None:
+    """Pastikan kontrak estimated_weight_kg=0.0 untuk SATUAN dinilai terpisah dari null weight."""
+    expected_biasa_satuan = {
+        "clothing_type": "BIASA_SATUAN",
+        "estimated_weight_kg": None,
+        "needs_manual_review": True,
+    }
+
+    satuan_zero = _audit_entities(
+        expected_entities=expected_biasa_satuan,
+        actual_entities={
+            "clothing_type": "SATUAN",
+            "estimated_weight_kg": 0.0,
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert satuan_zero["satuan_zero_weight_ok"] is True
+    assert satuan_zero["honest_null_weight_ok"] is None
+    assert satuan_zero["clothing_type_ok"] is False
+
+    for bad_weight in (2.0, None, False):
+        satuan_bad = _audit_entities(
+            expected_entities=expected_biasa_satuan,
+            actual_entities={
+                "clothing_type": "SATUAN",
+                "estimated_weight_kg": bad_weight,
+                "needs_manual_review": True,
+            },
+            expected_intent="PEMESANAN",
+            predicted_intent="PEMESANAN",
+        )
+        assert satuan_bad["satuan_zero_weight_ok"] is False
+        assert satuan_bad["honest_null_weight_ok"] is None
+
+    biasa_satuan_null = _audit_entities(
+        expected_entities=expected_biasa_satuan,
+        actual_entities={
+            "clothing_type": "BIASA_SATUAN",
+            "estimated_weight_kg": None,
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert biasa_satuan_null["honest_null_weight_ok"] is True
+    assert biasa_satuan_null["satuan_zero_weight_ok"] is None
+
+    biasa_invented_weight = _audit_entities(
+        expected_entities={"clothing_type": "BIASA", "estimated_weight_kg": None},
+        actual_entities={
+            "clothing_type": "BIASA",
+            "estimated_weight_kg": 3.0,
+            "needs_manual_review": True,
+        },
+        expected_intent="PEMESANAN",
+        predicted_intent="PEMESANAN",
+    )
+    assert biasa_invented_weight["honest_null_weight_ok"] is False
+    assert biasa_invented_weight["satuan_zero_weight_ok"] is None

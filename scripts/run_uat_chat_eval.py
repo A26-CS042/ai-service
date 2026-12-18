@@ -10,28 +10,25 @@ lalu menyimpan laporan JSON ke `artifacts/uat_chat_eval_report.json`.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import statistics
 import sys
 import time
-from typing import Any, Iterator
+from typing import Any
 
-from fastapi.testclient import TestClient
 import httpx
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.api.v1.endpoints import parse_chat as parse_chat_endpoint
 from app.data.slang_dict import SLANG_DICT
-from app.main import app
 from app.services.intent_classifier import intent_service
-from app.services.llm_service import LLMService
 from app.services.preprocessor import preprocessor
+from scripts.run_edge_case_audit import offline_parse_chat_client
 
 DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "artifacts" / "uat_chat_eval_report.json"
 
@@ -69,7 +66,7 @@ UAT_REAL_CHAT_CASES: list[dict[str, Any]] = [
             "laundry_type": "EXPRESS",
             "estimated_weight_kg": None,
             "needs_manual_review": True,
-            "notes_keywords": ["pisah", "gantung", "kemeja", "bon"],
+            "notes_keywords": ["pisah", "gantung", "kemeja", ("bon", "nota")],
         },
         "slang_observed": [
             "mw",
@@ -166,7 +163,7 @@ UAT_REAL_CHAT_CASES: list[dict[str, Any]] = [
             "laundry_type": None,
             "estimated_weight_kg": None,
             "needs_manual_review": True,
-            "notes_keywords": ["baju putih", "plastik", "terpisah"],
+            "notes_keywords": ["baju putih", "plastik", ("pisah", "terpisah")],
         },
         "slang_observed": ["punten", "oiya"],
     },
@@ -197,7 +194,7 @@ UAT_REAL_CHAT_CASES: list[dict[str, Any]] = [
             "laundry_type": None,
             "estimated_weight_kg": None,
             "needs_manual_review": True,
-            "notes_keywords": ["tas kecil coklat", "kerudung", "krudung", "pisah"],
+            "notes_keywords": ["tas", ("coklat", "cokelat"), ("kerudung", "krudung"), "pisah"],
         },
         "slang_observed": ["ad", "loundry", "pnya", "sy", "tlg", "krudung", "dlm", "jgn", "baju2", "trmksh"],
     },
@@ -313,16 +310,49 @@ UAT_REAL_CHAT_CASES: list[dict[str, Any]] = [
 _FALLBACK_NOTES_PLACEHOLDER = "dihasilkan oleh fallback parser darurat."
 
 
-@contextmanager
-def offline_parse_chat_client() -> Iterator[TestClient]:
-    """Menyediakan TestClient dengan llm_service offline deterministik."""
-    original_llm = parse_chat_endpoint.llm_service
-    parse_chat_endpoint.llm_service = LLMService(api_key="")
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        parse_chat_endpoint.llm_service = original_llm
+_GENERIC_ADDRESS_TOKENS = frozenset(
+    {
+        "pos",
+        "satpam",
+        "security",
+        "komplek",
+        "kompleks",
+        "perum",
+        "perumahan",
+        "jl",
+        "jalan",
+        "gang",
+        "gg",
+        "blok",
+        "no",
+        "nomor",
+        "rt",
+        "rw",
+        "depan",
+        "belakang",
+        "samping",
+        "seberang",
+        "dekat",
+        "di",
+    }
+)
+
+
+def _is_empty_value(value: Any) -> bool:
+    """Cek apakah nilai field entitas kosong (None atau string kosong/spasi)."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _tokenize_address(text: str) -> list[str]:
+    """Ekstrak token alfanumerik alamat (pertahankan angka satuan seperti nomor komplek)."""
+    return [tok for tok in re.findall(r"[a-z0-9]+", text.lower()) if len(tok) >= 2 or tok.isdigit()]
+
+
+def _matches_notes_group(actual_notes: str, group: str | tuple[str, ...] | list[str]) -> bool:
+    """Cek kecocokan satu kelompok instruksi wajib (mendukung variasi ejaan di dalam kelompok)."""
+    if isinstance(group, str):
+        return group.lower() in actual_notes
+    return any(alt.lower() in actual_notes for alt in group)
 
 
 def _audit_entities(
@@ -337,10 +367,14 @@ def _audit_entities(
         "needs_manual_review_ok": needs_manual_review_ok,
         "order_extracted": None,
         "honest_null_weight_ok": None,
+        "satuan_zero_weight_ok": None,
         "pickup_address_captured": None,
+        "honest_null_pickup_address_ok": None,
         "laundry_type_ok": None,
+        "honest_null_laundry_type_ok": None,
         "clothing_type_ok": None,
         "customer_name_ok": None,
+        "honest_null_customer_name_ok": None,
         "notes_captured": None,
     }
     if expected_intent != "PEMESANAN":
@@ -351,29 +385,52 @@ def _audit_entities(
     if not order_extracted:
         return audit
 
-    if expected_entities.get("estimated_weight_kg") is None:
-        audit["honest_null_weight_ok"] = actual_entities.get("estimated_weight_kg") is None
+    if "estimated_weight_kg" in expected_entities and expected_entities.get("estimated_weight_kg") is None:
+        actual_weight = actual_entities.get("estimated_weight_kg")
+        if actual_entities.get("clothing_type") == "SATUAN":
+            audit["satuan_zero_weight_ok"] = (
+                not isinstance(actual_weight, bool) and actual_weight == 0.0
+            )
+        else:
+            audit["honest_null_weight_ok"] = actual_weight is None
 
-    addr_hint = expected_entities.get("pickup_address_hint")
-    if addr_hint:
-        actual_addr = (actual_entities.get("pickup_address") or "").lower()
-        hint_tokens = [tok for tok in addr_hint.lower().split() if len(tok) >= 3]
-        audit["pickup_address_captured"] = bool(actual_addr) and any(
-            tok in actual_addr for tok in hint_tokens
-        )
+    if "pickup_address_hint" in expected_entities:
+        addr_hint = expected_entities.get("pickup_address_hint")
+        if addr_hint is None:
+            audit["honest_null_pickup_address_ok"] = _is_empty_value(
+                actual_entities.get("pickup_address")
+            )
+        else:
+            actual_addr_tokens = set(_tokenize_address(actual_entities.get("pickup_address") or ""))
+            hint_tokens = _tokenize_address(addr_hint)
+            specific_tokens = [tok for tok in hint_tokens if tok not in _GENERIC_ADDRESS_TOKENS]
+            required_tokens = specific_tokens if specific_tokens else hint_tokens
+            audit["pickup_address_captured"] = bool(required_tokens) and all(
+                tok in actual_addr_tokens for tok in required_tokens
+            )
 
-    expected_laundry_type = expected_entities.get("laundry_type")
-    if expected_laundry_type:
-        audit["laundry_type_ok"] = actual_entities.get("laundry_type") == expected_laundry_type
+    if "laundry_type" in expected_entities:
+        expected_laundry_type = expected_entities.get("laundry_type")
+        if expected_laundry_type is None:
+            audit["honest_null_laundry_type_ok"] = _is_empty_value(
+                actual_entities.get("laundry_type")
+            )
+        else:
+            audit["laundry_type_ok"] = actual_entities.get("laundry_type") == expected_laundry_type
 
     expected_clothing_type = expected_entities.get("clothing_type")
     if expected_clothing_type:
         audit["clothing_type_ok"] = actual_entities.get("clothing_type") == expected_clothing_type
 
-    expected_name = expected_entities.get("customer_name")
-    if expected_name:
-        actual_name = (actual_entities.get("customer_name") or "").lower()
-        audit["customer_name_ok"] = expected_name.lower() in actual_name
+    if "customer_name" in expected_entities:
+        expected_name = expected_entities.get("customer_name")
+        if expected_name is None:
+            audit["honest_null_customer_name_ok"] = _is_empty_value(
+                actual_entities.get("customer_name")
+            )
+        else:
+            actual_name = (actual_entities.get("customer_name") or "").lower()
+            audit["customer_name_ok"] = expected_name.lower() in actual_name
 
     notes_keywords = expected_entities.get("notes_keywords")
     if notes_keywords:
@@ -382,7 +439,7 @@ def _audit_entities(
         audit["notes_captured"] = (
             bool(actual_notes)
             and not is_placeholder
-            and any(kw.lower() in actual_notes for kw in notes_keywords)
+            and all(_matches_notes_group(actual_notes, group) for group in notes_keywords)
         )
 
     return audit
@@ -431,10 +488,20 @@ def _summarize_entities(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "total": len(order_rows),
         },
         "honest_null_weight_on_extracted": _ratio("honest_null_weight_ok", extracted_orders),
+        "satuan_zero_weight_on_extracted": _ratio("satuan_zero_weight_ok", extracted_orders),
         "pickup_address_captured_on_extracted": _ratio("pickup_address_captured", extracted_orders),
+        "honest_null_pickup_address_on_extracted": _ratio(
+            "honest_null_pickup_address_ok", extracted_orders
+        ),
         "laundry_type_ok_on_extracted": _ratio("laundry_type_ok", extracted_orders),
+        "honest_null_laundry_type_on_extracted": _ratio(
+            "honest_null_laundry_type_ok", extracted_orders
+        ),
         "clothing_type_ok_on_extracted": _ratio("clothing_type_ok", extracted_orders),
         "customer_name_ok_on_extracted": _ratio("customer_name_ok", extracted_orders),
+        "honest_null_customer_name_on_extracted": _ratio(
+            "honest_null_customer_name_ok", extracted_orders
+        ),
         "notes_captured_on_extracted": _ratio("notes_captured", extracted_orders),
     }
 
