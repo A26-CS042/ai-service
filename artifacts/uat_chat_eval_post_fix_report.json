@@ -1,6 +1,6 @@
 {
   "issue": "CS042-105",
-  "generated_at": "2026-12-18T10:02:58.481376+00:00",
+  "generated_at": "2026-12-18T10:32:20.382896+00:00",
   "source_screenshots_count": 11,
   "total_cases": 19,
   "anonymization_policy": "Zero PII (pseudonymized names and residential locations)",
@@ -50,15 +50,30 @@
           "total": 10,
           "rate": 1.0
         },
+        "satuan_zero_weight_on_extracted": {
+          "passed": 0,
+          "total": 0,
+          "rate": 0.0
+        },
         "pickup_address_captured_on_extracted": {
           "passed": 3,
           "total": 3,
+          "rate": 1.0
+        },
+        "honest_null_pickup_address_on_extracted": {
+          "passed": 7,
+          "total": 7,
           "rate": 1.0
         },
         "laundry_type_ok_on_extracted": {
           "passed": 2,
           "total": 2,
           "rate": 1.0
+        },
+        "honest_null_laundry_type_on_extracted": {
+          "passed": 0,
+          "total": 8,
+          "rate": 0.0
         },
         "clothing_type_ok_on_extracted": {
           "passed": 10,
@@ -70,14 +85,19 @@
           "total": 3,
           "rate": 0.6667
         },
-        "notes_captured_on_extracted": {
-          "passed": 9,
-          "total": 9,
+        "honest_null_customer_name_on_extracted": {
+          "passed": 7,
+          "total": 7,
           "rate": 1.0
+        },
+        "notes_captured_on_extracted": {
+          "passed": 7,
+          "total": 9,
+          "rate": 0.7778
         }
       },
-      "max_latency_ms": 6.39,
-      "mean_latency_ms": 1.24
+      "max_latency_ms": 2.73,
+      "mean_latency_ms": 0.96
     },
     "results": [
       {
@@ -122,14 +142,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": true,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 6.39,
-        "wall_latency_ms": 17.02
+        "processing_time_ms": 2.73,
+        "wall_latency_ms": 7.05
       },
       {
         "case_id": "UAT-02A",
@@ -184,14 +208,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": true,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": true,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": true,
           "customer_name_ok": true,
+          "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 2.2,
-        "wall_latency_ms": 5.06
+        "processing_time_ms": 1.72,
+        "wall_latency_ms": 3.88
       },
       {
         "case_id": "UAT-02B",
@@ -235,14 +263,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.9,
-        "wall_latency_ms": 3.37
+        "processing_time_ms": 0.84,
+        "wall_latency_ms": 2.92
       },
       {
         "case_id": "UAT-03A",
@@ -287,14 +319,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": false,
+          "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.01,
-        "wall_latency_ms": 3.54
+        "processing_time_ms": 0.83,
+        "wall_latency_ms": 2.75
       },
       {
         "case_id": "UAT-03B",
@@ -338,14 +374,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 1.11,
-        "wall_latency_ms": 4.19
+        "processing_time_ms": 0.76,
+        "wall_latency_ms": 2.52
       },
       {
         "case_id": "UAT-04",
@@ -390,14 +430,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": true,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": true,
+          "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.33,
-        "wall_latency_ms": 3.63
+        "processing_time_ms": 1.17,
+        "wall_latency_ms": 3.53
       },
       {
         "case_id": "UAT-05A",
@@ -442,14 +486,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
-          "notes_captured": true
+          "honest_null_customer_name_ok": true,
+          "notes_captured": false
         },
-        "processing_time_ms": 1.24,
-        "wall_latency_ms": 3.95
+        "processing_time_ms": 0.81,
+        "wall_latency_ms": 2.96
       },
       {
         "case_id": "UAT-05B",
@@ -499,14 +547,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.89,
-        "wall_latency_ms": 3.67
+        "processing_time_ms": 0.76,
+        "wall_latency_ms": 2.89
       },
       {
         "case_id": "UAT-06",
@@ -559,14 +611,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
-          "notes_captured": true
+          "honest_null_customer_name_ok": true,
+          "notes_captured": false
         },
-        "processing_time_ms": 1.1,
-        "wall_latency_ms": 3.64
+        "processing_time_ms": 1.24,
+        "wall_latency_ms": 3.29
       },
       {
         "case_id": "UAT-07",
@@ -612,14 +668,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": true,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": true,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 0.89,
-        "wall_latency_ms": 3.55
+        "processing_time_ms": 0.96,
+        "wall_latency_ms": 2.69
       },
       {
         "case_id": "UAT-08A",
@@ -665,14 +725,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 0.88,
-        "wall_latency_ms": 3.21
+        "processing_time_ms": 0.94,
+        "wall_latency_ms": 2.63
       },
       {
         "case_id": "UAT-08B",
@@ -716,14 +780,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.68,
-        "wall_latency_ms": 3.19
+        "processing_time_ms": 0.66,
+        "wall_latency_ms": 3.63
       },
       {
         "case_id": "UAT-09A",
@@ -765,14 +833,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": true,
           "honest_null_weight_ok": true,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": true,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": true,
           "notes_captured": null
         },
-        "processing_time_ms": 0.72,
-        "wall_latency_ms": 2.93
+        "processing_time_ms": 0.82,
+        "wall_latency_ms": 2.69
       },
       {
         "case_id": "UAT-09B",
@@ -818,14 +890,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.72,
-        "wall_latency_ms": 2.89
+        "processing_time_ms": 0.79,
+        "wall_latency_ms": 2.66
       },
       {
         "case_id": "UAT-09C",
@@ -869,14 +945,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.66,
-        "wall_latency_ms": 3.06
+        "processing_time_ms": 0.5,
+        "wall_latency_ms": 2.02
       },
       {
         "case_id": "UAT-10A1",
@@ -920,14 +1000,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.68,
-        "wall_latency_ms": 2.98
+        "processing_time_ms": 0.59,
+        "wall_latency_ms": 2.36
       },
       {
         "case_id": "UAT-10A2",
@@ -971,14 +1055,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.72,
-        "wall_latency_ms": 3.21
+        "processing_time_ms": 0.66,
+        "wall_latency_ms": 2.56
       },
       {
         "case_id": "UAT-10B",
@@ -1024,14 +1112,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.77,
-        "wall_latency_ms": 3.67
+        "processing_time_ms": 0.83,
+        "wall_latency_ms": 3.05
       },
       {
         "case_id": "UAT-11",
@@ -1082,14 +1174,18 @@
           "needs_manual_review_ok": true,
           "order_extracted": null,
           "honest_null_weight_ok": null,
+          "satuan_zero_weight_ok": null,
           "pickup_address_captured": null,
+          "honest_null_pickup_address_ok": null,
           "laundry_type_ok": null,
+          "honest_null_laundry_type_ok": null,
           "clothing_type_ok": null,
           "customer_name_ok": null,
+          "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.66,
-        "wall_latency_ms": 3.03
+        "processing_time_ms": 0.65,
+        "wall_latency_ms": 2.33
       }
     ]
   },
@@ -1101,9 +1197,28 @@
     "entity_extraction_gaps": {
       "offline_regex_fallback": [
         {
+          "case_id": "UAT-01",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": "pos",
+            "notes": "Titip/jemput: pos",
+            "needs_manual_review": true
+          }
+        },
+        {
           "case_id": "UAT-03A",
           "predicted_intent": "PEMESANAN",
           "missed_fields": [
+            "honest_null_laundry_type_ok",
             "customer_name_ok"
           ],
           "entities": {
@@ -1115,6 +1230,116 @@
             "estimated_weight_kg": null,
             "pickup_address": null,
             "notes": "Sama tempat nya dengan Sari",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-03B",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "Tas merah dan hijau: Dina; Tas hitam: Rudi; Tas kuning: Sari",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-04",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok"
+          ],
+          "entities": {
+            "customer_name": "Budi",
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": "pos satpam Komplek Melati 2",
+            "notes": "tas ikea biru; Titip/jemput: pos satpam Komplek Melati 2",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-05A",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok",
+            "notes_captured"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "Cuci terpisah",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-06",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok",
+            "notes_captured"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "tas kecil coklat; Cuci terpisah",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-08A",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "2 tas",
+            "needs_manual_review": true
+          }
+        },
+        {
+          "case_id": "UAT-09A",
+          "predicted_intent": "PEMESANAN",
+          "missed_fields": [
+            "honest_null_laundry_type_ok"
+          ],
+          "entities": {
+            "customer_name": null,
+            "clothing_type": "BIASA",
+            "laundry_type": "REGULER",
+            "additional_service": "TIDAK_ADA",
+            "service_name": "Biasa - Reguler",
+            "estimated_weight_kg": null,
+            "pickup_address": null,
+            "notes": "Dihasilkan oleh fallback parser darurat.",
             "needs_manual_review": true
           }
         }
@@ -1145,18 +1370,33 @@
       },
       "honest_null_weight_on_extracted": {
         "passed": 4,
-        "total": 5,
-        "rate": 0.8
+        "total": 4,
+        "rate": 1.0
+      },
+      "satuan_zero_weight_on_extracted": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
       },
       "pickup_address_captured_on_extracted": {
         "passed": 0,
         "total": 2,
         "rate": 0.0
       },
+      "honest_null_pickup_address_on_extracted": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
       "laundry_type_ok_on_extracted": {
         "passed": 1,
         "total": 1,
         "rate": 1.0
+      },
+      "honest_null_laundry_type_on_extracted": {
+        "passed": 0,
+        "total": 4,
+        "rate": 0.0
       },
       "clothing_type_ok_on_extracted": {
         "passed": 4,
@@ -1167,6 +1407,11 @@
         "passed": 0,
         "total": 2,
         "rate": 0.0
+      },
+      "honest_null_customer_name_on_extracted": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
       },
       "notes_captured_on_extracted": {
         "passed": 0,
@@ -1188,15 +1433,30 @@
         "total": 10,
         "rate": 1.0
       },
+      "satuan_zero_weight_on_extracted": {
+        "passed": 0,
+        "total": 0,
+        "rate": 0.0
+      },
       "pickup_address_captured_on_extracted": {
         "passed": 3,
         "total": 3,
+        "rate": 1.0
+      },
+      "honest_null_pickup_address_on_extracted": {
+        "passed": 7,
+        "total": 7,
         "rate": 1.0
       },
       "laundry_type_ok_on_extracted": {
         "passed": 2,
         "total": 2,
         "rate": 1.0
+      },
+      "honest_null_laundry_type_on_extracted": {
+        "passed": 0,
+        "total": 8,
+        "rate": 0.0
       },
       "clothing_type_ok_on_extracted": {
         "passed": 10,
@@ -1208,10 +1468,15 @@
         "total": 3,
         "rate": 0.6667
       },
-      "notes_captured_on_extracted": {
-        "passed": 9,
-        "total": 9,
+      "honest_null_customer_name_on_extracted": {
+        "passed": 7,
+        "total": 7,
         "rate": 1.0
+      },
+      "notes_captured_on_extracted": {
+        "passed": 7,
+        "total": 9,
+        "rate": 0.7778
       }
     }
   }
