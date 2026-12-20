@@ -1,0 +1,347 @@
+{
+  "catalog": {
+    "footnote": "Harga kiloan final setelah ditimbang di outlet. Tarif satuan merupakan harga acuan; nominal akhir disesuaikan manual oleh kasir sesuai ukuran dan jenis bahan.",
+    "groups": [
+      {
+        "group_id": "kiloan",
+        "group_label": "Cuci Komplit Kiloan",
+        "items": [
+          {
+            "id": "reguler",
+            "label": "Reguler",
+            "meta": "3 hari",
+            "price": "Rp7.000/kg",
+            "price_numeric": 7000
+          },
+          {
+            "id": "express",
+            "label": "Express",
+            "meta": "24 jam",
+            "price": "Rp10.000/kg",
+            "price_numeric": 10000
+          },
+          {
+            "id": "kilat",
+            "label": "Kilat",
+            "meta": "12 jam",
+            "price": "Rp12.000/kg",
+            "price_numeric": 12000
+          },
+          {
+            "id": "cuci_kering",
+            "label": "Cuci Kering / Lipat",
+            "meta": "2 hari",
+            "price": "Rp5.000/kg",
+            "price_numeric": 5000
+          }
+        ]
+      },
+      {
+        "group_id": "setrika",
+        "group_label": "Jasa Khusus Setrika / Gosok",
+        "items": [
+          {
+            "id": "setrika_reguler",
+            "label": "Setrika Reguler",
+            "meta": "3 hari",
+            "price": "Rp6.000/kg",
+            "price_numeric": 6000
+          },
+          {
+            "id": "setrika_express",
+            "label": "Setrika Express",
+            "meta": "24 jam",
+            "price": "Rp8.000/kg",
+            "price_numeric": 8000
+          },
+          {
+            "id": "setrika_kilat",
+            "label": "Setrika Kilat",
+            "meta": "12 jam",
+            "price": "Rp10.000/kg",
+            "price_numeric": 10000
+          }
+        ]
+      },
+      {
+        "group_id": "tambahan",
+        "group_label": "Layanan Tambahan",
+        "items": [
+          {
+            "id": "treatment",
+            "label": "Treatment Noda Membandel",
+            "meta": "per nota",
+            "price": "+Rp10.000/nota",
+            "price_numeric": 10000
+          },
+          {
+            "id": "dry_clean",
+            "label": "Dry Clean",
+            "meta": "per item satuan",
+            "price": "+Rp14.000/item",
+            "price_numeric": 14000
+          }
+        ]
+      },
+      {
+        "group_id": "satuan",
+        "group_label": "Cuci Satuan",
+        "items": [
+          {
+            "id": "bed_cover",
+            "label": "Bed Cover",
+            "meta": "ukuran K/B/J",
+            "price": "Rp45.000/pcs",
+            "price_numeric": 45000
+          },
+          {
+            "id": "sprei",
+            "label": "Sprei",
+            "meta": "Biasa/Rample + Sarung Bantal",
+            "price": "Rp20.000/pcs",
+            "price_numeric": 20000
+          },
+          {
+            "id": "selimut",
+            "label": "Selimut",
+            "meta": "ukuran K/B/J",
+            "price": "Rp30.000/pcs",
+            "price_numeric": 30000
+          },
+          {
+            "id": "jas",
+            "label": "Jas",
+            "meta": "per pcs",
+            "price": "Rp35.000/pcs",
+            "price_numeric": 35000
+          },
+          {
+            "id": "gaun",
+            "label": "Gaun / Gamis",
+            "meta": "per pcs",
+            "price": "Rp30.000/pcs",
+            "price_numeric": 30000
+          },
+          {
+            "id": "kemeja_koko",
+            "label": "Kemeja / Koko",
+            "meta": "per pcs",
+            "price": "Rp15.000/pcs",
+            "price_numeric": 15000
+          },
+          {
+            "id": "celana",
+            "label": "Celana",
+            "meta": "per pcs",
+            "price": "Rp15.000/pcs",
+            "price_numeric": 15000
+          },
+          {
+            "id": "tas",
+            "label": "Tas",
+            "meta": "per pcs",
+            "price": "Rp40.000/pcs",
+            "price_numeric": 40000
+          },
+          {
+            "id": "sepatu",
+            "label": "Sepatu",
+            "meta": "per pasang",
+            "price": "Rp45.000/pasang",
+            "price_numeric": 45000
+          },
+          {
+            "id": "gorden",
+            "label": "Gorden",
+            "meta": "per meter",
+            "price": "Rp35.000/m",
+            "price_numeric": 35000
+          }
+        ]
+      }
+    ]
+  },
+  "documents": [
+    {
+      "id": "kb_tarif_kiloan",
+      "category": "tarif",
+      "title": "Daftar Tarif Cuci Komplit Kiloan & Cuci Kering",
+      "content": "Tarif resmi Cuci Komplit Kiloan (cuci + kering + setrika + lipat) JB Laundry: Reguler selesai 3 hari Rp7.000/kg; Express selesai 24 jam Rp10.000/kg; Kilat selesai 12 jam Rp12.000/kg. Tersedia juga Cuci Kering / Lipat (tanpa setrika) selesai 2 hari Rp5.000/kg. Harga final ditentukan setelah cucian ditimbang di outlet.",
+      "keywords": [
+        "harga",
+        "tarif",
+        "biaya",
+        "kiloan",
+        "cuci komplit",
+        "reguler",
+        "express",
+        "kilat",
+        "24 jam",
+        "12 jam",
+        "3 hari",
+        "cuci kering",
+        "cuci lipat",
+        "cuci saja",
+        "cuci aja",
+        "tanpa setrika",
+        "per kilo",
+        "per kg"
+      ],
+      "catalog_ids": ["reguler", "express", "kilat", "cuci_kering"]
+    },
+    {
+      "id": "kb_tarif_setrika",
+      "category": "tarif",
+      "title": "Tarif Jasa Khusus Setrika (Gosok Saja) & Treatment Noda",
+      "content": "JB Laundry melayani jasa khusus setrika / gosok saja (non-cuci) dengan estimasi dan tarif: Setrika Reguler (3 hari) Rp6.000/kg; Setrika Express (24 jam) Rp8.000/kg; Setrika Kilat (12 jam) Rp10.000/kg. Untuk pakaian dengan noda membandel atau perlakuan khusus tersedia tambahan Treatment Noda Membandel +Rp10.000/nota. Harga final mengikuti timbangan di outlet.",
+      "keywords": [
+        "setrika",
+        "gosok",
+        "setrika saja",
+        "khusus setrika",
+        "setrika reguler",
+        "setrika express",
+        "setrika kilat",
+        "treatment",
+        "noda",
+        "noda membandel"
+      ],
+      "catalog_ids": ["setrika_reguler", "setrika_express", "setrika_kilat", "treatment"]
+    },
+    {
+      "id": "kb_tarif_satuan",
+      "category": "tarif",
+      "title": "Tarif Cuci Satuan & Kebijakan Item Khusus",
+      "content": "Harga acuan layanan cuci satuan JB Laundry (nominal akhir diinput manual oleh kasir sesuai ukuran dan jenis bahan): Bed Cover (ukuran K Kecil / B Besar / J Jumbo) acuan Rp45.000/pcs, Selimut (ukuran K / B / J) acuan Rp30.000/pcs, Sprei (varian Sprei Biasa / Sprei Rample dengan jumlah Sarung Bantal fleksibel; acuan Sprei Biasa s.d. 4 sarung bantal Rp15.000, s.d. 8 sarung bantal atau Sprei Rample maks. 4 sarung bantal Rp20.000), Kemeja / Koko acuan Rp15.000/pcs, Celana acuan Rp15.000/pcs, Jas acuan Rp35.000/pcs, Gaun / Gamis acuan Rp30.000/pcs, Tas acuan Rp40.000/pcs, Sepatu acuan Rp45.000/pasang, dan Gorden acuan Rp35.000/meter. Tersedia layanan tambahan Dry Clean +Rp14.000/item satuan. Barang khusus di luar daftar katalog standar (seperti stroller bayi, helm, boneka jumbo, atau karpet tebal) belum tercantum dalam daftar tarif standar dan harus dikonfirmasi langsung ke admin atau pemilik JB Laundry.",
+      "keywords": [
+        "satuan",
+        "bed cover",
+        "bedcover",
+        "sprei",
+        "seprei",
+        "rample",
+        "sarung bantal",
+        "selimut",
+        "kemeja",
+        "koko",
+        "celana",
+        "jas",
+        "blazer",
+        "gaun",
+        "gamis",
+        "tas",
+        "sepatu",
+        "gorden",
+        "dry clean",
+        "stroller",
+        "boneka",
+        "helm",
+        "karpet",
+        "bisa cuci"
+      ],
+      "catalog_ids": ["bed_cover", "sprei", "selimut", "jas", "gaun", "kemeja_koko", "celana", "tas", "sepatu", "gorden", "dry_clean"]
+    },
+    {
+      "id": "kb_operasional",
+      "category": "operasional",
+      "title": "Alamat Outlet & Jam Operasional JB Laundry",
+      "content": "Outlet JB Laundry berlokasi di kawasan Duren Sawit, Jakarta Timur (dikelola oleh Bapak Mujahidin). Jam operasional buka setiap hari Senin sampai Minggu (termasuk hari Minggu dan akhir pekan tetap buka) pukul 07.00 hingga 21.00 WIB.",
+      "keywords": [
+        "alamat",
+        "lokasi",
+        "outlet",
+        "toko",
+        "duren sawit",
+        "jam buka",
+        "jam tutup",
+        "operasional",
+        "minggu",
+        "buka hari",
+        "sampai jam berapa",
+        "di mana"
+      ],
+      "catalog_ids": []
+    },
+    {
+      "id": "kb_pickup_delivery",
+      "category": "pemesanan",
+      "title": "Layanan Antar-Jemput (Pick-Up & Delivery) & Pemesanan",
+      "content": "JB Laundry menyediakan layanan antar-jemput (pick-up & delivery) untuk area Duren Sawit, Jakarta Timur dan sekitarnya. Pelanggan cukup mengisi Form Pick-Up & Checklist Cucian di website agar jumlah baju, jenis totebag/tas, dan titik penjemputan tercatat rapi sebelum kurir menjemput dan kasir menimbang cucian di outlet.",
+      "keywords": [
+        "pesan",
+        "order",
+        "pickup",
+        "pick-up",
+        "jemput",
+        "antar jemput",
+        "kurir",
+        "ongkir",
+        "form",
+        "drop off",
+        "ngelaundry",
+        "pos",
+        "taruh"
+      ],
+      "catalog_ids": []
+    },
+    {
+      "id": "kb_pembayaran",
+      "category": "operasional",
+      "title": "Metode Pembayaran & Nota Digital",
+      "content": "JB Laundry menerima metode pembayaran tunai (Cash), QRIS, dan Transfer BCA. Pembayaran dapat dilakukan saat penyerahan atau saat pengambilan/pengantaran cucian. Setiap transaksi mendapatkan nota digital resmi dengan rincian layanan, total tagihan, dan estimasi waktu selesai.",
+      "keywords": [
+        "bayar",
+        "pembayaran",
+        "qris",
+        "transfer",
+        "bca",
+        "cash",
+        "tunai",
+        "lunas",
+        "nota digital",
+        "metode bayar"
+      ],
+      "catalog_ids": []
+    },
+    {
+      "id": "kb_lacak_status",
+      "category": "status",
+      "title": "Cara Melacak Status Pengerjaan Cucian",
+      "content": "Pelanggan dapat melacak status pengerjaan cucian (apakah sedang dicuci, dikeringkan, disetrika, atau sudah siap diambil/diantar) dengan menyebutkan Kode Lacak 8 karakter (format JBLXXXXX, contoh: JBL7K9M2) atau membuka tautan nota digital yang dikirim lewat WhatsApp. Demi privasi dan keamanan pelanggan, pelacakan status di chatbot publik tidak dilakukan menggunakan kode nota sekuensial (JBL-YYYYMMDD-NNN) maupun nama pelanggan saja.",
+      "keywords": [
+        "lacak",
+        "lacak status",
+        "kode lacak",
+        "status",
+        "cek cucian",
+        "sudah selesai",
+        "siap diambil",
+        "nota",
+        "kapan jadi",
+        "progress"
+      ],
+      "catalog_ids": []
+    },
+    {
+      "id": "kb_keluhan_garansi",
+      "category": "keluhan",
+      "title": "Layanan Pelaporan Keluhan & Penanganan Komplain",
+      "content": "Jika pelanggan mengalami kendala seperti pakaian luntur, noda belum bersih, cucian tertukar, baju rusak/robek, masih lembab/bau, atau keterlambatan pengantaran, keluhan akan langsung dicatat dan diteruskan ke pemilik usaha (Bapak Mujahidin) untuk segera ditindaklanjuti. Sertakan kode lacak atau nomor nota jika ada.",
+      "keywords": [
+        "keluhan",
+        "komplain",
+        "luntur",
+        "rusak",
+        "robek",
+        "hilang",
+        "ketuker",
+        "bau",
+        "lembab",
+        "kecewa",
+        "telat",
+        "kurang bersih"
+      ],
+      "catalog_ids": []
+    }
+  ]
+}

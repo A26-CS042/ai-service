@@ -1,0 +1,251 @@
+id,raw_text,intent,service_code,service_name,split
+CHAT-0305,Nominal bayar di struk nota 0932 gak sesuai sama daftar tarif kemarin makasih kak,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-1778,rencana jam 4 mau mampir ambil punya aris nota 0922 udah ready,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-1188,punten bisa dicek sebentar nota 0559 masuk kemarin udah kelar belum tks,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-0004,malam rencana jam 11 mau mampir ambil punya oki nota jb-969 udah ready mohon infonya,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-1081,halo kak kalo kurir lagi muter area gang srikaya 60 sekalian angkut punya dimas 5kg tlng ya,PEMESANAN,JAS,Cuci Jas,val
+CHAT-1207,siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat,OUT_OF_DOMAIN,,,val
+CHAT-0638,Sore daftar tarif terbaru untuk paket express per kilo berapa rupiah mksh,TANYA_TARIF,CKE,Cuci Komplit Express,val
+CHAT-2338,saya mau bawa uang pas buat nebus nota 0584 apa udh beres semua.,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-0247,mas selisih ongkos kalau ambil paket kilat dibanding reguler brp per kg ya,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-0319,Punten sebentar lagi saya meluncur ke kios bawa express 8 kg makasih kak,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-2108,halo min saya mau bawa uang pas buat nebus nota jb-383 apa sudah beres semua tolong ya,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-0690,Kalo besok saya bawa paket 6 jam delapan kilo harus siapin dana brapa makasih,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-2225,permisi pas dibuka di jalan merbabu 46 isi plastik nota 0789 ternyata kurang satu celana jeans thx,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1070,Min selisih ongkos kalau ambil paket kilat dibanding reguler berapa per kg mohon infonya,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-2031,siang siapkan nota baru ya buat farhan nanti kurir ambil ekspres tiga setengah kilo di gg. beringin 59,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-1398,halo jahitan kaos di nota 0621 jadi ketarik dan melar pas pulang mksh,KELUHAN,SPREI,Cuci Sprei,val
+CHAT-1905,siang kak siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat.,OUT_OF_DOMAIN,,,val
+CHAT-0866,halo kak bisa dicek sebentar nota jb-372 masuk kamis udah kelar belum ditunggu,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-0304,permisi rencana jam 11 mau mampir ambil punya ilham nota jb-516 udah ready,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-2289,Halo min kalo kurir lagi muter area Kosan Ahmad Yani no 3 sekalian angkut punya Putri 4kg,PEMESANAN,BED_COVER,Cuci Bed Cover,val
+CHAT-0701,halo min nanti pas dijemput ke perum srikaya blok e89 kurirnya narik ongkir brp,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-2010,bagaimana cara memasak nasi goreng rumahan yang praktis thx,OUT_OF_DOMAIN,,,val
+CHAT-1101,punten gak papa tarifnya segitu yang penting express kilat satu setengah kilo saya diangkut dari perum mangga blok a95 mksh,PEMESANAN,CKK,Cuci Komplit Kilat,val
+CHAT-1835,sore mas nominal bayar di struk nota 0341 gak sesuai sama daftar tarif kemarin ya,KELUHAN,JAS,Cuci Jas,val
+CHAT-1838,siang mau nyuci express kilat 3 kilo nih mampir ke kosan nusa indah no 10 dong buat ambil makasih,PEMESANAN,CKK,Cuci Komplit Kilat,val
+CHAT-1210,Malam kenapa seragam warna coklat milik Aulia jadi ada bercak luntur nota 0627 thx,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-0529,sore mas titipan cuci lipat reguler atas nama citra nota 0246 udh beres makasih,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-1350,Siang kak saya mau bawa uang pas buat nebus nota JB-594 apa uda beres semua ditunggu!,TANYA_STATUS,CKK,Cuci Komplit Kilat,val
+CHAT-0620,Pagi min apakah besok pagi di Depok bakal turun hujan lebat makasih,OUT_OF_DOMAIN,,,val
+CHAT-2062,apakah besok pagi di medan bakal turun hujan lebat makasih,OUT_OF_DOMAIN,,,val
+CHAT-0341,malam selisih ongkos kalau ambil paket kilat dibanding reguler berapa per kg suwun!,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-2160,nanti pas dijemput ke Gg. Rambutan 56 kurirnya narik ongkir berapa mksh!,TANYA_TARIF,JAS,Cuci Jas,val
+CHAT-1419,Punten siapkan nota baru ya buat Yusuf nanti kurir jemput paket kilat 2 kg di Jl. Mawar 66 tolong ya!,PEMESANAN,CKK,Cuci Komplit Kilat,val
+CHAT-2132,sore kenapa seragam warna merah milik utami jadi ada bercak luntur nota 0385 kabari ya,KELUHAN,SPREI,Cuci Sprei,val
+CHAT-0947,min jahitan gamis di nota jb-288 jadi ketarik dan melar pas pulang mksh.,KELUHAN,JAS,Cuci Jas,val
+CHAT-0039,Sore mas siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat mksh,OUT_OF_DOMAIN,,,val
+CHAT-1559,paket helm motor dari lazada rusak pas dikirim kurir jne,OUT_OF_DOMAIN,,,val
+CHAT-1591,Mbak berapa harga beli token listrik dan pulsa prabayar hari ini mksh,OUT_OF_DOMAIN,,,val
+CHAT-0670,buat anak kos daerah perum nusa indah blok b70 ada promo potongan harga cuci gak kabari ya!,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2004,malam mbak kisaran biaya bersihin sprei single 3 buah nyampe berapa tolong ya,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-1464,Halo tolong tuliskan skrip SQL buat validasi input email makasih,OUT_OF_DOMAIN,,,val
+CHAT-2230,sampai jam segini nota jb-543 masih di tahap mana pengerjaannya,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-1510,gak papa tarifnya segitu yang penting selimut tebal 4.5 kg saya diangkut dari kosan kartini no 1 thx,PEMESANAN,BED_COVER,Cuci Bed Cover,val
+CHAT-1842,Siang gak papa tarifnya segitu yang penting sprai 7 kilo saya diangkut dari Gg. Dahlia 65 ditunggu!,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0564,sore paket casing hp dari tiktok shop rusak pas dikirim kurir jne mohon infonya.,OUT_OF_DOMAIN,,,val
+CHAT-0790,mas kalo kurir lagi muter area Jl Gatot Subroto 84 sekalian angkut punya Aulia 10kg makasih kak!,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-0995,malam bau apek di paket kilat nota jb-125 masih kecium kayak belom kering angin!,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-1868,permisi kak daftar tarif terbaru untuk sepatu per kilo berapa rupiah,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-0766,Sore mas tolong tuliskan skrip Java buat validasi input email,OUT_OF_DOMAIN,,,val
+CHAT-1442,pagi min ada dua pasang selimut kotor di gang mangga 41 bisa disamperin jam 4 ditunggu,PEMESANAN,BED_COVER,Cuci Bed Cover,val
+CHAT-0043,halo kak berapa harga beli token listrik dan pulsa prabayar hari ini mohon infonya,OUT_OF_DOMAIN,,,val
+CHAT-0730,Punten kalau bsok saya bawa sprei queen 4.5 kg harus siapin dana berapa makasih kak,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-0113,permisi paket helm motor dari lazada rusak pas dikirim kurir sicepat,OUT_OF_DOMAIN,,,val
+CHAT-1171,kak pas dibuka di kosan teratai no 9 isi plastik nota jb-594 ternyata kurang satu hoodie ya,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-1789,kenapa hoodie warna navy milik andi jadi ada bercak luntur nota 0893 thanks,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-0120,halo kak siapkan nota baru ya buat Dewi nanti kurirnya jmput sepatu empat kg di Jl. Kamboja 52 ya,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-0418,sore selisih ongkos kalau ambil paket kilat dibanding reguler brp per kg thx,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-2091,Punten bisa dicek sebentar nota JB-548 masuk minggu udah kelar belum thanks,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-0107,kak klo besok saya bawa jas nikah 8kg harus siapin dana berapa tks,TANYA_TARIF,JAS,Cuci Jas,val
+CHAT-0224,kak bagaimana cara memasak soto betawi rumahan yang praktis suwun,OUT_OF_DOMAIN,,,val
+CHAT-0980,min titipan paket sehari atas nama raka nota jb-282 uda beres kabari ya,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-1821,siang nominal bayar di struk nota 0785 gak sesuai sm daftar tarif kemarin mksh,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-2299,Halo bau apek di paket express nota JB-715 masih kecium kayak belum kering angin ya,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-2313,pagi daftar tarif terbaru untuk seprei per kilo berapa rupiah,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-1756,siang kak kisaran biaya bersihin reguler dua buah nyampe brapa,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-1028,Malam nominal bayar di struk nota JB-787 gak sesuai sama daftar tarif kemarin ya,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-1083,permisi kak jahitan celana bahan di nota 0452 jadi ketarik dan melar pas pulang ditunggu,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-0379,udh nunggu kurir di kosan sawo no 3 sejak nanti sore tapi gak muncul juga,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-2154,"permisi kak gak papa tarifnya segitu yang penting sepatu lari 3,5 kg saya diangkut dari jl jati 59 tolong ya",PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-1078,Halo min kalo kurir lagi muter area Perum Merbabu Blok D12 sekalian angkut punya Kartika 4 kg kabari ya,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-1134,permisi kak sampai jam segini nota 0344 masih di tahap mana pengerjaannya,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-1341,yang kemarin ditaruh rizky nomor 0527 udah beres dilipat blm thanks,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-1227,punten tolong tuliskan skrip c++ buat validasi input email mksh,OUT_OF_DOMAIN,,,val
+CHAT-0996,kak buat anak kos daerah jalan sawo 28 ada promo potongan harga cuci gak,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-1001,Siang buat anak kos daerah Perum Sawo Blok E18 ada promo potongan harga cuci gak mohon infonya,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-1810,pagi sebentar lagi saya meluncur ke kios bawa setelan jas satu setengah kilo thanks,PEMESANAN,JAS,Cuci Jas,val
+CHAT-2490,mau nyuci sneakers sepuluh kilo nih mampir ke gang rambutan 55 dong buat ambil mohon infonya!,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-2398,Malam siapkan nota baru ya buat Putri nanti kurir jemput sprei 5kg di Perum Flamboyan Blok B93 mksh,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0478,halo min paket sepeda lipat dari tiktok shop rusak pas dikirim kurir sicepat makasih!,OUT_OF_DOMAIN,,,val
+CHAT-1323,permisi kak saya mau bawa uang pas buat nebus nota 0908 apa udah beres semua suwun,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-2112,Mas gimana cara memasak nasi goreng rumahan yang praktis.,OUT_OF_DOMAIN,,,val
+CHAT-2387,punten selisih ongkos kalau ambil paket kilat dibanding reguler berapa per kg,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-0186,daftar tarif terbaru untuk express per kilo berapa rupiah,TANYA_TARIF,CKE,Cuci Komplit Express,val
+CHAT-0657,Permisi kak selisih ongkos kalau ambil paket kilat dibanding reguler brp per kg ditunggu,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2281,halo min ada 2 paket express kotor di perum jati blok d56 bisa disamperin malam ini ya.,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-1460,halo min bisa dicek sebentar nota 0916 masuk tadi pagi udah kelar belum makasih kak,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-0385,halo min saya mau bawa uang pas buat nebus nota 0797 apa sudah beres semua tks,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-0142,Siang jahitan celana bahan di nota JB-626 jadi ketarik dan melar pas pulang thx.,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-0133,Halo kak kenapa celana jeans warna navy milik Sari jadi ada bercak luntur nota 0699 thanks,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-1689,Pagi min tolong tuliskan skrip PHP buat validasi input email thx,OUT_OF_DOMAIN,,,val
+CHAT-1812,malam mbak nanti pas dijemput ke kosan cempaka no 49 kurirnya narik ongkir berapa makasih,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2268,"halo kalo kurir lagi muter area sawo dekat masjid sekalian angkut punya farhan 3,5 kg tks",PEMESANAN,CKK,Cuci Komplit Kilat,val
+CHAT-2290,Titipan standar atas nama Dewi nota JB-795 sudah beres thx,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-1287,punten paket kipas angin dari blibli rusak pas dikirim kurir anteraja ditunggu,OUT_OF_DOMAIN,,,val
+CHAT-1794,pagi min sampai jam segini nota jb-257 masih di tahap mana pengerjaannya mohon infonya,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-2240,Yang kemarin ditaruh Gilang nomor JB-462 udah beres dilipat belum,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-2420,halo min pas dibuka di jl. anggrek 61 isi plastik nota 0776 ternyata kurang satu gamis!,KELUHAN,JAS,Cuci Jas,val
+CHAT-0128,bau apek di setelan jas nota jb-110 masih kecium kayak belum kering angin thx,KELUHAN,JAS,Cuci Jas,val
+CHAT-0092,sore mas sampai jam segini nota jb-368 masih di tahap mana pengerjaannya mksh!,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-2102,min pas dibuka di kosan pandan no 98 isi plastik nota 0950 ternyata kurang satu hoodie mksh,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-0975,bagaimana cara memasak mie ayam rumahan yang praktis thx,OUT_OF_DOMAIN,,,val
+CHAT-2150,sore siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat kabari ya,OUT_OF_DOMAIN,,,val
+CHAT-0175,siang ada sepasang reguler kotor di Perum Kebon Jeruk Blok E85 bisa disamperin malam ini,PEMESANAN,CKR,Cuci Komplit Reguler,val
+CHAT-1103,assalamualaikum saya mau bawa uang pas buat nebus nota jb-799 apa sudah beres semua makasih,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-1817,Punten buat anak kos daerah Kosan Dahlia no 32 ada promo potongan harga cuci gak,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-1420,pagi min sampai jam segini nota jb-241 masih di tahap mana pengerjaannya thanks,TANYA_STATUS,CKK,Cuci Komplit Kilat,val
+CHAT-1409,Halo kak titipan jas atas nama Ratna nota 0544 sudah beres.,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-1896,min siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat thanks,OUT_OF_DOMAIN,,,val
+CHAT-1458,Malam nominal bayar di struk nota JB-630 gak sesuai sm daftar tarif kemarin ditunggu,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-2085,kak nanti pas dijemput ke kosan bougenville no 40 kurirnya narik ongkir berapa,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-1449,permisi bau apek di spatu nota 0902 masih kecium kayak blm kering angin thx,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-0309,malam mbak kisaran biaya bersihin seprei sepasang buah nyampe berapa,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-1263,siang kalo kurir lagi muter area perum kartini blok e66 sekalian angkut punya gilang tiga kilo,PEMESANAN,CKK,Cuci Komplit Kilat,val
+CHAT-1151,berapa harga beli token listrik dan pulsa prabayar hari ini ditunggu,OUT_OF_DOMAIN,,,val
+CHAT-2360,Kak apakah besok pagi di Bandung bakal turun hujan lebat makasih kak,OUT_OF_DOMAIN,,,val
+CHAT-2248,min bisa dicek sebentar nota jb-623 masuk kemarin udah kelar belum thanks,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-0552,punten daftar tarif terbaru untuk sprai per kilo berapa rupiah mohon infonya,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-2257,pagi kisaran biaya bersihin paket 6 jam tiga buah nyampe berapa,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-1199,siang kak kalo kurir lagi muter area jalan sawo 42 sekalian angkut punya wulan 3 kilo tks.,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-1038,min ada 3 jas almamater kotor di perum melati blok b15 bisa disamperin jam 4,PEMESANAN,JAS,Cuci Jas,val
+CHAT-2061,sore mas buat anak kos daerah kosan diponegoro no 18 ada promo potongan harga cuci gak,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-1057,mbak pas dibuka di perum merbabu blok d73 isi plastik nota 0644 ternyata kurang satu hijab suwun!,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1624,halo kak yang kemarin ditaruh indah nomor jb-719 udah beres dilipat belum mohon infonya,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-2494,sore mas daftar tarif terbaru untuk paket express per kilo berapa rupiah tks,TANYA_TARIF,CKE,Cuci Komplit Express,val
+CHAT-0136,sore mas nanti pas dijemput ke sudirman ruko pojok kurirnya narik ongkir berapa kabari ya,TANYA_TARIF,JAS,Cuci Jas,val
+CHAT-1384,mas bau apek di blazer nota jb-876 masih kecium kayak belum kering angin kabari ya,KELUHAN,JAS,Cuci Jas,val
+CHAT-2392,assalamualaikum pas dibuka di gg. melati 22 isi plastik nota jb-116 ternyata kurang satu handuk,KELUHAN,SPREI,Cuci Sprei,val
+CHAT-1253,halo min daftar tarif terbaru untuk bedcover per kilo berapa rupiah tlg ya,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-1920,mau nyuci seprei 12 kg nih mampir ke jl kancil 6 dong buat ambil suwun,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-1500,Selisih ongkos kalo ambil paket kilat dibanding reguler berapa per kg suwun,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-2353,Sudah nunggu kurir di Perum Anggrek Blok D95 sejak jam 11 tapi gak muncul juga,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-0971,sebentar lagi saya meluncur ke kios bawa sarung bantal sprei 8 kg.,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0021,pagi kenapa celana jeans warna navy milik utami jadi ada bercak luntur nota 0520 mksh,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1386,sore mas kisaran biaya bersihin standar tiga buah nyampe berapa thanks,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2295,sore mas kenapa hoodie warna krem milik Budi jadi ada bercak luntur nota JB-565 thanks,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-0841,Malam mbak kalo besok saya bawa paket kilat 10 kg harus siapin dana berapa ditunggu,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-0533,siang bau apek di sneakers nota 0830 masih kecium kayak belum kering angin ditunggu.,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-1620,permisi kak saya mau bawa uang pas buat nebus nota 0554 apa uda beres semua ditunggu!,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-0202,mbak sudah nunggu kurir di Jl. Mawar 55 sejak jam 11 tapi gak muncul juga,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-0759,siang kak ada 3 sarung bantal sprei kotor di Perum Merbabu Blok A89 bisa disamperin jam 11 mksh.,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-2409,tolong tuliskan skrip golang buat validasi input email makasih kak.,OUT_OF_DOMAIN,,,val
+CHAT-0099,kalo kurir lagi muter area jalan pandan 3 sekalian angkut punya sari 10 kg makasih kak,PEMESANAN,BED_COVER,Cuci Bed Cover,val
+CHAT-1147,titipan sprai atas nama citra nota jb-434 sudah beres,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-1577,Halo min gak papa tarifnya segitu yang penting jas nikah 4kg saya diangkut dari Jl Ahmad Yani 75,PEMESANAN,JAS,Cuci Jas,val
+CHAT-1995,"sore mau nyuci sneakers 3,5 kg nih mampir ke gang nusa indah 31 dong buat ambil.",PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-1663,Sebentar lagi saya meluncur ke kios bawa sprei single 7kg,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-1768,sore mas kalau besok saya bawa bedcover dua kilo harus siapin dana berapa makasih,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-1921,nominal bayar di struk nota JB-538 gak sesuai sama daftar tarif kemarin tks,KELUHAN,JAS,Cuci Jas,val
+CHAT-2346,Permisi siapkan nota baru ya buat Ayu nanti kurir jemput cuci lipat reguler 8kg di Ahmad Yani pagar hitam mohon infonya,PEMESANAN,CKR,Cuci Komplit Reguler,val
+CHAT-1526,kak gak papa tarifnya segitu yang penting sprei single 2 kg saya diangkut dari kosan durian no 12 ya!,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0736,rencana jam 11 mau mampir ambil punya Taufik nota JB-253 udah ready,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-2043,siang kak yang kemarin ditaruh fitri nomor 0690 udah beres dilipat belum tolong ya,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-2461,min rencana nanti sore mau mampir ambil punya mega nota 0446 udah ready makasih,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-0374,sore kalau besok saya bawa super kilat 8 kilo harus siapin dana berapa makasih kak,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-0989,pagi min siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat!,OUT_OF_DOMAIN,,,val
+CHAT-1027,yang kemarin ditaruh hendra nomor 0381 udah beres dilipat blum tks,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-0261,malam mbak bisa dicek sebentar nota 0401 masuk jumat udah kelar belum tolong ya,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-0728,nanti pas dijemput ke kosan kelinci no 83 kurirnya narik ongkir berapa tolong ya,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-2379,halo min jahitan hoodie di nota jb-486 jadi ketarik dan melar pas pulang tolong ya!,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-2092,halo nominal bayar di struk nota jb-880 gak sesuai sama daftar tarif kemarin suwun,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1244,malam mau nyuci express sehari tiga kilo nih mampir ke jl anggrek 15 dong buat ambil,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-0134,mas sudah nunggu kurir di kosan ahmad yani no 61 sejak siang ini tapi gak muncul juga makasih.,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1959,Kak bau apek di paket biasa nota JB-131 masih kecium kayak belum kering angin makasih,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-1952,siang rencana jam 5 mau mampir ambil punya andi nota 0236 udah ready kabari ya!,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-1296,punten sebentar lagi saya meluncur ke kios bawa jas nikah 10kg thx,PEMESANAN,JAS,Cuci Jas,val
+CHAT-0482,siang kenapa hoodie warna navy milik Raka jadi ada bercak luntur nota JB-827 thx,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-0470,mbak siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat ditunggu,OUT_OF_DOMAIN,,,val
+CHAT-0525,kak jahitan seragam di nota 0729 jadi ketarik dan melar pas pulang mksh,KELUHAN,SPREI,Cuci Sprei,val
+CHAT-2391,daftar tarif terbaru untuk spatu lari per kilo berapa rupiah makasih kak,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-1144,bantu tuliskan skrip html css buat validasi input email,OUT_OF_DOMAIN,,,val
+CHAT-1926,Sore apakah besok pagi di Surabaya bakal turun hujan lebat thx!,OUT_OF_DOMAIN,,,val
+CHAT-0077,Siapkan nota baru ya buat Agus nanti kurir jemput paket sehari 4 kg di Teratai pagar hitam kabari ya,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-0762,mas jahitan baju kerja di nota 0332 jadi ketarik dan melar pas pulang kabari ya,KELUHAN,SPREI,Cuci Sprei,val
+CHAT-2282,siang kak paket paket skincare dari blibli rusak pas dikirim kurir anteraja tlng ya,OUT_OF_DOMAIN,,,val
+CHAT-2050,sore mas paket charger laptop dari lazada rusak pas dikirim kurir jne tolong ya,OUT_OF_DOMAIN,,,val
+CHAT-2269,kak brp harga beli token listrik dan pulsa prabayar hari ini,OUT_OF_DOMAIN,,,val
+CHAT-0101,gak papa tarifnya segitu yang penting reguler 3kg saya diangkut dari Perum Kelinci Blok E87 tolong ya,PEMESANAN,CKR,Cuci Komplit Reguler,val
+CHAT-0609,siang kisaran biaya bersihin paket kilat dua buah nyampe berapa,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-0836,kak sebentar lagi saya meluncur ke kios bawa cuci lipat reguler empat kilo ditunggu,PEMESANAN,CKR,Cuci Komplit Reguler,val
+CHAT-0636,sampai jam segini nota jb-265 masih di tahap mana pengerjaannya,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-2115,selisih ongkos kalau ambil paket kilat dibanding reguler berapa per kg!,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-0915,permisi kak bagaimana cara memasak mie ayam rumahan yang praktis makasih kak,OUT_OF_DOMAIN,,,val
+CHAT-1830,mau nyuci sarung bantal sprei tujuh kilo nih mampir ke kosan cempaka no 11 dong buat ambil tks,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0079,halo bau apek di jas nota 0470 masih kecium kayak belum kering angin,KELUHAN,JAS,Cuci Jas,val
+CHAT-0602,assalamualaikum mau nyuci sarung bantal sprei tiga kilo nih mampir ke srikaya samping apotek dong buat ambil,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-0634,pagi kalau bsok saya bawa paket kilat 6kg harus siapin dana berapa thanks.,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-2419,malam sampai jam segini nota jb-806 masih di tahap mana pengerjaannya,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-2466,punten apakah besok pagi di Bandung bakal turun hujan lebat suwun,OUT_OF_DOMAIN,,,val
+CHAT-1275,berapa harga beli token listrik dan pulsa prabayar hari ini makasih,OUT_OF_DOMAIN,,,val
+CHAT-2018,assalamualaikum pas dibuka di jalan anggrek 37 isi plastik nota jb-622 ternyata kurang satu kaos,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-1468,punten jahitan jaket di nota 0695 jadi ketarik dan melar pas pulang,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-2312,halo min apakah besok pagi di bekasi bakal turun hujan lebat tks,OUT_OF_DOMAIN,,,val
+CHAT-1285,assalamualaikum rencana jam 5 mau mampir ambil punya dewi nota 0914 udah ready ditunggu,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-1711,pagi buat anak kos daerah jalan cempaka 19 ada promo potongan harga cuci gak tolong ya.,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-1580,Punten berapa harga beli token listrik dan pulsa prabayar hari ini thx,OUT_OF_DOMAIN,,,val
+CHAT-1931,halo min kalau besok saya bawa cuci lipat reguler sepuluh kilo harus siapin dana berapa ditunggu!,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2165,punten sudah nunggu kurir di Kancil gerbang biru sejak habis magrib tapi gak muncul juga ya,KELUHAN,JAS,Cuci Jas,val
+CHAT-0579,titipan spatu lari atas nama zaki nota 0798 sudah beres suwun,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-1462,Sore mas yang kemarin ditaruh Farhan nomor JB-669 udah beres dilipat belum,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-2272,bagaimana cara memasak nasi goreng rumahan yang praktis,OUT_OF_DOMAIN,,,val
+CHAT-0677,Siapkan nota baru ya buat Indah nanti kurir jemput express 10kg di Perum Nusa Indah Blok A77 mohon infonya,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-2109,halo nanti pas dijemput ke jati pagar hitam kurirnya narik ongkir berapa,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-0156,halo min bisa dicek sebentar nota jb-426 masuk 2 hari lalu udah kelar belum,TANYA_STATUS,CKK,Cuci Komplit Kilat,val
+CHAT-0799,mbak bisa dicek sebentar nota jb-951 masuk sabtu udah kelar blum makasih kak,TANYA_STATUS,JAS,Cuci Jas,val
+CHAT-0612,bantu tuliskan skrip c++ buat validasi input email tolong ya,OUT_OF_DOMAIN,,,val
+CHAT-1615,Permisi kak kisaran biaya bersihin kilat 3 buah nyampe berapa mohon infonya,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-2436,siang kisaran biaya bersihin cuci kilat 4 buah nyampe berapa thx,TANYA_TARIF,CKK,Cuci Komplit Kilat,val
+CHAT-0844,halo min sudah nunggu kurir di jl. dahlia 61 sejak malam ini tapi gak muncul juga tolong ya,KELUHAN,JAS,Cuci Jas,val
+CHAT-0006,Halo kak kenapa seragam warna abu-abu milik Puspita jadi ada bercak luntur nota JB-129 makasih,KELUHAN,CKR,Cuci Komplit Reguler,val
+CHAT-0441,nanti pas dijemput ke gang pandan 98 kurirnya narik ongkir berapa,TANYA_TARIF,BED_COVER,Cuci Bed Cover,val
+CHAT-1084,Halo berapa harga beli token listrik dan pulsa prabayar hari ini mksh,OUT_OF_DOMAIN,,,val
+CHAT-1638,Halo kak bagaimana cara memasak mie ayam rumahan yang praktis,OUT_OF_DOMAIN,,,val
+CHAT-2264,Siang kak kenapa rok warna coklat milik Reza jadi ada bercak luntur nota 0591 makasih kak,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-1392,sore ada 4 sarung bantal seprei kotor di perum diponegoro blok e30 bisa disamperin malam ini,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-1426,punten sampai jam segini nota 0273 masih di tahap mana pengerjaannya,TANYA_STATUS,CKE,Cuci Komplit Express,val
+CHAT-1681,pagi min buat anak kos daerah kosan kebon jeruk no 2 ada promo potongan harga cuci gak ya,TANYA_TARIF,SEPATU,Cuci Sepatu,val
+CHAT-0479,malam mbak mau nyuci blazer 7 kilo nih mampir ke kosan jati no 34 dong buat ambil tolong ya,PEMESANAN,JAS,Cuci Jas,val
+CHAT-2012,rencana jam 10 mau mampir ambil punya tika nota jb-165 udah ready tolong ya,TANYA_STATUS,CKR,Cuci Komplit Reguler,val
+CHAT-0484,sore gak papa tarifnya segitu yang penting cuci lipat reguler tujuh kilo saya diangkut dari jalan dahlia 16,PEMESANAN,CKR,Cuci Komplit Reguler,val
+CHAT-0436,halo min siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat suwun,OUT_OF_DOMAIN,,,val
+CHAT-0417,mas tlng tuliskan skrip java buat validasi input email,OUT_OF_DOMAIN,,,val
+CHAT-1130,Halo kak tolong tuliskan skrip Golang buat validasi input email ditunggu,OUT_OF_DOMAIN,,,val
+CHAT-1537,pagi pas dibuka di Perum Jati Blok B18 isi plastik nota JB-100 ternyata kurang satu jaket suwun,KELUHAN,SEPATU,Cuci Sepatu,val
+CHAT-2142,permisi paket casing hp dari blibli rusak pas dikirim kurir jne thanks,OUT_OF_DOMAIN,,,val
+CHAT-0434,Siang kak apakah besok pagi di Tangerang bakal turun hujan lebat kabari ya!,OUT_OF_DOMAIN,,,val
+CHAT-0139,siapkan nota baru ya buat doni nanti kurir jemput sepatu putih 7 kilo di perum kartini blok d58 mksh,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-1693,titipan sepatu atas nama mega nota jb-971 sudah beres kabari ya,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-0987,halo min daftar tarif terbaru untuk sprai per kilo brp rupiah,TANYA_TARIF,SPREI,Cuci Sprei,val
+CHAT-0109,kak kisaran biaya bersihin jas kerja selembar buah nyampe brp,TANYA_TARIF,JAS,Cuci Jas,val
+CHAT-0928,halo min pas dibuka di jl ahmad yani 58 isi plastik nota 0691 ternyata kurang satu jaket,KELUHAN,CKK,Cuci Komplit Kilat,val
+CHAT-1642,pagi min mau nyuci selimut enam kilo nih mampir ke Perum Kebon Jeruk Blok C86 dong buat ambil.,PEMESANAN,BED_COVER,Cuci Bed Cover,val
+CHAT-0049,pagi min sebentar lagi saya meluncur ke kios bawa paket sehari 6 kilo mohon infonya,PEMESANAN,CKE,Cuci Komplit Express,val
+CHAT-2370,assalamualaikum sudah nunggu kurir di kosan kancil no 75 sejak jam 4 tapi gak muncul juga kabari ya,KELUHAN,BED_COVER,Cuci Bed Cover,val
+CHAT-0982,titipan selimut atas nama yanti nota 0517 sudah beres,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-2410,halo kak titipan sprei atas nama Gita nota JB-641 sudah beres,TANYA_STATUS,SPREI,Cuci Sprei,val
+CHAT-0541,kak ada dua sprai kotor di kelinci belakang kampus bisa disamperin jam 9 makasih,PEMESANAN,SPREI,Cuci Sprei,val
+CHAT-2169,sore mas saya mau bawa uang pas buat nebus nota jb-692 apa sudah beres semua thanks,TANYA_STATUS,SEPATU,Cuci Sepatu,val
+CHAT-1261,nominal bayar di struk nota 0534 gak sesuai ama daftar tarif kemarin ya,KELUHAN,JAS,Cuci Jas,val
+CHAT-0537,Pagi min siapa pencipta lagu kebangsaan indonesia raya dan tahun berapa dibuat,OUT_OF_DOMAIN,,,val
+CHAT-0191,mbak ada 4 sepatu lari kotor di jl melati 90 bisa disamperin jam 4,PEMESANAN,SEPATU,Cuci Sepatu,val
+CHAT-2401,sudah nunggu kurir di perum nusa indah blok b33 sejak jam 11 tapi gak muncul juga mksh.,KELUHAN,CKE,Cuci Komplit Express,val
+CHAT-2487,min yang kemarin ditaruh mega nomor jb-934 udah beres dilipat belum,TANYA_STATUS,CKK,Cuci Komplit Kilat,val
+CHAT-0748,kak bagaimana cara memasak rendang daging rumahan yang praktis ya,OUT_OF_DOMAIN,,,val
+CHAT-2077,min apakah bsok pagi di surabaya bakal turun hujan lebat thanks,OUT_OF_DOMAIN,,,val
+CHAT-1365,punten siapkan nota baru ya buat lestari nanti kurirnya jmput blazer 4 kg di kosan kartini no 98 suwun.,PEMESANAN,JAS,Cuci Jas,val
+CHAT-0632,bisa dicek sebentar nota jb-824 masuk selasa udah kelar blm suwun,TANYA_STATUS,BED_COVER,Cuci Bed Cover,val
+CHAT-2065,pagi buat anak kos daerah perum mawar blok e28 ada promo potongan harga cuci gak kabari ya,TANYA_TARIF,CKR,Cuci Komplit Reguler,val
+CHAT-2406,malam mbak sebentar lagi saya meluncur ke kios bawa jas 2.5 kg kabari ya,PEMESANAN,JAS,Cuci Jas,val
+CHAT-1351,Malam berapa harga beli token listrik dan pulsa prabayar hari ini,OUT_OF_DOMAIN,,,val
+CHAT-0801,malam mbak yang kemarin ditaruh sari nomor 0781 udah beres dilipat blum thx,TANYA_STATUS,JAS,Cuci Jas,val
