@@ -1,6 +1,6 @@
 {
   "issue": "CS042-105",
-  "generated_at": "2026-12-18T10:32:20.382896+00:00",
+  "generated_at": "2026-12-20T08:20:20.201659+00:00",
   "source_screenshots_count": 11,
   "total_cases": 19,
   "anonymization_policy": "Zero PII (pseudonymized names and residential locations)",
@@ -81,9 +81,9 @@
           "rate": 1.0
         },
         "customer_name_ok_on_extracted": {
-          "passed": 2,
+          "passed": 3,
           "total": 3,
-          "rate": 0.6667
+          "rate": 1.0
         },
         "honest_null_customer_name_on_extracted": {
           "passed": 7,
@@ -91,13 +91,13 @@
           "rate": 1.0
         },
         "notes_captured_on_extracted": {
-          "passed": 7,
+          "passed": 9,
           "total": 9,
-          "rate": 0.7778
+          "rate": 1.0
         }
       },
-      "max_latency_ms": 2.73,
-      "mean_latency_ms": 0.96
+      "max_latency_ms": 11.82,
+      "mean_latency_ms": 2.86
     },
     "results": [
       {
@@ -152,8 +152,8 @@
           "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 2.73,
-        "wall_latency_ms": 7.05
+        "processing_time_ms": 11.82,
+        "wall_latency_ms": 17.71
       },
       {
         "case_id": "UAT-02A",
@@ -218,8 +218,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.72,
-        "wall_latency_ms": 3.88
+        "processing_time_ms": 2.9,
+        "wall_latency_ms": 7.55
       },
       {
         "case_id": "UAT-02B",
@@ -273,8 +273,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.84,
-        "wall_latency_ms": 2.92
+        "processing_time_ms": 1.19,
+        "wall_latency_ms": 3.54
       },
       {
         "case_id": "UAT-03A",
@@ -305,7 +305,7 @@
         "unmapped_slang_tokens": [],
         "is_fallback": true,
         "entities": {
-          "customer_name": null,
+          "customer_name": "Dina",
           "clothing_type": "BIASA",
           "laundry_type": "REGULER",
           "additional_service": "TIDAK_ADA",
@@ -325,12 +325,12 @@
           "laundry_type_ok": null,
           "honest_null_laundry_type_ok": false,
           "clothing_type_ok": true,
-          "customer_name_ok": false,
+          "customer_name_ok": true,
           "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 0.83,
-        "wall_latency_ms": 2.75
+        "processing_time_ms": 3.81,
+        "wall_latency_ms": 9.7
       },
       {
         "case_id": "UAT-03B",
@@ -384,8 +384,8 @@
           "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 0.76,
-        "wall_latency_ms": 2.52
+        "processing_time_ms": 1.88,
+        "wall_latency_ms": 8.72
       },
       {
         "case_id": "UAT-04",
@@ -440,8 +440,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": true
         },
-        "processing_time_ms": 1.17,
-        "wall_latency_ms": 3.53
+        "processing_time_ms": 5.5,
+        "wall_latency_ms": 10.44
       },
       {
         "case_id": "UAT-05A",
@@ -479,7 +479,7 @@
           "service_name": "Biasa - Reguler",
           "estimated_weight_kg": null,
           "pickup_address": null,
-          "notes": "Cuci terpisah",
+          "notes": "Cuci terpisah; baju putih; plastik",
           "needs_manual_review": true
         },
         "entity_audit": {
@@ -494,10 +494,10 @@
           "clothing_type_ok": true,
           "customer_name_ok": null,
           "honest_null_customer_name_ok": true,
-          "notes_captured": false
+          "notes_captured": true
         },
-        "processing_time_ms": 0.81,
-        "wall_latency_ms": 2.96
+        "processing_time_ms": 2.34,
+        "wall_latency_ms": 6.47
       },
       {
         "case_id": "UAT-05B",
@@ -557,8 +557,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.76,
-        "wall_latency_ms": 2.89
+        "processing_time_ms": 1.68,
+        "wall_latency_ms": 4.41
       },
       {
         "case_id": "UAT-06",
@@ -604,7 +604,7 @@
           "service_name": "Biasa - Reguler",
           "estimated_weight_kg": null,
           "pickup_address": null,
-          "notes": "tas kecil coklat; Cuci terpisah",
+          "notes": "tas kecil coklat; Cuci terpisah; krudung 3; plastik putih",
           "needs_manual_review": true
         },
         "entity_audit": {
@@ -619,10 +619,10 @@
           "clothing_type_ok": true,
           "customer_name_ok": null,
           "honest_null_customer_name_ok": true,
-          "notes_captured": false
+          "notes_captured": true
         },
-        "processing_time_ms": 1.24,
-        "wall_latency_ms": 3.29
+        "processing_time_ms": 1.69,
+        "wall_latency_ms": 4.17
       },
       {
         "case_id": "UAT-07",
@@ -678,8 +678,8 @@
           "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 0.96,
-        "wall_latency_ms": 2.69
+        "processing_time_ms": 1.87,
+        "wall_latency_ms": 4.67
       },
       {
         "case_id": "UAT-08A",
@@ -735,8 +735,8 @@
           "honest_null_customer_name_ok": true,
           "notes_captured": true
         },
-        "processing_time_ms": 0.94,
-        "wall_latency_ms": 2.63
+        "processing_time_ms": 3.75,
+        "wall_latency_ms": 8.0
       },
       {
         "case_id": "UAT-08B",
@@ -790,8 +790,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.66,
-        "wall_latency_ms": 3.63
+        "processing_time_ms": 1.68,
+        "wall_latency_ms": 4.62
       },
       {
         "case_id": "UAT-09A",
@@ -843,8 +843,8 @@
           "honest_null_customer_name_ok": true,
           "notes_captured": null
         },
-        "processing_time_ms": 0.82,
-        "wall_latency_ms": 2.69
+        "processing_time_ms": 3.31,
+        "wall_latency_ms": 6.25
       },
       {
         "case_id": "UAT-09B",
@@ -900,8 +900,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.79,
-        "wall_latency_ms": 2.66
+        "processing_time_ms": 1.54,
+        "wall_latency_ms": 4.03
       },
       {
         "case_id": "UAT-09C",
@@ -955,8 +955,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.5,
-        "wall_latency_ms": 2.02
+        "processing_time_ms": 1.47,
+        "wall_latency_ms": 3.8
       },
       {
         "case_id": "UAT-10A1",
@@ -1010,8 +1010,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.59,
-        "wall_latency_ms": 2.36
+        "processing_time_ms": 2.38,
+        "wall_latency_ms": 9.36
       },
       {
         "case_id": "UAT-10A2",
@@ -1065,8 +1065,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.66,
-        "wall_latency_ms": 2.56
+        "processing_time_ms": 1.14,
+        "wall_latency_ms": 3.57
       },
       {
         "case_id": "UAT-10B",
@@ -1122,8 +1122,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.83,
-        "wall_latency_ms": 3.05
+        "processing_time_ms": 2.49,
+        "wall_latency_ms": 5.86
       },
       {
         "case_id": "UAT-11",
@@ -1184,8 +1184,8 @@
           "honest_null_customer_name_ok": null,
           "notes_captured": null
         },
-        "processing_time_ms": 0.65,
-        "wall_latency_ms": 2.33
+        "processing_time_ms": 1.9,
+        "wall_latency_ms": 4.53
       }
     ]
   },
@@ -1218,11 +1218,10 @@
           "case_id": "UAT-03A",
           "predicted_intent": "PEMESANAN",
           "missed_fields": [
-            "honest_null_laundry_type_ok",
-            "customer_name_ok"
+            "honest_null_laundry_type_ok"
           ],
           "entities": {
-            "customer_name": null,
+            "customer_name": "Dina",
             "clothing_type": "BIASA",
             "laundry_type": "REGULER",
             "additional_service": "TIDAK_ADA",
@@ -1273,8 +1272,7 @@
           "case_id": "UAT-05A",
           "predicted_intent": "PEMESANAN",
           "missed_fields": [
-            "honest_null_laundry_type_ok",
-            "notes_captured"
+            "honest_null_laundry_type_ok"
           ],
           "entities": {
             "customer_name": null,
@@ -1284,7 +1282,7 @@
             "service_name": "Biasa - Reguler",
             "estimated_weight_kg": null,
             "pickup_address": null,
-            "notes": "Cuci terpisah",
+            "notes": "Cuci terpisah; baju putih; plastik",
             "needs_manual_review": true
           }
         },
@@ -1292,8 +1290,7 @@
           "case_id": "UAT-06",
           "predicted_intent": "PEMESANAN",
           "missed_fields": [
-            "honest_null_laundry_type_ok",
-            "notes_captured"
+            "honest_null_laundry_type_ok"
           ],
           "entities": {
             "customer_name": null,
@@ -1303,7 +1300,7 @@
             "service_name": "Biasa - Reguler",
             "estimated_weight_kg": null,
             "pickup_address": null,
-            "notes": "tas kecil coklat; Cuci terpisah",
+            "notes": "tas kecil coklat; Cuci terpisah; krudung 3; plastik putih",
             "needs_manual_review": true
           }
         },
@@ -1464,9 +1461,9 @@
         "rate": 1.0
       },
       "customer_name_ok_on_extracted": {
-        "passed": 2,
+        "passed": 3,
         "total": 3,
-        "rate": 0.6667
+        "rate": 1.0
       },
       "honest_null_customer_name_on_extracted": {
         "passed": 7,
@@ -1474,9 +1471,9 @@
         "rate": 1.0
       },
       "notes_captured_on_extracted": {
-        "passed": 7,
+        "passed": 9,
         "total": 9,
-        "rate": 0.7778
+        "rate": 1.0
       }
     }
   }

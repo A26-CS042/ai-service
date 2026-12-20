@@ -1,6 +1,6 @@
 {
   "catalog": {
-    "footnote": "Harga final setelah ditimbang di outlet.",
+    "footnote": "Harga kiloan final setelah ditimbang di outlet. Tarif satuan merupakan harga acuan; nominal akhir disesuaikan manual oleh kasir sesuai ukuran dan jenis bahan.",
     "groups": [
       {
         "group_id": "kiloan",
@@ -43,7 +43,7 @@
           {
             "id": "setrika_reguler",
             "label": "Setrika Reguler",
-            "meta": "2-3 hari",
+            "meta": "3 hari",
             "price": "Rp6.000/kg",
             "price_numeric": 6000
           },
@@ -73,6 +73,13 @@
             "meta": "per nota",
             "price": "+Rp10.000/nota",
             "price_numeric": 10000
+          },
+          {
+            "id": "dry_clean",
+            "label": "Dry Clean",
+            "meta": "per item satuan",
+            "price": "+Rp14.000/item",
+            "price_numeric": 14000
           }
         ]
       },
@@ -82,45 +89,73 @@
         "items": [
           {
             "id": "bed_cover",
-            "label": "Bed cover",
-            "meta": "per pcs",
+            "label": "Bed Cover",
+            "meta": "ukuran K/B/J",
             "price": "Rp45.000/pcs",
             "price_numeric": 45000
           },
           {
             "id": "sprei",
             "label": "Sprei",
-            "meta": "per pcs",
-            "price": "Rp15.000/pcs",
-            "price_numeric": 15000
+            "meta": "Biasa/Rample + Sarung Bantal",
+            "price": "Rp20.000/pcs",
+            "price_numeric": 20000
           },
           {
             "id": "selimut",
             "label": "Selimut",
-            "meta": "per pcs",
-            "price": "Rp25.000/pcs",
-            "price_numeric": 25000
+            "meta": "ukuran K/B/J",
+            "price": "Rp30.000/pcs",
+            "price_numeric": 30000
           },
           {
             "id": "jas",
-            "label": "Jas / Blazer",
+            "label": "Jas",
+            "meta": "per pcs",
+            "price": "Rp35.000/pcs",
+            "price_numeric": 35000
+          },
+          {
+            "id": "gaun",
+            "label": "Gaun / Gamis",
             "meta": "per pcs",
             "price": "Rp30.000/pcs",
             "price_numeric": 30000
           },
           {
+            "id": "kemeja_koko",
+            "label": "Kemeja / Koko",
+            "meta": "per pcs",
+            "price": "Rp15.000/pcs",
+            "price_numeric": 15000
+          },
+          {
+            "id": "celana",
+            "label": "Celana",
+            "meta": "per pcs",
+            "price": "Rp15.000/pcs",
+            "price_numeric": 15000
+          },
+          {
+            "id": "tas",
+            "label": "Tas",
+            "meta": "per pcs",
+            "price": "Rp40.000/pcs",
+            "price_numeric": 40000
+          },
+          {
             "id": "sepatu",
-            "label": "Cuci Sepatu",
+            "label": "Sepatu",
             "meta": "per pasang",
-            "price": "Rp35.000/pasang",
-            "price_numeric": 35000
+            "price": "Rp45.000/pasang",
+            "price_numeric": 45000
           },
           {
             "id": "gorden",
             "label": "Gorden",
             "meta": "per meter",
-            "price": "Rp15.000/m",
-            "price_numeric": 15000
+            "price": "Rp35.000/m",
+            "price_numeric": 35000
           }
         ]
       }
@@ -146,6 +181,9 @@
         "3 hari",
         "cuci kering",
         "cuci lipat",
+        "cuci saja",
+        "cuci aja",
+        "tanpa setrika",
         "per kilo",
         "per kg"
       ],
@@ -155,7 +193,7 @@
       "id": "kb_tarif_setrika",
       "category": "tarif",
       "title": "Tarif Jasa Khusus Setrika (Gosok Saja) & Treatment Noda",
-      "content": "JB Laundry melayani jasa khusus setrika / gosok saja (non-cuci) dengan estimasi dan tarif: Setrika Reguler (2-3 hari) Rp6.000/kg; Setrika Express (24 jam) Rp8.000/kg; Setrika Kilat (12 jam) Rp10.000/kg. Untuk pakaian dengan noda membandel atau perlakuan khusus tersedia tambahan Treatment Noda Membandel +Rp10.000/nota. Harga final mengikuti timbangan di outlet.",
+      "content": "JB Laundry melayani jasa khusus setrika / gosok saja (non-cuci) dengan estimasi dan tarif: Setrika Reguler (3 hari) Rp6.000/kg; Setrika Express (24 jam) Rp8.000/kg; Setrika Kilat (12 jam) Rp10.000/kg. Untuk pakaian dengan noda membandel atau perlakuan khusus tersedia tambahan Treatment Noda Membandel +Rp10.000/nota. Harga final mengikuti timbangan di outlet.",
       "keywords": [
         "setrika",
         "gosok",
@@ -174,25 +212,34 @@
       "id": "kb_tarif_satuan",
       "category": "tarif",
       "title": "Tarif Cuci Satuan & Kebijakan Item Khusus",
-      "content": "Daftar layanan cuci satuan resmi JB Laundry: Bed cover Rp45.000/pcs, Sprei Rp15.000/pcs, Selimut Rp25.000/pcs, Jas / Blazer Rp30.000/pcs, Cuci Sepatu Rp35.000/pasang, dan Gorden Rp15.000/meter. Barang khusus di luar daftar katalog standar (seperti stroller bayi, helm, boneka jumbo, atau karpet tebal) belum tercantum dalam daftar tarif standar dan harus dikonfirmasi langsung ke admin atau pemilik JB Laundry.",
+      "content": "Harga acuan layanan cuci satuan JB Laundry (nominal akhir diinput manual oleh kasir sesuai ukuran dan jenis bahan): Bed Cover (ukuran K Kecil / B Besar / J Jumbo) acuan Rp45.000/pcs, Selimut (ukuran K / B / J) acuan Rp30.000/pcs, Sprei (varian Sprei Biasa / Sprei Rample dengan jumlah Sarung Bantal fleksibel; acuan Sprei Biasa s.d. 4 sarung bantal Rp15.000, s.d. 8 sarung bantal atau Sprei Rample maks. 4 sarung bantal Rp20.000), Kemeja / Koko acuan Rp15.000/pcs, Celana acuan Rp15.000/pcs, Jas acuan Rp35.000/pcs, Gaun / Gamis acuan Rp30.000/pcs, Tas acuan Rp40.000/pcs, Sepatu acuan Rp45.000/pasang, dan Gorden acuan Rp35.000/meter. Tersedia layanan tambahan Dry Clean +Rp14.000/item satuan. Barang khusus di luar daftar katalog standar (seperti stroller bayi, helm, boneka jumbo, atau karpet tebal) belum tercantum dalam daftar tarif standar dan harus dikonfirmasi langsung ke admin atau pemilik JB Laundry.",
       "keywords": [
         "satuan",
         "bed cover",
         "bedcover",
         "sprei",
         "seprei",
+        "rample",
+        "sarung bantal",
         "selimut",
+        "kemeja",
+        "koko",
+        "celana",
         "jas",
         "blazer",
+        "gaun",
+        "gamis",
+        "tas",
         "sepatu",
         "gorden",
+        "dry clean",
         "stroller",
         "boneka",
         "helm",
         "karpet",
         "bisa cuci"
       ],
-      "catalog_ids": ["bed_cover", "sprei", "selimut", "jas", "sepatu", "gorden"]
+      "catalog_ids": ["bed_cover", "sprei", "selimut", "jas", "gaun", "kemeja_koko", "celana", "tas", "sepatu", "gorden", "dry_clean"]
     },
     {
       "id": "kb_operasional",

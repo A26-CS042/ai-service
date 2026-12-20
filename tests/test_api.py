@@ -570,3 +570,33 @@ def test_warm_inference_latency_under_2s(monkeypatch):
     assert churn_res.status_code == 200
     assert churn_res.json()["is_fallback"] is False
     assert churn_elapsed_ms < 2000
+
+
+def test_validation_error_returns_friendly_indonesian_json_without_raw_input():
+    """Memverifikasi handler 422 ramah pengguna berbahasa Indonesia dan tidak meng-echo input mentah."""
+    secret_like_input = "SENSITIVE_RAW_INPUT_MARKER_999"
+    response = client.post("/api/v1/predict-demand", json={"n_days": secret_like_input})
+    assert response.status_code == 422
+    body = response.json()
+    assert body["status"] == "error"
+    assert "tidak valid" in body["message"].lower()
+    assert isinstance(body["detail"], list) and len(body["detail"]) >= 1
+    assert "input" not in body["detail"][0]
+    assert secret_like_input not in response.text
+
+
+def test_unhandled_exception_returns_friendly_500_json(monkeypatch):
+    """Memverifikasi handler 500 ramah pengguna tanpa membocorkan exception internal."""
+    from fastapi.testclient import TestClient
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("SECRET_INTERNAL_STACK_TRACE_MARKER")
+
+    monkeypatch.setattr(parse_chat_endpoint.intent_service, "predict", boom)
+    safe_client = TestClient(app, raise_server_exceptions=False)
+    response = safe_client.post("/api/v1/parse-chat", json={"text": "Halo mau laundry"})
+    assert response.status_code == 500
+    body = response.json()
+    assert body["status"] == "error"
+    assert "kendala" in body["message"].lower()
+    assert "SECRET_INTERNAL_STACK_TRACE_MARKER" not in response.text

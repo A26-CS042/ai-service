@@ -251,9 +251,9 @@ class ChatbotService:
             "serta warisi preferensi order dari turn sebelumnya ke pickup_prefill tanpa mengarang data yang belum disebut.\n"
             "   - Hormati negasi ('bukan mau X, cuma mau Y' -> jangan aktifkan X).\n"
             "   - Multi-intent: jika pesan memuat lebih dari satu maksud, isi semua intent aktif dan aktifkan semua UI block terkait bersamaan.\n"
-            "   - TANYA_STATUS: pelacakan status hanya menggunakan Kode Lacak 8 karakter (JBLXXXXX, contoh: JBL7K9M2) atau UUID tautan nota — BUKAN nama pelanggan dan BUKAN kode nota sekuensial (JBL-YYYYMMDD-NNN). "
-            "Set trigger_order_lookup=true hanya jika Kode Lacak 8 karakter (JBLXXXXX) atau UUID sudah disebutkan; jika pengguna hanya menyebut nama, kode nota sekuensial (JBL-YYYYMMDD-NNN), atau belum menyertakan kode lacak, "
-            "set trigger_order_lookup=false dan minta pengguna menyebutkan Kode Lacak 8 karakter (contoh: JBL7K9M2) atau membuka tautan nota digital dari WhatsApp.\n"
+            "   - TANYA_STATUS: pelacakan status hanya menggunakan Kode Lacak 8 karakter (JBLXXXXX, contoh: JBL7K9M2; hanya huruf A-Z tanpa I/O dan angka 2-9 tanpa 0/1) atau UUID tautan nota — BUKAN nama pelanggan dan BUKAN kode nota sekuensial (JBL-YYYYMMDD-NNN). "
+            "Set trigger_order_lookup=true hanya jika Kode Lacak 8 karakter valid (JBLXXXXX) atau UUID sudah disebutkan; jika pengguna hanya menyebut nama, kode nota sekuensial (JBL-YYYYMMDD-NNN), kode dengan karakter tidak valid (0/1/I/O), atau belum menyertakan kode lacak, "
+            "set trigger_order_lookup=false, jangan bilang 'saya cek statusnya', dan jelaskan dengan sopan bahwa format Kode Lacak valid adalah 8 karakter JBLXXXXX (contoh: JBL7K9M2) atau tautan nota digital dari WhatsApp.\n"
             "5. ANTI-DUPLIKASI reply_text VS blocks[]:\n"
             "   - Jika TIDAK ada UI block yang aktif (misal INFO_FAQ jam buka, lokasi, metode bayar QRIS/BCA, item non-katalog, atau SAPAAN), jawab LENGKAP dan akurat di reply_text sesuai KB.\n"
             "   - Jika ada UI block aktif, reply_text hanya sebagai pengantar singkat/empati tanpa mengulang isi kartu:\n"
@@ -640,12 +640,25 @@ class ChatbotService:
                 )
 
         if top == IntentEnum.TANYA_TARIF and retrieved_chunks:
-            chunk = tariff_chunk or retrieved_chunks[0]
-            price_block = self.rag_svc.build_price_table_block(chunk.catalog_ids, [])
+            tariff_chunks = [
+                c
+                for c in retrieved_chunks
+                if c.category == "tarif" or c.doc_id.startswith("kb_tarif_")
+            ]
+            selected_chunks = tariff_chunks or [retrieved_chunks[0]]
+            merged_catalog_ids = list(
+                dict.fromkeys(
+                    cid for chunk in selected_chunks for cid in chunk.catalog_ids
+                )
+            )
+            price_block = self.rag_svc.build_price_table_block(merged_catalog_ids, [])
             if price_block is not None:
                 blocks.append(price_block)
+            reply_content = " ".join(
+                chunk.content.strip() for chunk in selected_chunks if chunk.content.strip()
+            )
             return (
-                chunk.content,
+                reply_content,
                 ["TANYA_TARIF"],
                 blocks,
                 None,

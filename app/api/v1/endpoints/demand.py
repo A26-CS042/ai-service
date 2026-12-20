@@ -45,7 +45,7 @@ async def predict_demand(
         )
     except InvalidHistoryError as err:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             detail=str(err),
         )
     except DemandModelUnavailableError as err:

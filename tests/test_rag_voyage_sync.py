@@ -350,7 +350,7 @@ def test_catalog_only_sync_regenerates_tariff_chunks_and_reports_accurate_counts
     data1 = res1.json()
     # 4 grup tarif + 5 dokumen FAQ non-tarif = 9 dokumen
     assert data1["indexed_documents"] == 9
-    assert data1["catalog_items"] == 14
+    assert data1["catalog_items"] == 19
 
     # Pastikan price_table dan chunk RAG tarif keduanya memakai harga baru Rp50.000/pcs
     price_block = isolated_rag.build_price_table_block(["bed_cover"])
