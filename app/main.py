@@ -1,13 +1,18 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
-from fastapi import FastAPI, status
+import logging
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.services.churn_model import churn_model_service
 from app.services.demand_forecast import demand_forecast_service
 from app.services.intent_classifier import intent_service
 from app.services.rag_service import rag_service
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -40,6 +45,41 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+    """Kembalikan error validasi 422 terstruktur berbahasa Indonesia tanpa meng-echo input mentah."""
+    sanitized_errors = [
+        {
+            "loc": list(err.get("loc", ())),
+            "msg": err.get("msg", "Nilai tidak valid"),
+            "type": err.get("type", "value_error"),
+        }
+        for err in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "status": "error",
+            "message": "Format permintaan tidak valid. Periksa kembali data yang dikirim.",
+            "detail": sanitized_errors,
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception):
+    """Kembalikan error 500 ramah pengguna tanpa membocorkan stack trace atau secret internal."""
+    logger.exception("Unhandled error in AI microservice: %s", type(exc).__name__)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "status": "error",
+            "message": "Layanan AI sedang mengalami kendala. Silakan coba beberapa saat lagi.",
+            "detail": "Terjadi kesalahan internal pada server.",
+        },
+    )
 
 
 @app.get(

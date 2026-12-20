@@ -110,7 +110,7 @@ _NON_NAME_WORDS = frozenset(
         "mohon", "saya", "aku", "kami", "ini", "itu", "kalau", "kalo",
         "jika", "jadi", "sama", "titip", "ambil", "jemput", "antar",
         "cuci", "laundry", "setrika", "tas", "baju", "cucian", "komplek",
-        "jalan", "pos",
+        "jalan", "pos", "tidak", "ga", "gak", "nggak", "taro", "tarok",
     }
 )
 
@@ -186,6 +186,20 @@ def _extract_repeat_customer_notes(text: str, lower: str, pickup_address: Option
     if satuan_items:
         _add_note(f"Item satuan: {', '.join(dict.fromkeys(satuan_items))}")
 
+    for special_match in re.finditer(
+        r"\b((?:\d+\s+)?(?:kerudung|krudung)(?:\s+\d+)?|baju\s+putih)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        _add_note(special_match.group(1))
+
+    for bag_plastic_match in re.finditer(
+        r"\bplastik(?:\s+(?:putih|hitam|bening|transparan|biru|merah|hijau|kuning|coklat|ungu|pink|abu))?\b",
+        text,
+        re.IGNORECASE,
+    ):
+        _add_note(bag_plastic_match.group(0))
+
     ref_match = re.search(
         r"((?:sama|bareng)\s+(?:tempat|alamat|lokasi|titik)(?:\s*nya)?\s+"
         r"(?:dengan|sama|kaya|seperti)\s+[A-Za-z]+"
@@ -231,7 +245,8 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
     else:
         clothing_type = ClothingTypeEnum.BIASA
 
-    has_iron = ("setrika" in normalized_text) or ("gosok" in lower)
+    has_iron_raw = ("setrika" in normalized_text) or ("gosok" in lower)
+    has_iron = has_iron_raw and not _is_negated_in_clause(lower, r"setrika|gosok")
     has_wash = "cuci" in normalized_text
     iron_only = has_iron and not has_wash
 
@@ -267,7 +282,10 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
             additional_service = AdditionalServiceEnum.TREATMENT
         elif has_iron and not ("cuci komplit" in lower or "cuci gosok" in lower):
             additional_service = AdditionalServiceEnum.SETRIKA
-        elif "cuci kering" in lower or "cuci lipat" in lower:
+        elif any(
+            kw in lower
+            for kw in ("cuci kering", "cuci lipat", "cuci saja", "cuci aja", "tanpa setrika")
+        ):
             additional_service = AdditionalServiceEnum.LAINNYA
         else:
             additional_service = AdditionalServiceEnum.TIDAK_ADA
@@ -289,11 +307,15 @@ def regex_order_extraction_fallback(text: str) -> ExtractedEntities:
             if candidate and candidate.lower() not in _NON_NAME_WORDS:
                 customer_name = candidate
         else:
+            saya_name_match = re.search(r"\b[Ss]aya\s+([A-Z][a-z]{2,})\b", text)
             dash_name_match = re.search(r"(?:^|[.\n])\s*([A-Z][a-z]{2,})\s*-\s*[A-Z]", text)
-            if dash_name_match:
+            candidate = None
+            if saya_name_match:
+                candidate = saya_name_match.group(1)
+            elif dash_name_match:
                 candidate = dash_name_match.group(1)
-                if candidate.lower() not in _NON_NAME_WORDS:
-                    customer_name = candidate
+            if candidate and candidate.lower() not in _NON_NAME_WORDS:
+                customer_name = candidate
 
     pickup_address = None
     addr_match = re.search(r"(?:jl\.|jalan|alamat)\s+([^,.\n]+)", text, re.IGNORECASE)

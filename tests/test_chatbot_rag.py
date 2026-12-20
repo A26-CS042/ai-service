@@ -70,7 +70,7 @@ def test_build_price_table_block_ignores_injected_ids_and_groups_cleanly(rag_svc
     assert kiloan_items[1].highlighted is True
     assert kiloan_items[0].highlighted is False
     assert kiloan_items[1].price == "Rp10.000/kg"
-    assert [i.label for i in satuan_items] == ["Bed cover"]
+    assert [i.label for i in satuan_items] == ["Bed Cover"]
     assert satuan_items[0].price == "Rp45.000/pcs"
 
 
@@ -1141,3 +1141,92 @@ def test_offline_fallback_forgot_nota_guides_to_whatsapp_and_admin_without_loopi
     assert "JBL7K9M2" in data["message"]["text"]
     assert "Saya lupa kode lacak" not in data["message"]["quick_replies"]
     assert "Bisa hubungi admin langsung?" in data["message"]["quick_replies"]
+
+
+def test_satuan_v2_catalog_and_keywords_synced_with_uat(rag_svc: RAGService):
+    """Memverifikasi katalog satuan v2 (PR #42/#43) dan keyword Cuci Saja (PR #35) aktif di RAG."""
+    block = rag_svc.build_price_table_block(
+        service_ids=["kemeja_koko", "sprei", "bed_cover", "selimut", "dry_clean"],
+        highlighted_ids=["sprei"],
+    )
+    assert block is not None
+    labels = [item.label for grp in block.groups for item in grp.items]
+    assert "Kemeja / Koko" in labels
+    assert "Sprei" in labels
+    assert "Bed Cover" in labels
+    assert "Selimut" in labels
+    assert "Dry Clean" in labels
+    assert "acuan" in block.footnote.lower()
+
+    results = rag_svc.retrieve("harga cuci saja tanpa setrika berapa", top_k=3)
+    assert any(r.doc_id == "kb_tarif_kiloan" for r in results)
+
+    satuan_results = rag_svc.retrieve("harga kemeja koko sprei rample dry clean", top_k=3)
+    assert any(r.doc_id == "kb_tarif_satuan" for r in satuan_results)
+
+
+def test_offline_fallback_merges_multiple_retrieved_tariff_chunks(
+    monkeypatch,
+    rag_svc: RAGService,
+):
+    """Saat LLM offline, pertanyaan multi-kategori tarif menampilkan seluruh grup tarif relevan."""
+    service = ChatbotService(
+        rag_svc=rag_svc,
+        llm_svc=LLMService(api_key="", client=None),
+    )
+    monkeypatch.setattr(chat_endpoint, "chatbot_service", service)
+
+    resp = client.post(
+        "/api/v1/chat",
+        json={
+            "messages": [
+                {
+                    "role": "user",
+                    "content": (
+                        "Tolong jelaskan daftar lengkap tarif JB Laundry untuk "
+                        "cuci komplit reguler, express, kilat, jasa setrika reguler, "
+                        "dan treatment noda."
+                    ),
+                }
+            ]
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    price_blocks = [b for b in data["message"]["blocks"] if b["type"] == "price_table"]
+    assert len(price_blocks) == 1
+    item_labels = {item["label"] for grp in price_blocks[0]["groups"] for item in grp["items"]}
+    assert {"Reguler", "Express", "Kilat", "Setrika Reguler", "Treatment Noda Membandel"}.issubset(
+        item_labels
+    )
+
+
+def test_offline_extraction_cuci_saja_and_uat_notes_and_name():
+    """Memverifikasi perbaikan fallback offline CS042-104 (cuci saja, Saya Dina, baju putih/kerudung/plastik)."""
+    from app.schemas.chat import AdditionalServiceEnum
+    from app.services.fallbacks.offline_fallback import regex_order_extraction_fallback
+
+    cuci_saja = regex_order_extraction_fallback("Mau cuci saja 3 kg atas nama Budi")
+    assert cuci_saja.additional_service == AdditionalServiceEnum.LAINNYA
+
+    cuci_aja = regex_order_extraction_fallback("Tolong cuci aja tanpa setrika 4 kg")
+    assert cuci_aja.additional_service == AdditionalServiceEnum.LAINNYA
+
+    dina = regex_order_extraction_fallback(
+        "Pak dengan Jb laundry? Saya Dina, mau laundry sore ini bisa ga yah Pak? Sama tempat nya dengan Sari"
+    )
+    assert dina.customer_name == "Dina"
+    assert dina.needs_manual_review is True
+
+    white_shirt = regex_order_extraction_fallback(
+        "Oiya pak di cucian nanti ada baju putih di plastik mau dicuci terpisah ya pak"
+    )
+    assert "baju putih" in (white_shirt.notes or "").lower()
+    assert "plastik" in (white_shirt.notes or "").lower()
+    assert "cuci terpisah" in (white_shirt.notes or "").lower()
+
+    kerudung = regex_order_extraction_fallback(
+        "Pak ad krudung 3 dlm plastik putih tlg cuci pisah ya pak"
+    )
+    assert "krudung" in (kerudung.notes or "").lower()
+    assert "plastik putih" in (kerudung.notes or "").lower()
